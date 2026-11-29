@@ -34,6 +34,10 @@
 
 - [MW-007 · 烘焙前查目标槽 UV](../techniques/007-uv-preflight.md) · 单件复现
 
+## 通用 / glTF 通道打包 / AO、Roughness、Metallic
+
+- [MW-016 · 用异值样片验证 glTF 打包通道](../techniques/016-validate-gltf-orm.md) · 单件复现
+
 ## 通用 / 依赖回读 / 全部
 
 - [MW-010 · 搬运贴图后核对摘要再重建](../techniques/010-relocate-bake.md) · 单件复现

@@ -54,6 +54,10 @@
 
 - [MW-010 · 搬运贴图后核对摘要再重建](../techniques/010-relocate-bake.md) · 单件复现
 
+## 贴图看似正常但光泽反向或金属区域错位
+
+- [MW-016 · 用异值样片验证 glTF 打包通道](../techniques/016-validate-gltf-orm.md) · 单件复现
+
 ## 重建变灰或镜像 UV 凹凸反转
 
 - [MW-005 · 从贴图重建时保持颜色空间与切线](../techniques/005-rebuild-pbr.md) · 来源已核

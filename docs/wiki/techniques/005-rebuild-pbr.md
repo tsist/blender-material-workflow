@@ -27,3 +27,5 @@
 ## 证据
 
 [glTF 材质定义](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#materials)；[MikkTSpace](https://github.com/mmikk/MikkTSpace/blob/3e895b49d05ea07e4c2133156cfa94369e19e409/mikktspace.h)；[算例](../labs/mask-baseline.md)。
+
+下游要求 glTF 打包时，加做 [MW-016 通道读回](016-validate-gltf-orm.md)；打包副本不能替代独立主贴图。
