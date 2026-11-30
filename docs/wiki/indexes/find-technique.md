@@ -58,6 +58,10 @@
 
 - [MW-005 · 从贴图重建时保持颜色空间与切线](../techniques/005-rebuild-pbr.md) · 来源已核
 
+## 通用 / 透明裁切 / Base Color Alpha
+
+- [MW-017 · 区分 glTF 透明裁切导出错误与远景掉边](../techniques/017-gltf-alpha-cutout.md) · 单件复现
+
 ## 通用 / 遮罩修正 / Mask
 
 - [MW-002 · 分开保存程序遮罩与手工加减](../techniques/002-local-mask.md) · 单件复现

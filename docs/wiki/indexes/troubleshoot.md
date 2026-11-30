@@ -14,6 +14,10 @@
 
 - [MW-009 · 区分镜像切线与绿色轴错误](../techniques/009-mirror-tangents.md) · 单件复现
 
+## 叶片、网孔或镂空贴花丢边，裁切阈值修改后无变化
+
+- [MW-017 · 区分 glTF 透明裁切导出错误与远景掉边](../techniques/017-gltf-alpha-cutout.md) · 单件复现
+
 ## 导出 2K 后边缘遮罩仍显粗糙
 
 - [MW-012 · 按镜头检验辅助图分辨率](../techniques/012-match-mesh-map-resolution.md) · 独立复验
