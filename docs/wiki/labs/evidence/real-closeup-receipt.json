@@ -1,0 +1,286 @@
+{
+  "input_sha256": "537214fbf4c462c2dc3e20f0eac16c94307eef46afed929cd36818319d8efaa5",
+  "run": "0980652eee2943c8823bce172933c727",
+  "author_sha256": "282d24417be0870de5d20018c3c110ccf0bbd16c8fa77cf9cd10cf06923bfc9e",
+  "reconstruction_sha256": "602d9216ca6098b456fdf52464319e15669e0cb1c6d4e866798842a0bc8a897c",
+  "baked": [
+    {
+      "file": "alpha.png",
+      "sha256": "06fa4382ae43a30e2ce49be2dbf50b29e174cce18f9e4700b15662474cd5e6f8",
+      "same_as_R34": true,
+      "depth": "16"
+    },
+    {
+      "file": "base_color.png",
+      "sha256": "824006b21672473d63a6a6df9b5bb9e6b0a82753c0f14f2564771f83364c7bf1",
+      "same_as_R34": true,
+      "depth": "16"
+    },
+    {
+      "file": "coat_roughness.png",
+      "sha256": "82f4fd37e4b37b916b5cd20a7be178a0ad43b98c553881c3ff0f1af2877ec89f",
+      "same_as_R34": true,
+      "depth": "16"
+    },
+    {
+      "file": "coat_weight.png",
+      "sha256": "63799595f5a5f89db337aae4ca4082b8ca40076f9e5f4217b5c052129fc8d9ba",
+      "same_as_R34": true,
+      "depth": "16"
+    },
+    {
+      "file": "height.exr",
+      "sha256": "ec70976f8ab3f93fce79b5fd002e5e0325e08dc5db3965ae7c34fd2463321dec",
+      "same_as_R34": true,
+      "depth": "32"
+    },
+    {
+      "file": "ior.png",
+      "sha256": "eec988f355edfa1e0e996d98a301ca1658958f6a2b1edf91b9e6ddbe0feaad16",
+      "same_as_R34": true,
+      "depth": "16"
+    },
+    {
+      "file": "metallic.png",
+      "sha256": "1254a3a8a9ff8cd9c8e7d109240d618555d8b4d815b43864253bc3bf14081a7f",
+      "same_as_R34": true,
+      "depth": "16"
+    },
+    {
+      "file": "normal.png",
+      "sha256": "29d8e903b2e496cc23d0b036039a1f7bc4e25ef8220e5be9e5603838358039ef",
+      "same_as_R34": true,
+      "depth": "16"
+    },
+    {
+      "file": "roughness.png",
+      "sha256": "27f8869e10a532b17d57c17c4952f511600fc49aba30a8d0af2cef84a8f3f506",
+      "same_as_R34": true,
+      "depth": "16"
+    },
+    {
+      "file": "transmission.png",
+      "sha256": "f78da91b53658435c670774c12c6054bc4bd2f0cf1dbd66cdc8729d3a0751718",
+      "same_as_R34": true,
+      "depth": "16"
+    }
+  ],
+  "views": {
+    "latch_soft": {
+      "framing": {
+        "id": "latch_soft",
+        "lighting": "soft",
+        "projection": "ORTHO",
+        "focus": [
+          0.78,
+          0.085938,
+          0.566929
+        ],
+        "focus_world": [
+          0.13944000005722046,
+          -0.10599986463785172,
+          0.016999967396259308
+        ],
+        "zoom": 5.0,
+        "ortho_scale": 0.12262646108865738,
+        "source_center": [
+          0.0,
+          -0.009999997913837433,
+          0.12700000405311584
+        ],
+        "camera_matrix": [
+          [
+            0.7071067690849304,
+            -0.24184483289718628,
+            0.6644630432128906,
+            1.365100383758545
+          ],
+          [
+            0.7071068286895752,
+            0.24184460937976837,
+            -0.6644630432128906,
+            -1.3316601514816284
+          ],
+          [
+            1.2785159242412192e-07,
+            0.9396926760673523,
+            0.34202006459236145,
+            0.6478861570358276
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "projected_bounds": [
+          [
+            -1.8667411804199219,
+            -0.8629437685012817,
+            1.7195484638214111
+          ],
+          [
+            2.4810848236083984,
+            2.57051420211792,
+            2.307426691055298
+          ]
+        ],
+        "whole_object_fits": false,
+        "framing": "intentional_crop",
+        "bbox_corners_checked": 8,
+        "ground_visible": true
+      },
+      "preview_sha": {
+        "author": "ce98a8fdf9091a0370ad6c368a861f2505301c311cb22d5b6513f86ca83ee46a",
+        "reconstructed": "8390e43f66b1da9fed540241c9b3b1c64964a5394fb788b55119172927b55606"
+      },
+      "mean_abs_display_byte": 0.03977,
+      "99p_abs_display_byte": 1.0
+    },
+    "runoff_raking": {
+      "framing": {
+        "id": "runoff_raking",
+        "lighting": "raking",
+        "projection": "ORTHO",
+        "focus": [
+          0.991968,
+          0.21875,
+          0.314961
+        ],
+        "focus_world": [
+          0.24500006437301636,
+          -0.07199999690055847,
+          -0.04699990898370743
+        ],
+        "zoom": 5.0,
+        "ortho_scale": 0.12262646108865738,
+        "source_center": [
+          0.0,
+          -0.009999997913837433,
+          0.12700000405311584
+        ],
+        "camera_matrix": [
+          [
+            0.7071067690849304,
+            -0.24184483289718628,
+            0.6644630432128906,
+            1.4706604480743408
+          ],
+          [
+            0.7071068286895752,
+            0.24184460937976837,
+            -0.6644630432128906,
+            -1.2976603507995605
+          ],
+          [
+            1.2785159242412192e-07,
+            0.9396926760673523,
+            0.34202006459236145,
+            0.5838862657546997
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "projected_bounds": [
+          [
+            -2.6714911460876465,
+            -0.23137806355953217,
+            1.745208501815796
+          ],
+          [
+            1.6763348579406738,
+            3.202080011367798,
+            2.3330867290496826
+          ]
+        ],
+        "whole_object_fits": false,
+        "framing": "intentional_crop",
+        "bbox_corners_checked": 8,
+        "ground_visible": true
+      },
+      "preview_sha": {
+        "author": "fb925c964da20299e47e5297d703e24116be466d22ffca666da74d22e524c861",
+        "reconstructed": "79af33b991f963cee3c72e1d0b8eb74a453dec833c82bfcbd156dc9c24c95dbb"
+      },
+      "mean_abs_display_byte": 0.01823,
+      "99p_abs_display_byte": 1.0
+    },
+    "runoff_soft": {
+      "framing": {
+        "id": "runoff_soft",
+        "lighting": "soft",
+        "projection": "ORTHO",
+        "focus": [
+          0.991968,
+          0.21875,
+          0.314961
+        ],
+        "focus_world": [
+          0.24500006437301636,
+          -0.07199999690055847,
+          -0.04699990898370743
+        ],
+        "zoom": 5.0,
+        "ortho_scale": 0.12262646108865738,
+        "source_center": [
+          0.0,
+          -0.009999997913837433,
+          0.12700000405311584
+        ],
+        "camera_matrix": [
+          [
+            0.7071067690849304,
+            -0.24184483289718628,
+            0.6644630432128906,
+            1.4706604480743408
+          ],
+          [
+            0.7071068286895752,
+            0.24184460937976837,
+            -0.6644630432128906,
+            -1.2976603507995605
+          ],
+          [
+            1.2785159242412192e-07,
+            0.9396926760673523,
+            0.34202006459236145,
+            0.5838862657546997
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "projected_bounds": [
+          [
+            -2.6714911460876465,
+            -0.23137806355953217,
+            1.745208501815796
+          ],
+          [
+            1.6763348579406738,
+            3.202080011367798,
+            2.3330867290496826
+          ]
+        ],
+        "whole_object_fits": false,
+        "framing": "intentional_crop",
+        "bbox_corners_checked": 8,
+        "ground_visible": true
+      },
+      "preview_sha": {
+        "author": "27fff4bb9cbccb3f1be38adf4103310e6a4d748ca8d5e8eecb9d7011a354c2b3",
+        "reconstructed": "82a4ea2723adc05e331100da03b25b079f4e322e800f8e814cecd245872a4605"
+      },
+      "mean_abs_display_byte": 0.04113,
+      "99p_abs_display_byte": 1.0
+    }
+  }
+}

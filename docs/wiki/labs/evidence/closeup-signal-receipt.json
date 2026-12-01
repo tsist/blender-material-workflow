@@ -1,0 +1,27 @@
+{
+  "job_id": "23bb24519ee64b9eb22ebec6f2eb628a",
+  "source_sha256": "537214fbf4c462c2dc3e20f0eac16c94307eef46afed929cd36818319d8efaa5",
+  "scope": "whole UV-coverage stats; not a screen-coordinate localization",
+  "witnesses": {
+    "protectedDust": {
+      "diagnostic_export_channel": "roughness",
+      "sha256": "f0a54901ff702878476eceea51ee6579d2c9d85c8ed66dc41fb387eda08d1cba",
+      "color_space": "Non-Color",
+      "format": "16-bit 512\u00b2 PNG",
+      "covered_pixels": 112029,
+      "min": 0.0,
+      "mean": 0.053503792289682335,
+      "max": 1.0
+    },
+    "rainStreaks": {
+      "diagnostic_export_channel": "coat_weight",
+      "sha256": "b37ded1cc8f141420b2868b461b2bd94fbd00be3e935fd5f063dda9ec65bce11",
+      "color_space": "Non-Color",
+      "format": "16-bit 512\u00b2 PNG",
+      "covered_pixels": 112029,
+      "min": 0.0,
+      "mean": 0.010217164509656602,
+      "max": 0.9968566298484802
+    }
+  }
+}
