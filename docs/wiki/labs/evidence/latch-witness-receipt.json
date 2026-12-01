@@ -1,0 +1,358 @@
+{
+  "shape_sha256": "537214fbf4c462c2dc3e20f0eac16c94307eef46afed929cd36818319d8efaa5",
+  "source_mask_sha256": {
+    "protectedDust": "f0a54901ff702878476eceea51ee6579d2c9d85c8ed66dc41fb387eda08d1cba",
+    "rainStreaks": "b37ded1cc8f141420b2868b461b2bd94fbd00be3e935fd5f063dda9ec65bce11"
+  },
+  "coverage_sha256": "b5ec0c4ed1db2538f94f757bde8be974d196e080a9b984615b5dc47c7c33603d",
+  "surface_sha256": "618b22c4620108e0fa664c791db47117ec664f6221eb398dd341ec60b9703cfc",
+  "frame_sha256": "ce98a8fdf9091a0370ad6c368a861f2505301c311cb22d5b6513f86ca83ee46a",
+  "frame": {
+    "id": "latch_soft",
+    "lighting": "soft",
+    "projection": "ORTHO",
+    "focus": [
+      0.78,
+      0.085938,
+      0.566929
+    ],
+    "focus_world": [
+      0.13944000005722046,
+      -0.10599986463785172,
+      0.016999967396259308
+    ],
+    "zoom": 5.0,
+    "ortho_scale": 0.12262646108865738,
+    "source_center": [
+      0.0,
+      -0.009999997913837433,
+      0.12700000405311584
+    ],
+    "camera_matrix": [
+      [
+        0.7071067690849304,
+        -0.24184483289718628,
+        0.6644630432128906,
+        1.365100383758545
+      ],
+      [
+        0.7071068286895752,
+        0.24184460937976837,
+        -0.6644630432128906,
+        -1.3316601514816284
+      ],
+      [
+        1.2785159242412192e-07,
+        0.9396926760673523,
+        0.34202006459236145,
+        0.6478861570358276
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "projected_bounds": [
+      [
+        -1.8667411804199219,
+        -0.8629437685012817,
+        1.7195484638214111
+      ],
+      [
+        2.4810848236083984,
+        2.57051420211792,
+        2.307426691055298
+      ]
+    ],
+    "whole_object_fits": false,
+    "framing": "intentional_crop",
+    "bbox_corners_checked": 8,
+    "ground_visible": true
+  },
+  "surface": {
+    "vertices": 664,
+    "triangles": 1300
+  },
+  "projection_coverage": 255615,
+  "no_center_control_hit_px": 171839,
+  "recentered_control_hit_px": 262144,
+  "regions": {
+    "latch_front": {
+      "rect": [
+        166,
+        198,
+        231,
+        326
+      ],
+      "rect_pixels": 8320,
+      "dust": {
+        "count": 8320,
+        "nonzero_fraction": 0.0,
+        "at_least_0p01": 0,
+        "mean": 0.0,
+        "p95": 0.0,
+        "max": 0.0
+      },
+      "runoff": {
+        "count": 8320,
+        "nonzero_fraction": 0.15745192307692307,
+        "at_least_0p01": 0,
+        "mean": 8.935938220605211e-05,
+        "p95": 0.0002967450233410168,
+        "max": 0.0035333007956643973
+      },
+      "dominant_geometry": [
+        {
+          "face": 614,
+          "count": 4849,
+          "normal": [
+            0.0,
+            -1.0,
+            0.0
+          ],
+          "world_triangle_centroid": [
+            0.1456,
+            -0.138,
+            0.1395
+          ]
+        },
+        {
+          "face": 614,
+          "count": 3471,
+          "normal": [
+            0.0,
+            -1.0,
+            0.0
+          ],
+          "world_triangle_centroid": [
+            0.1333,
+            -0.138,
+            0.1565
+          ]
+        }
+      ]
+    },
+    "latch_rim_side": {
+      "rect": [
+        280,
+        202,
+        305,
+        304
+      ],
+      "rect_pixels": 2550,
+      "dust": {
+        "count": 2550,
+        "nonzero_fraction": 0.2807843137254902,
+        "at_least_0p01": 0,
+        "mean": 7.755804024850831e-05,
+        "p95": 0.0005555031581078958,
+        "max": 0.0010745817922881323
+      },
+      "runoff": {
+        "count": 2550,
+        "nonzero_fraction": 1.0,
+        "at_least_0p01": 2550,
+        "mean": 0.2501987458600622,
+        "p95": 0.5363164193187754,
+        "max": 0.5732965295186143
+      },
+      "dominant_geometry": [
+        {
+          "face": 616,
+          "count": 2220,
+          "normal": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "world_triangle_centroid": [
+            0.1624,
+            -0.1271,
+            0.1565
+          ]
+        },
+        {
+          "face": 616,
+          "count": 330,
+          "normal": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "world_triangle_centroid": [
+            0.1624,
+            -0.1209,
+            0.1395
+          ]
+        }
+      ]
+    },
+    "latch_seam_recess": {
+      "rect": [
+        321,
+        288,
+        352,
+        311
+      ],
+      "rect_pixels": 713,
+      "dust": {
+        "count": 540,
+        "nonzero_fraction": 0.48703703703703705,
+        "at_least_0p01": 123,
+        "mean": 0.007937031248810842,
+        "p95": 0.04717314062505882,
+        "max": 0.0646325264595429
+      },
+      "runoff": {
+        "count": 540,
+        "nonzero_fraction": 0.837037037037037,
+        "at_least_0p01": 395,
+        "mean": 0.19430361880244565,
+        "p95": 0.8517554315835897,
+        "max": 0.8746468764773714
+      },
+      "dominant_geometry": [
+        {
+          "face": 616,
+          "count": 159,
+          "normal": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "world_triangle_centroid": [
+            0.1624,
+            -0.1209,
+            0.1395
+          ]
+        },
+        {
+          "face": 235,
+          "count": 113,
+          "normal": [
+            0.0,
+            -1.0,
+            0.0
+          ],
+          "world_triangle_centroid": [
+            0.0774,
+            -0.1124,
+            0.1379
+          ]
+        },
+        {
+          "face": 554,
+          "count": 107,
+          "normal": [
+            0.0,
+            -1.0,
+            0.0
+          ],
+          "world_triangle_centroid": [
+            -0.0771,
+            -0.114,
+            0.0921
+          ]
+        },
+        {
+          "face": 278,
+          "count": 71,
+          "normal": [
+            0.0,
+            -0.989,
+            -0.145
+          ],
+          "world_triangle_centroid": [
+            0.0788,
+            -0.1165,
+            0.1425
+          ]
+        }
+      ]
+    },
+    "below_latch_shadow": {
+      "rect": [
+        270,
+        390,
+        316,
+        429
+      ],
+      "rect_pixels": 1794,
+      "dust": {
+        "count": 1794,
+        "nonzero_fraction": 0.717391304347826,
+        "at_least_0p01": 373,
+        "mean": 0.005856943833112673,
+        "p95": 0.027139561987996143,
+        "max": 0.045727649153138546
+      },
+      "runoff": {
+        "count": 1794,
+        "nonzero_fraction": 0.0,
+        "at_least_0p01": 0,
+        "mean": 0.0,
+        "p95": 0.0,
+        "max": 0.0
+      },
+      "dominant_geometry": [
+        {
+          "face": 554,
+          "count": 1794,
+          "normal": [
+            0.0,
+            -1.0,
+            0.0
+          ],
+          "world_triangle_centroid": [
+            0.0771,
+            -0.114,
+            0.0469
+          ]
+        }
+      ]
+    },
+    "clean_panel_control": {
+      "rect": [
+        400,
+        400,
+        466,
+        463
+      ],
+      "rect_pixels": 4158,
+      "dust": {
+        "count": 4158,
+        "nonzero_fraction": 0.0,
+        "at_least_0p01": 0,
+        "mean": 0.0,
+        "p95": 0.0,
+        "max": 0.0
+      },
+      "runoff": {
+        "count": 4158,
+        "nonzero_fraction": 0.4021164021164021,
+        "at_least_0p01": 1446,
+        "mean": 0.05730647872786679,
+        "p95": 0.2980112203155221,
+        "max": 0.385093157152186
+      },
+      "dominant_geometry": [
+        {
+          "face": 554,
+          "count": 4158,
+          "normal": [
+            0.0,
+            -1.0,
+            0.0
+          ],
+          "world_triangle_centroid": [
+            0.0771,
+            -0.114,
+            0.0469
+          ]
+        }
+      ]
+    }
+  }
+}
