@@ -31,6 +31,8 @@ blenderctl --jobs-dir "$jobs" material procedural-run "$whitebox" \
 
 商业行为对照：[Adobe Painter 水迹](https://experienceleague.adobe.com/en/docs/substance-3d-painter/using/effects/generators/dripping-rust)、[Designer 的 Leaks 输入](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/leaks)。复验是自写配方，不是对商业生成器的像素复刻。
 
+后续 2K 贴图、相机锁定换光对照及三块局部边界见[双工具箱 2K 换光验收](two-shape-relight.md)。
+
 ## Material Maker 源图：先查斑点和流痕有没有独立出口
 
 证据：两份公开 `.ptex` 的静态接线，不是 Material Maker 烘图。下表中的通道编号由 [1.2p1 Material](https://github.com/RodZill4/material-maker/blob/8157a288b607c7752880395e06c5bf4f3466bd51/addons/material_maker/nodes/material.mmg) 和 [1.4 Tessellated](https://github.com/RodZill4/material-maker/blob/a6f76d5a5ece8a29146620f07975ee40543f4e29/addons/material_maker/nodes/material_tesselated.mmg) 的输入定义确认。两个条目均标 CC0；派生图内嵌自定义分组和着色器，未逐项核验再分发许可，未移植。
