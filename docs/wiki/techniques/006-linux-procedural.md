@@ -18,12 +18,12 @@ Blender 5.3.0，CLI 4046c7a，独立输入文件和作业目录，记录 SHA-256
 
 ## 通过条件
 
-两条作业实际产出，导出贴图可独立重开。帮助文本只是命令发现。
+两条作业实际产出，纯贴图重建工程独立重开，且输入 SHA 不变。并行任务各有独立候选目录；只有完整交付报告的贴图才进入重建。帮助文本只是命令发现。
 
 ## 失败处理
 
-若返回 `Transactions currently require Windows`，记录 CLI 事务阻断；不要改贴图或改渲染器试错。
+若返回 `Transactions currently require Windows`，先核对是否走了旧事务后端；换模型或渲染器不解决。若烘焙回执是 `partial`，检查已写文件和保留的作者诊断，不下发贴图；排除失败条件后以原 SHA 在新作业重跑。
 
 ## 证据
 
-已在 Linux 复现两条失败；修复未复验。[CLI PR #2](https://github.com/tsist/blenderctl/pull/2)。
+基础入口在 Linux 复现事务拒绝。固定的隔离兼容组合已复测写入、2K 独立导出、两个合法并发作业及首张图写入后的故障恢复。详见[实测与复跑](../labs/linux-procedural-guard.md)。未合并到生产，也未验证强制中断或发布回滚。[CLI PR #2](https://github.com/tsist/blenderctl/pull/2)。

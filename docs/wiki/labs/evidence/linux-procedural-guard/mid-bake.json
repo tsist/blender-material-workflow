@@ -1,0 +1,251 @@
+{
+  "fault": {
+    "job_id": "83b5626b449742dcaff3d582971d1ed8",
+    "ok": false,
+    "state": "failed",
+    "checks": {
+      "author_non_target_preservation": "pass",
+      "author_saved_reopen": "pass",
+      "author_render_decode": "pass"
+    },
+    "blend_candidates": {
+      "author.blend": "9c6ab80edd870c50518d9aaa65941b116f6524e2f05da74f7685974eab53546f"
+    },
+    "error": "WM_RESEARCH_FAULT_AFTER_FIRST_VERIFIED_MAP",
+    "partial_delivery": {
+      "complete": false,
+      "source_saved": false,
+      "disk_decode_verified": false,
+      "independent_reopen": "not_run",
+      "visual_equivalence": "not_run"
+    },
+    "files": [
+      {
+        "name": "roughness.png",
+        "sha256": "660296dcebd3d48a06c9bfaefa3bfdbe3ef01180e65c9d2ed64b2274f27adb51",
+        "png_ihdr": [
+          128,
+          128,
+          16,
+          6
+        ]
+      }
+    ]
+  },
+  "retry": {
+    "job_id": "749bc9d6d0ca441d9b8265c83a1b3b04",
+    "ok": true,
+    "state": "succeeded",
+    "checks": {
+      "author_non_target_preservation": "pass",
+      "author_saved_reopen": "pass",
+      "author_render_decode": "pass",
+      "bake_non_target_preservation": "pass",
+      "rebuild_non_target_preservation": "pass",
+      "reconstructed_saved_reopen": "pass",
+      "disk_only_reconstruction": "pass",
+      "reconstructed_render_decode": "pass",
+      "source_and_resource_sha_unchanged": "pass"
+    },
+    "blend_candidates": {
+      "author.blend": "9c6ab80edd870c50518d9aaa65941b116f6524e2f05da74f7685974eab53546f",
+      "reconstructed.blend": "2b596326ddafc7bf584b7eec025d342e1ea7105a5a0f9e71cd8767b709cf6e1e"
+    },
+    "channels": [
+      "alpha",
+      "base_color",
+      "coat_roughness",
+      "coat_weight",
+      "height",
+      "ior",
+      "metallic",
+      "roughness",
+      "transmission"
+    ],
+    "complete": true
+  },
+  "source_sha256": "82ab1736867b95eefa1cb98e3be2b4ee58dfdb43bab5c428ffaedfa31bd77f5c",
+  "resources_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+  "model": {
+    "initial_scene": "Scene",
+    "context": {
+      "scene": "Scene",
+      "view_layer": "ViewLayer",
+      "frame": 1,
+      "mode": "OBJECT",
+      "active_object": null,
+      "selected_objects": []
+    },
+    "operations": [
+      {
+        "op": "collection.create",
+        "name": "Fixtures",
+        "parent": {
+          "scene": "Scene"
+        }
+      },
+      {
+        "op": "mesh.create",
+        "name": "UVCoupon",
+        "collection": "Fixtures",
+        "vertices": [
+          [
+            -1,
+            -1,
+            0
+          ],
+          [
+            0,
+            -1,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            -1,
+            1,
+            0
+          ],
+          [
+            0.1,
+            -1,
+            0
+          ],
+          [
+            1,
+            -1,
+            0
+          ],
+          [
+            1,
+            1,
+            0
+          ],
+          [
+            0.1,
+            1,
+            0
+          ]
+        ],
+        "faces": [
+          [
+            0,
+            1,
+            2,
+            3
+          ],
+          [
+            4,
+            5,
+            6,
+            7
+          ]
+        ]
+      },
+      {
+        "op": "uv.layer",
+        "object": "UVCoupon",
+        "data_scope": "reject_shared",
+        "action": "create",
+        "name": "UVMap"
+      },
+      {
+        "op": "uv.unwrap",
+        "object": "UVCoupon",
+        "data_scope": "reject_shared",
+        "layer": "UVMap",
+        "method": "SMART",
+        "margin": 0.06
+      }
+    ]
+  },
+  "material": {
+    "schema_version": "2.0",
+    "context": {
+      "scene": "Scene",
+      "view_layer": "ViewLayer",
+      "frame": 1
+    },
+    "target": {
+      "object": "UVCoupon",
+      "uv_layer": "UVMap",
+      "material_slot": 0
+    },
+    "material": {
+      "id": "UVCouponTest",
+      "name": "UV Coupon Test",
+      "template": "procedural_pbr_v1"
+    },
+    "signals": [
+      {
+        "id": "rgh",
+        "type": "constant",
+        "parameters": {
+          "value": 0.34
+        },
+        "inputs": {}
+      }
+    ],
+    "layers": [
+      {
+        "id": "steel",
+        "name": "Steel exposed along coating loss",
+        "enabled": true,
+        "opacity": 1,
+        "mask": null,
+        "channels": {
+          "roughness": "rgh"
+        },
+        "values": {
+          "metallic": 1,
+          "base_color": [
+            0.26,
+            0.28,
+            0.3,
+            1
+          ],
+          "height": 0
+        }
+      }
+    ],
+    "height_distance": 0.001,
+    "mesh_map_size": 512,
+    "preview": {
+      "engine": "CYCLES",
+      "device": {
+        "backend": "CPU"
+      },
+      "width": 64,
+      "height": 64,
+      "samples": 2,
+      "denoise": false,
+      "color": {
+        "view": "AgX",
+        "exposure": 0,
+        "gamma": 1
+      },
+      "margin": 1.15,
+      "views": [
+        {
+          "id": "test",
+          "azimuth": 33,
+          "elevation": 45,
+          "lighting": "raking"
+        }
+      ]
+    }
+  },
+  "export": {
+    "size": 128,
+    "margin": 4,
+    "samples": 2,
+    "bit_depth": "16",
+    "channels": [
+      "roughness",
+      "base_color"
+    ]
+  }
+}
