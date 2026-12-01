@@ -1,0 +1,102 @@
+{
+  "jobs": [
+    "aa188dc8f3f0437da1ba487445cd3ac8",
+    "9ce80264551e43a5bb4719c3c991af35"
+  ],
+  "actual_channel_hashes_R35_A_B": {
+    "alpha.png": [
+      "06fa4382ae43a30e2ce49be2dbf50b29e174cce18f9e4700b15662474cd5e6f8",
+      "06fa4382ae43a30e2ce49be2dbf50b29e174cce18f9e4700b15662474cd5e6f8",
+      "06fa4382ae43a30e2ce49be2dbf50b29e174cce18f9e4700b15662474cd5e6f8"
+    ],
+    "base_color.png": [
+      "824006b21672473d63a6a6df9b5bb9e6b0a82753c0f14f2564771f83364c7bf1",
+      "824006b21672473d63a6a6df9b5bb9e6b0a82753c0f14f2564771f83364c7bf1",
+      "824006b21672473d63a6a6df9b5bb9e6b0a82753c0f14f2564771f83364c7bf1"
+    ],
+    "coat_roughness.png": [
+      "82f4fd37e4b37b916b5cd20a7be178a0ad43b98c553881c3ff0f1af2877ec89f",
+      "82f4fd37e4b37b916b5cd20a7be178a0ad43b98c553881c3ff0f1af2877ec89f",
+      "82f4fd37e4b37b916b5cd20a7be178a0ad43b98c553881c3ff0f1af2877ec89f"
+    ],
+    "coat_weight.png": [
+      "63799595f5a5f89db337aae4ca4082b8ca40076f9e5f4217b5c052129fc8d9ba",
+      "63799595f5a5f89db337aae4ca4082b8ca40076f9e5f4217b5c052129fc8d9ba",
+      "63799595f5a5f89db337aae4ca4082b8ca40076f9e5f4217b5c052129fc8d9ba"
+    ],
+    "height.exr": [
+      "ec70976f8ab3f93fce79b5fd002e5e0325e08dc5db3965ae7c34fd2463321dec",
+      "601698fcccce617be879d4bd60e20af65d79342293cc2fd722185a34c6945c2e",
+      "601698fcccce617be879d4bd60e20af65d79342293cc2fd722185a34c6945c2e"
+    ],
+    "ior.png": [
+      "eec988f355edfa1e0e996d98a301ca1658958f6a2b1edf91b9e6ddbe0feaad16",
+      "eec988f355edfa1e0e996d98a301ca1658958f6a2b1edf91b9e6ddbe0feaad16",
+      "eec988f355edfa1e0e996d98a301ca1658958f6a2b1edf91b9e6ddbe0feaad16"
+    ],
+    "metallic.png": [
+      "1254a3a8a9ff8cd9c8e7d109240d618555d8b4d815b43864253bc3bf14081a7f",
+      "1254a3a8a9ff8cd9c8e7d109240d618555d8b4d815b43864253bc3bf14081a7f",
+      "1254a3a8a9ff8cd9c8e7d109240d618555d8b4d815b43864253bc3bf14081a7f"
+    ],
+    "normal.png": [
+      "29d8e903b2e496cc23d0b036039a1f7bc4e25ef8220e5be9e5603838358039ef",
+      "5fa89f00080f1dc11ca0a72cea6c2b14c81ba3c080abac8030e840f5821f8394",
+      "5fa89f00080f1dc11ca0a72cea6c2b14c81ba3c080abac8030e840f5821f8394"
+    ],
+    "roughness.png": [
+      "27f8869e10a532b17d57c17c4952f511600fc49aba30a8d0af2cef84a8f3f506",
+      "6bb7e23905624ab5c5b672d77bcf9a5230da294fea582fcec9ea30b947821eb1",
+      "3367c2aa18fac4fcfa0fbb376320b038e8a80cbf54eae6af59ffb0dc2de28ad3"
+    ],
+    "transmission.png": [
+      "f78da91b53658435c670774c12c6054bc4bd2f0cf1dbd66cdc8729d3a0751718",
+      "f78da91b53658435c670774c12c6054bc4bd2f0cf1dbd66cdc8729d3a0751718",
+      "f78da91b53658435c670774c12c6054bc4bd2f0cf1dbd66cdc8729d3a0751718"
+    ]
+  },
+  "A_vs_B_changed_channels": [
+    "roughness.png"
+  ],
+  "R35_vs_A_changed_channels": [
+    "height.exr",
+    "normal.png",
+    "roughness.png"
+  ],
+  "mask_nonzero": 163,
+  "roughness_changed_texels": 217,
+  "roughness_diff_max": 0.32813000686655985,
+  "roughness_diff_min": 0.0,
+  "diff_outside_mask": 54,
+  "max_changed_distance_to_mask_px": 1.4142135623730951,
+  "interior_formula_abs_max": 0.014026410622910282,
+  "interior_formula_abs_mean": 0.0027566222531495836,
+  "shape_sha": "537214fbf4c462c2dc3e20f0eac16c94307eef46afed929cd36818319d8efaa5",
+  "mask_sha": "8a693ccd97edab4abe6c74a4e6c8886f95344f823555341f9c3e33654dd7fe0b",
+  "changed_texel_centers_other_face": 0,
+  "changed_texel_centers_uncovered": 0,
+  "changed_texel_centers_face_614": 217,
+  "changed_bbox_xyxy": [
+    603,
+    478,
+    618,
+    493
+  ],
+  "six_view_framing_matches": true,
+  "near_view_sha256": {
+    "author_0": "2a07eb1bc93d837d6b38cae2131f50bf98a7c5cf4e6e9b24c6503a35510e223e",
+    "author_1": "f2ce0371a47934f5dbed2c09e31c2863d0354e7b393cc2b67219608585ab70f1",
+    "reconstructed_0": "e3acd987a028921f74fc84d78bf7734ea2e47a2801bdbe843d97058c1f6b4065",
+    "reconstructed_1": "2f0c1ef5a48aee6a1bd64a170dab2261061af43c1855f5326be6ce9cbf023146"
+  },
+  "author_same_run_reopen": [
+    "pass",
+    "pass"
+  ],
+  "uv_crop_xyxy": [
+    594,
+    468,
+    627,
+    503
+  ]
+}
