@@ -27,3 +27,7 @@
 ## 证据
 
 [磁盘正反例](../labs/texture-contract.md)；[0.9.2 重建校验](https://github.com/tsist/blender-material-workflow/blob/9d560ee71fa9ece6dab007f2159541823eb9c093/procedural_bake.py#L844)；生产重开未复验。
+
+### 程序材质的迁移回读
+
+[双箱 R39](../labs/recipe-rebind.md) 以新目录独立冷开：作者工程回读内嵌图 SHA，纯贴图工程逐条检查真实解析路径和贴图 SHA。重建时除采样 UV Map 节点，再查切线 Normal Map 节点的 UV；最后检查编辑与渲染默认没有被偷偷改动。单次重开不等于复渲。
