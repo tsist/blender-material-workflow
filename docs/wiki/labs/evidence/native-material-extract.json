@@ -1,0 +1,45 @@
+{
+  "source_author_sha256": "6b0a71810120f7471b20e1b93514b1237784a30eedc7f627e8d0dd7ebde20045",
+  "candidate_sha256": "41cd706859328016b4d5304f0579fe28d921867401ec3bd726d75d9281891207",
+  "asset_id": "d71733b5-3f46-4e5e-9c16-cacaace159f3",
+  "managed_material_id": "SteelWeatherStudy",
+  "marked": true,
+  "fake_user": true,
+  "assigned_catalog": null,
+  "packed_images": {
+    "4262b8175c15c452029f842d332fab02a92da363bee19c36d8aa40d4a1b4a4a7.png": [
+      {
+        "tile": 1001,
+        "bytes": 308,
+        "sha256": "4262b8175c15c452029f842d332fab02a92da363bee19c36d8aa40d4a1b4a4a7"
+      }
+    ],
+    "rimPressure.png": [
+      {
+        "tile": 1001,
+        "bytes": 36766,
+        "sha256": "c60939b5e76d77628fde48e276c0978688341b05036a267d178447ac7d50cba1"
+      }
+    ],
+    "shelter.png": [
+      {
+        "tile": 1001,
+        "bytes": 44880,
+        "sha256": "5409e24f029acdef53f14f7e2710c8cd2e134193d3b5c31e689a355b7d4d228c"
+      }
+    ]
+  },
+  "node_tree_count": 1,
+  "source_material_nodes_equal": true,
+  "source_shader_trees_equal": true,
+  "no_sample_objects": true,
+  "external_input_paths": 0,
+  "original_unchanged": true,
+  "no_published_library": true,
+  "moved_cold_open": true,
+  "commands": {
+    "extract": "22bb7870f9154842918d91676bf8fdbf",
+    "reopen": "0f94b15b23304f6887543bdd5c5f8240",
+    "reject_bad_sha": "dfce6e0a917b41b4bdfa8df7ac27af7c"
+  }
+}

@@ -30,3 +30,5 @@ blenderctl --jobs-dir "$isolated_jobs" material procedural-run "$receiver" \
 把「能从配方重建」与「目录内可直接取用」分开验。后者要在支持的 Linux 入口绑定稳定 Material ID 和已有 Catalog，记录许可出处、完整依赖、独立接收工程实际使用及预览。工作候选保留私有；不把新建的证据清单当作分发许可。
 
 [SHA 与作业回执](evidence/private-recipe-replay.json) · [R39 的跨箱对照](recipe-rebind.md)
+
+后续：[R44 原生材质提取与移位冷开](native-material-extract.md)。R43 配方可换形体重生辅助图；R44 标记件保留源箱辅助图，需分别验收。
