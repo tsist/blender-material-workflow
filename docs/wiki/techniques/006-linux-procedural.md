@@ -27,3 +27,7 @@ Blender 5.3.0，CLI 4046c7a，独立输入文件和作业目录，记录 SHA-256
 ## 证据
 
 基础入口在 Linux 复现事务拒绝。固定的隔离兼容组合已复测写入、2K 独立导出、两个合法并发作业及首张图写入后的故障恢复。详见[实测与复跑](../labs/linux-procedural-guard.md)。未合并到生产，也未验证强制中断或发布回滚。[CLI PR #2](https://github.com/tsist/blenderctl/pull/2)。
+
+### 硬中断后看终态再重试
+
+[Linux worker 硬中断试验](../labs/linux-hard-interrupt.md)：首张 Roughness 已写盘并可解码，也不能放行。检查 supervisor 写下的失败终态、完整烘焙报告及重建件，再从未变更的输入开一个新作业。不要依赖硬中断后的 `partial.json`。
