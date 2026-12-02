@@ -1,0 +1,32 @@
+{
+  "fault_job": "46c1d83fadcd4527a38266f8666a7852",
+  "fault_worker_exit_code": 0,
+  "worker_receipt_sha": "c86d0f9277dc0a323aa6c7dc3d0d18e88da18a41288134890a0d16d61baf9eeb",
+  "raw_candidate_sha": "79930e4997bb11ae2f4a49aafcabc4f4749990a02a05df46a1c20083f9a814ca",
+  "before_stale_health": "current",
+  "after_stale_health": "stale_supervisor_review_required",
+  "after_exit_state": "running",
+  "host_result_present": false,
+  "job_result_error": {
+    "code": "CONFLICT",
+    "message": "Result is not ready; use job status"
+  },
+  "cancel_wrote_request_not_terminal": true,
+  "retry_job": "a68cdd26476040da9be5a8334ee0d1fb",
+  "retry_host_state": "succeeded",
+  "source_sha_unchanged": "6b0a71810120f7471b20e1b93514b1237784a30eedc7f627e8d0dd7ebde20045",
+  "same_shader_graphs_and_packed_maps": true,
+  "runner_restored_sha": "044dddaa62f135e993a027a8ec6eda0c950bd5dbf64e7f3de39fcd26fb0e596f",
+  "cold_readbacks": {
+    "diagnostic": {
+      "job_id": "1b85080656464919888a642ffe8726d8",
+      "sha256": "79930e4997bb11ae2f4a49aafcabc4f4749990a02a05df46a1c20083f9a814ca",
+      "external_paths": 0
+    },
+    "accepted": {
+      "job_id": "47fad2fc2f4446dfb3e234dc3959c31c",
+      "sha256": "587ddf99bb0099400b9e5625ef9a55c1a452a3e74565a572373ededd3565ac8a",
+      "external_paths": 0
+    }
+  }
+}

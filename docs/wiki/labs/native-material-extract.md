@@ -26,3 +26,5 @@ blenderctl --jobs-dir "$independent_jobs" project verify "$moved_candidate" \
 把这个文件作为内部工作候选。独立标记、接收件实际使用、程序化再编辑和正式登记分开验收。即使接收件的 UV 层也叫 `UVMap`，已内嵌的边缘／遮蔽图仍是源形体数据；换形体按 [R43 的配方重跑](private-recipe-replay.md)。程序重新绑定不沿用已保留、重复或共享的同一 `mwp_id`。本轮不修改注册库或选择分发许可。
 
 [作业与 SHA 回执](evidence/native-material-extract.json)
+
+生产保护补充：[R45 主控验收窗口对照](linux-supervisor-acceptance.md)。冷开通过也不能替代主控最终成功回执。
