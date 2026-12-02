@@ -18,3 +18,5 @@
 ![每箱先柔光后掠射，左节点版右纯贴图版](images/two-shape-relight.jpg)
 
 便携箱同机位的真实 5× 换光补测见[近景排查与控制组](carry-closeup-relight.md)。
+
+跨形体特写后续：[同取景宽的深箱近景和贴图差异](chest-same-span-closeup.md)。

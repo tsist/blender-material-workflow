@@ -19,3 +19,5 @@
 ![三组真实近景，每组左节点版、右纯贴图版](images/carry-toolbox-real-closeups.jpg)
 
 后续实测见[锁扣近景 UV 定位](latch-uv-witness.md)：单独核对积灰、水迹和照明。
+
+跨形体特写后续：[同取景宽的深箱近景和贴图差异](chest-same-span-closeup.md)。
