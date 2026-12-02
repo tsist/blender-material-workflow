@@ -31,3 +31,5 @@
 [原生七档扩边、同岛参照和正反图](../labs/uv-padding-native.md)。
 
 [实际 Cycles 近景／整物换图对照](../labs/uv-padding-cycles-visual.md)：此缝在原生 2K 下两档 Extend 一样；只有显式低分辨率输入时，较宽的扩边才明显帮助近景。
+
+[同图集两材质槽原生试件](../labs/selected-slot-bake.md)：UV 无正面积重叠也要检查跨槽填充。256² 时 0 px 未写入槽 0 岛内部；4 px Extend 写进了 92 个对照内部纹素。零扩边还有 0.699 px 以内的边界采样覆盖，不能承诺严格按纹素中心裁切。
