@@ -38,3 +38,5 @@ blenderctl --jobs-dir "$audit_jobs" model inspect "$moved_blend" \
 - 以上五例均无重建件。目标槽 1 的正面分配、跨多个已占用槽的保护、原生画笔/撤销、GUI 智能材质导入与迁移后重渲不在本项结论中。
 
 [可机器读回的摘要、摘要值和作业编号](evidence/recipe-rebind.json)。`material template-save` 是另一条受管分层合同；本项直接复跑规范化程序配方。
+
+后续：[R43 的工作配方拆包和双箱复跑](private-recipe-replay.md)，已验证独立路径重放，原生资产标记尚未通过。

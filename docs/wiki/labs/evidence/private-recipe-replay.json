@@ -1,0 +1,84 @@
+{
+  "material_addon": "0f39fcf0",
+  "blenderctl": "0.64.0 4046c7a",
+  "blender": "5.3.0 02f0899d78e3",
+  "replays": {
+    "chest": {
+      "job_id": "68d3a3cc36e346dfae5afdff6323c545",
+      "named_uv": "UVMap",
+      "maps": {
+        "base_color": "59003ab2948b061320a29312e0ee9a48f77b63f2baccb725c7833e0b68a26131",
+        "roughness": "9318b07916e346b28f4a36fa8aaf6c737aa99042330e41c5164011af7e411370",
+        "normal": "e6a1ef96c4356d7895c04f4b28c58dfff45cceb503d6367d6f3e3c30278e37a5",
+        "metallic": "d8d3be397e240f8b4243e4b434e6c06a4de79f73d6cabc503da26e963447083f",
+        "alpha": "91aaeeacb79a4cca3c1634d2aa57bedc255c5009722b41f63c17a17fc8a9f10c",
+        "transmission": "cb3511a09b09157fd448e5420c878e20165a15f22a1f74cdee5cfde799f156f5",
+        "ior": "a5839b37c86e40d2061d39221a1178e99f1ce00fb6d251046aed10e26dbd60dc",
+        "coat_weight": "ff9f060d1fa090aaacf93ba79334b519ed49c534161d0307ee904e47a450d0b4",
+        "coat_roughness": "1a7e0709aa4205a23e342a220389d93fa33d0b24c485a256eae1a35c958af600"
+      },
+      "geometry_helpers": {
+        "rimPressure": "c60939b5e76d77628fde48e276c0978688341b05036a267d178447ac7d50cba1",
+        "shelter": "5409e24f029acdef53f14f7e2710c8cd2e134193d3b5c31e689a355b7d4d228c"
+      },
+      "saved_reopen": {
+        "author": "pass",
+        "reconstructed": "pass"
+      }
+    },
+    "carry": {
+      "job_id": "57ea46a99038415faba6cd1a518ec185",
+      "named_uv": "UVMap",
+      "maps": {
+        "base_color": "d0442dded21148d57b7fe3a32ad8e229d0943b7c8e960f824aa1b8951ea243ba",
+        "roughness": "435845a5b228aedf50dcf2e4dae693561f8d1be4293fd49984863d241d5e6a71",
+        "normal": "beafb9166a633cec5d99ee7860acd4867148925104038ab14e239a9b55806b26",
+        "metallic": "85cfd6ebfe43fa8694c6c448f50dd5ba9a12a110e95526dda3f30e70d1cea73d",
+        "alpha": "ebbbe6bdc54de96ac814c70b9c911dedcb01a134613cdf094d1fd125cbe69359",
+        "transmission": "fa7f6061c872ffb0e4803394b1a1a92207caebd2542ac324cb508ab7b3c204d5",
+        "ior": "0b0a0fc03238b70f943c90df0beaa8a52ae317ddb84a140c4c17281ff68e6ef2",
+        "coat_weight": "40373fab2b59e770d5e66aa3a203acb56147128a59410eb3cf57e8bccb25c2e3",
+        "coat_roughness": "50a184d362140294ef37c9ffb57619ba061536962f004bbe55ad40d0db18ca78"
+      },
+      "geometry_helpers": {
+        "rimPressure": "04a9578986c5e73cbf1923b5552ffb0d64a0ab555e64fc53397884fd88521227",
+        "shelter": "27486f637663a1c9090e51ceacf51b3764c31cb98583194e7f3db78b60a15c5a"
+      },
+      "saved_reopen": {
+        "author": "pass",
+        "reconstructed": "pass"
+      }
+    },
+    "archive-chest": {
+      "job_id": "f6cd0a3033e84b6797e64bd94360284b",
+      "named_uv": "UVMap",
+      "maps": {
+        "base_color": "59003ab2948b061320a29312e0ee9a48f77b63f2baccb725c7833e0b68a26131",
+        "roughness": "9318b07916e346b28f4a36fa8aaf6c737aa99042330e41c5164011af7e411370",
+        "normal": "e6a1ef96c4356d7895c04f4b28c58dfff45cceb503d6367d6f3e3c30278e37a5",
+        "metallic": "d8d3be397e240f8b4243e4b434e6c06a4de79f73d6cabc503da26e963447083f",
+        "alpha": "91aaeeacb79a4cca3c1634d2aa57bedc255c5009722b41f63c17a17fc8a9f10c",
+        "transmission": "cb3511a09b09157fd448e5420c878e20165a15f22a1f74cdee5cfde799f156f5",
+        "ior": "a5839b37c86e40d2061d39221a1178e99f1ce00fb6d251046aed10e26dbd60dc",
+        "coat_weight": "ff9f060d1fa090aaacf93ba79334b519ed49c534161d0307ee904e47a450d0b4",
+        "coat_roughness": "1a7e0709aa4205a23e342a220389d93fa33d0b24c485a256eae1a35c958af600"
+      },
+      "geometry_helpers": {
+        "rimPressure": "c60939b5e76d77628fde48e276c0978688341b05036a267d178447ac7d50cba1",
+        "shelter": "5409e24f029acdef53f14f7e2710c8cd2e134193d3b5c31e689a355b7d4d228c"
+      },
+      "saved_reopen": {
+        "author": "pass",
+        "reconstructed": "pass"
+      }
+    }
+  },
+  "negatives": {
+    "changed_mask": "refused before bind directory creation",
+    "native_asset_prepare": {
+      "code": "UNSUPPORTED",
+      "message": "Transactions currently require Windows"
+    }
+  },
+  "archive_sha256": "bcc933f0361cc7e2871676b82086af60f0f96798c12f8e28f285fd26570c5822"
+}
