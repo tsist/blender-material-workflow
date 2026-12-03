@@ -31,3 +31,5 @@ blenderctl --jobs-dir "$isolated_jobs" material procedural-run "$whitebox" \
 [原生作业与数据](evidence/seam-dust-profile.json) · [R46 原同层组合对照](existing-layer-latch-dust.md)
 
 [同材质的近景、中景与全物件画幅实测](seam-dust-shot-scale.md)
+
+[从扣体边界重绑程序积灰：双箱和错误锚点反例](latch-anchor-rebind.md)
