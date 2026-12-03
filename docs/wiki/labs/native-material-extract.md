@@ -48,3 +48,11 @@ blenderctl --jobs-dir "$independent_jobs" project verify "$moved_candidate" \
 | 冷重开 | 隔离源库后以新进程打开接收工程，再查绑定、依赖及上面两项。更换形体时走 R43，给每个实例新 `mwp_id` 并重生成边缘和遮蔽图。 |
 
 旧技能里的 `asset find-assets` / `asset use-asset` 不在所核 [1.0.0 CLI 解析器](https://github.com/tsist/blenderctl/blob/225d8f602f1d750332abb7ff6e2671d4631207f1/tools/blenderctl/cli.py#L254-L265)或[请求注册表](https://github.com/tsist/blenderctl/blob/225d8f602f1d750332abb7ff6e2671d4631207f1/tools/blenderctl/protocol.py)中。没有接收端命令或截图，不能计作已验证导入。[源码核查与试件基准](evidence/native-material-recipient-contract.json)
+
+## 区分普通 Append 和 Pack
+
+**R55｜固定源码和上游测试勘核，未运行接收工程。** [Pack](https://github.com/blender/blender/commit/4e4976804e772ec697752fa2ecd2b84c66926c58) 把链接的数据块存进接收工程。源库移走后，它仍能显示，但保留链接关系。R44 打包的是图像文件内容；这里 Pack 打包的是链接数据块。两种打包解决的不是同一个问题。
+
+- **正例：** 记录实际执行的普通 Append；验 Material 和所需独立 Node Group、Image 本地归属，且可独立编辑。用 R51 的 A 改、B 和源不变验证独立性，再冷开复查。不要只查 `is_editable`：[5.3 的定义](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/makesdna/DNA_ID.h#L697-L711) 对处于可编辑资产库的某些链接类型也返回真。材质的内嵌根节点树随材质看归属，不当作独立组。
+- **负例：** 当前入口以后若支持 Pack，在干净对照工程里检查 `is_linked_packed`、`library` 和具体编辑失败；移开源库重开后保持归档库归属。只核对源库缺失后能打开会误放行。[上游间接链接测试](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/tests/python/bl_blendfile_liblink.py#L645-L675) 对材质和图像均断言归档库归属及 `is_linked_packed`；[基础测试](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/tests/python/bl_blendfile_liblink.py#L594-L626) 在重开后复核归档归属。这些测试未在本项目运行。
+- **记录规则：** [界面选择器](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/makesrna/intern/rna_space.cc#L4084-L4105) 默认显示 Pack，禁用数据块打包的实验开关才显示 Reuse；[导入内核](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/editors/asset/intern/asset_import.cc#L35-L96) 未收到明确方法时仍可能回退到 Reuse。回执记实际方法，不从菜单名或贴图打包状态倒推。研究不要求改偏好。
