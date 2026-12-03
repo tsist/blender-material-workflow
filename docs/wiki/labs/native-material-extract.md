@@ -28,3 +28,5 @@ blenderctl --jobs-dir "$independent_jobs" project verify "$moved_candidate" \
 [作业与 SHA 回执](evidence/native-material-extract.json)
 
 生产保护补充：[R45 主控验收窗口对照](linux-supervisor-acceptance.md)。冷开通过也不能替代主控最终成功回执。
+
+[R50：用版本、用途与来源校验两类材质交接件](material-package-preflight.md)
