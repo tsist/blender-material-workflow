@@ -40,3 +40,15 @@ python3 verify.py
 ## 证据
 
 [原生作业和测量数据](evidence/seam-dust-shot-scale.json) · [原局部设计与同机位对照](seam-dust-profile.md) · [Blender 手册：正交画幅](https://docs.blender.org/manual/en/5.4/render/cameras.html#orthographic)
+
+## 调参评分与交付验收分开
+
+**R54｜固定源码核查，未复跑外部工具。** [ShaderAgent](https://doi.org/10.1145/3829340.3842164) 将图结构改写、可执行校验、数值搜索和后续评审拆开。实际[视图适配器](https://github.com/VAST-AI-Research/ShaderAgent/blob/ee84ce7b0304873024e2178a78704884e0861659/src/shader_agent/pipeline.py#L317-L331) 为调参准备亮球、暗球、平面三视图，却只给 Critic 亮球；缺亮球时退到第一个有效路径。[候选选择](https://github.com/VAST-AI-Research/ShaderAgent/blob/ee84ce7b0304873024e2178a78704884e0861659/src/shader_agent/pipeline.py#L496-L538) 既用它比较调参前后，也用它决定是否替换旧版。保存的多视图不等于每视图经过验收。此结论针对固定实现，不评价论文整体效果。
+
+拿本页 R48 当反例：锁扣薄灰局部在近景可辨，完整箱体里并入边线，而箱角水迹是整体画面的不同验收目标。把亮球或总分作为筛选，不能代替以下放行：
+
+1. 冻结旧版、材质层身份、输入摘要、UV／槽、镜头和灯。实体可重开与通道路径通过后，先做只改参数的同条件 A/B；调不出来再另开结构候选。保留调参前后与旧版，不覆盖旧版。
+2. 预先点名每个必须看的视图和范围。两形体各验锁扣近景、整体画幅，在指定柔光、掠射光看对应缺陷。锁扣近景查积灰是否落在目标缝且不串区，整体查箱角水迹与大面积掉漆。近景细灰无需在全景仍抢眼。缺图就是该项未验；缩到小画幅再放大不算近景。
+3. 指定视图通过后才接受候选；总分上涨不能抵消掠射下边缘溢出或纯贴图重建失真。保留同机位原生帧、预期变化区和不应变化区。R48 的 ≥5/255 只是对照统计，不是统一视觉通过阈值。
+
+仅借分阶段调参与成对比较的做法。按[上游 NOTICE](https://github.com/VAST-AI-Research/ShaderAgent/blob/ee84ce7b0304873024e2178a78704884e0861659/NOTICE)，代码 MIT，两个预览 .blend 标为 CC BY-NC-SA 3.0，MatScorer 权重/数据另有条款。现有工程不引入上游预览资产、权重、训练集或 API；相同格式的验收配套仍用本项目 Blender CLI 与原创样件。对照只重用既有 R48 证据，不算新渲染、画笔、材质 Append 或商业授权测试。
