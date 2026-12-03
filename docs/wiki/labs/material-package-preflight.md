@@ -33,3 +33,13 @@ python3 pack.py select NEW_BUNDLE.zip NEW_DIR \
 ## 证据
 
 [本地验收摘要及固定源码](evidence/material-package-preflight.json) · [R43 重绑原始验证](private-recipe-replay.md) · [R44 原生材质提取](native-material-extract.md)
+
+## 同目录竞争与中途退出
+
+**R52｜隔离 Linux 主机实测。** 对同一份经 SHA 核对的 R50 原版包，两种用途同时选进一个原先不存在的目录。重复 12 组，每组仅一方成功，另一方都返回 `FileExistsError` 且无成功 JSON。按获胜方核对 6 件配方或 3 件原生检查文件的 SHA，无混写。
+
+这不是原子发布。让实际选择器关闭第一件、准备写第二件时暂停，用 SIGKILL 停掉它；旧目录仍有一份 SHA 完全正确的 `.blend`，但缺 README、核验 JSON 和成功回执。重试旧目录被拒，旧件不变；改用新目录重试，3 件全部完成并匹配包清单。源包和选择器位元组不变。
+
+**消费端规则：** 先要作业退出成功与成功 JSON，再比对用途、完整文件清单和逐文件 SHA。目录存在、先写出的文件甚至该文件 SHA 正确，都不能代替完成。失败件留作取证，重试另开路径。以后确需让下游自动发现成品，另验隔离暂存、整组校验、提交时排他及崩溃后的可见性；本轮不声称磁盘断电耐久、网络盘、Blender 同目标保存或发布回滚已通过。
+
+[并发、部分残留及新目录重试回执](evidence/material-selector-interrupt.json)
