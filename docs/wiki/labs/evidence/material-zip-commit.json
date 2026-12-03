@@ -1,0 +1,27 @@
+{
+  "scope": "ext4 host research harness; no Blender, deployment, fsync, power-loss, network filesystem, or receipt reconciliation implementation",
+  "source_zip_sha256": "3d0bd7c376fea0dd4226c14df1d00fedc99b3317d2a5e5983653710399e95867",
+  "rival_zip_sha256": "8c073db25248d3d48c51457b0c3f9a1159b80acdf550830a77aa45fdf6a7d16a",
+  "rival_description": "different valid ZIP bytes, same inner files and manifest; alternate archive comment",
+  "races": 12,
+  "wins": {
+    "original": 1,
+    "rival": 11
+  },
+  "checks": {
+    "kill_before_commit": "verified stage only; no ZIP or receipt externally visible",
+    "kill_after_commit": "independent reader verifies complete ZIP; incorrect digest and overwrite retry both rejected; no receipt",
+    "occupied_file": "inserted after stage; original destination preserved",
+    "occupied_symlink": "inserted after stage; original destination preserved",
+    "ordered_controls": "each candidate can win and refuse the other after both staged"
+  },
+  "kernel": "6.18.64",
+  "filesystem": "ext4",
+  "harness_sha256": "7af8779290d84e072ba077beca1f12cc4483dc26acc8a08836e900db21e0a371",
+  "receipt_scope": [
+    "asset",
+    "release",
+    "distribution",
+    "sha256"
+  ]
+}
