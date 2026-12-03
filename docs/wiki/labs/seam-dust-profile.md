@@ -29,3 +29,5 @@ blenderctl --jobs-dir "$isolated_jobs" material procedural-run "$whitebox" \
 按实际存灰边界定中心，沿缝用长度、宽度和权重做不规则间隔，离边快速衰减。画面验收同时测指定缝线和远离缝线的同一块面。不要直接把面 614 的 UV 图贴给另一件几何。已验证同层导出，不是原生笔迹编辑、重算或撤销。
 
 [原生作业与数据](evidence/seam-dust-profile.json) · [R46 原同层组合对照](existing-layer-latch-dust.md)
+
+[同材质的近景、中景与全物件画幅实测](seam-dust-shot-scale.md)
