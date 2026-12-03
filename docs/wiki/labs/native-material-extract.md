@@ -30,3 +30,21 @@ blenderctl --jobs-dir "$independent_jobs" project verify "$moved_candidate" \
 生产保护补充：[R45 主控验收窗口对照](linux-supervisor-acceptance.md)。冷开通过也不能替代主控最终成功回执。
 
 [R50：用版本、用途与来源校验两类材质交接件](material-package-preflight.md)
+
+## 接收工程：验身份，再验能否独立编辑
+
+**证据：固定源码已核；接收工程未运行。** 原生资产的标记、Fake User、`asset_id` 和 `mwp_id` 是四项不同的状态。不要用资产徽标或画面一样来判定两份材质独立。
+
+- [Blender 5.3 导入分派](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/editors/asset/intern/asset_import.cc#L35-L100)：调用者和资产库都没指定模式时选 Append (Reuse Data)。两个 Append 模式都请求清除资产元数据；只有 Reuse 模式请求复用匹配的本地数据。
+- [本地化与元数据](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/blenkernel/intern/lib_id.cc#L224-L262)及[自定义属性复制](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/blenkernel/intern/lib_id.cc#L1730-L1736)：资产元数据和 ID 自定义属性分开处理。Material [没有资产清除回调](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/blenkernel/intern/material.cc#L270-L284)。因此，去掉标记不保证去掉两个自定义 ID；两份独立 datablock 仍可能有相同 ID。Fake User 同样单独查，它可能先被清除，再由[追加参数](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/blenkernel/intern/blendfile_link_append.cc)重新设置。
+- [插件更新入口](https://github.com/tsist/blender-material-workflow/blob/0f39fcf0c62ee71f8264e807b52d18722ed20388/procedural_core.py#L504-L528)会拒绝重复 `mwp_id`；Fake User、共享绑定和错槽另有分支。[CLI 校验](https://github.com/tsist/blenderctl/blob/225d8f602f1d750332abb7ff6e2671d4631207f1/tools/blenderctl/inspection.py#L547-L562)检查所有收录 datablock 上重复的 `asset_id`，不以资产标记为条件。
+
+**执行门槛：** Linux CLI 真正支持从独立 .blend 引入 Material 后，用同一干净工程、两个兼容对象、两个明确槽位。正例强制选普通 Append 两次；另用新工程跑明确的 Reuse 控制。操作前后各记录数据归属和源 SHA。不要把源侧提取、对象 Link、占用本地材质槽当成接收端导入。
+
+| 检查 | 判定 |
+| --- | --- |
+| 编辑隔离 | 分别查 Material、嵌套 Node Group 和 packed Image 的实际归属。改 A 的局部遮罩参数，B 和源保持原样；图像像素隔离另做一次编辑验证。 |
+| 管理身份 | 对 A、B 各记资产标记、Fake User、`asset_id`、`mwp_id`。显示正常但两份 ID 重复时，不放行为可独立管理的材质，不在正式件自动改 ID。 |
+| 冷重开 | 隔离源库后以新进程打开接收工程，再查绑定、依赖及上面两项。更换形体时走 R43，给每个实例新 `mwp_id` 并重生成边缘和遮蔽图。 |
+
+旧技能里的 `asset find-assets` / `asset use-asset` 不在所核 [1.0.0 CLI 解析器](https://github.com/tsist/blenderctl/blob/225d8f602f1d750332abb7ff6e2671d4631207f1/tools/blenderctl/cli.py#L254-L265)或[请求注册表](https://github.com/tsist/blenderctl/blob/225d8f602f1d750332abb7ff6e2671d4631207f1/tools/blenderctl/protocol.py)中。没有接收端命令或截图，不能计作已验证导入。[源码核查与试件基准](evidence/native-material-recipient-contract.json)
