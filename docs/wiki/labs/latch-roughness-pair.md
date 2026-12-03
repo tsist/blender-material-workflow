@@ -18,3 +18,5 @@
 ![同一块 UV，源遮罩、A、B 与粗糙度差。第四格白色代表增加 0.34；不是渲染截图。](images/latch-roughness-uv-atlas.png)
 
 ![相同镜头下的四张原生近景：上节点，下纯贴图；左 A，右 B。](images/latch-roughness-pair.jpg)
+
+后续：[R46 在原八层内并入局部积灰](existing-layer-latch-dust.md)。三臂复验保留划痕和原程序，局部变化在柔光和掠射均可读。
