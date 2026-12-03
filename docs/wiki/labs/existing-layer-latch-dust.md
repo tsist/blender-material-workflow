@@ -28,3 +28,5 @@ blenderctl --jobs-dir "$isolated_jobs" material procedural-run "$whitebox" \
 先用原配方／零权重／开启三臂，实证原效果不丢再调整颜色和空间形状。优先把灰沿接缝做成断续、薄而低饱和的沉积，不为追求变化量铺一块大斑。此轮验证的是外部数据遮罩的同层组合，不是原生画笔、撤回、正式美术放行或跨形体泛化。
 
 [检测数值](evidence/existing-layer-latch-dust.json) · [R37 粗糙度单通道点测](latch-roughness-pair.md)
+
+后续：[R47 贴缝薄灰](seam-dust-profile.md)用同一层组合重做遮罩分布。目标缝线局部变化更多，面板其他区域的可见变化更少。
