@@ -33,3 +33,11 @@
 区分「独立副本」和「显式共享」。复制后两张图像素可完全相同，像素摘要只能证明内容相同，不能证明编辑目标独立。放两个初始相同的遮罩，一个连两层，另一个独立；只改一笔。独立副本的写入只能影响自己的目标；显式共享只能影响登记的消费层。共享之外全部像素不变。保存或打包后重开，重测两次，不能只凭节点名和文件名通过。
 
 [最小探针](../labs/evidence/mask-identity/probe.py)（仓根执行 `python docs/wiki/labs/evidence/mask-identity/probe.py`）以假图像运行已固定提交的本插件签名函数。同尺寸、同色彩空间和像素的独立对象与共享对象初始签名相同；同一对象改像素时两引用同时变化，独立对象不变。此探针只验证签名口径；未实测 Blender 画笔、撤回或冷开。
+
+### 画笔有三个不同的保存判定
+
+1. **会话内撤销**：走一笔加、一笔减、一次程序重算，逐步核对 A、E 和留白区；撤销、重做都比图像像素，不只看 UI。固定源码的[原生撤销测试](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/tests/python/sculpt_paint/texture_paint_undo_test.py#L128-L224)覆盖两种编辑器与打包／生成切换，不涵盖项目冷开。
+2. **自动恢复**：只记为草稿恢复。Blender 5.3 的[恢复入口](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/windowmanager/intern/wm_files.cc#L2427-L2440)为符合条件的图像另存恢复数据；[打开时](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/blenkernel/intern/image.cc#L4578-L4624)读入缓存并标为未保存。[上游反例](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/tests/python/bl_blendfile_autosave.py#L184-L216)：原工程与外图是旧像素，恢复出新像素，但外图 Reload 后又回到旧值。画面看得到笔迹，不代表提交过。
+3. **正式提交**：显式保存 A、E 外图或更新工程内正式打包的图，再记受管绑定与摘要。另进程只开交付件，不使用 autosave 或 quit.blend。外图方案带依赖一起移位，打包方案移开旧外图；核对 A、E、底图、不应改变的输出通道及重算后的像素。撤销只验当前会话，不要求冷开还带撤销历史。
+
+证据等级：固定的上游源码和用例。工具箱的原生画笔、撤销、自动恢复与正式提交尚无新实跑；已通过的预制图冷开不替代这些用例。
