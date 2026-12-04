@@ -41,3 +41,9 @@
 3. **正式提交**：显式保存 A、E 外图或更新工程内正式打包的图，再记受管绑定与摘要。另进程只开交付件，不使用 autosave 或 quit.blend。外图方案带依赖一起移位，打包方案移开旧外图；核对 A、E、底图、不应改变的输出通道及重算后的像素。撤销只验当前会话，不要求冷开还带撤销历史。
 
 证据等级：固定的上游源码和用例。工具箱的原生画笔、撤销、自动恢复与正式提交尚无新实跑；已通过的预制图冷开不替代这些用例。
+
+### 整包资源不能代替保存遮罩
+
+Blender 5.3 的 [Pack Resources](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/editors/space_info/info_ops.cc#L162-L191) 会警告未保存的改图可能丢失。[批量路径](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/blenkernel/intern/packedFile.cc#L273-L294) 跳过已打包的图，对未打包的外部图读磁盘文件，不写当前画笔缓冲。[单图 Pack](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/editors/space_image/image_ops.cc#L3510-L3532) 则会对修改过的图调用[内存打包](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/blenkernel/intern/image.cc#L1539-L1615)。
+
+复验时用同一张已打包的 A 遮罩，记下旧包与新笔迹的像素。负例只做整包资源；正例明确提交该图，再保存工程。两件放到新位置、移走旧外图，在独立进程读取 A 的新旧像素，并确认 E 和底图未变。只看到“已打包”或操作返回成功都不能通过。此处为固定源码核对，未运行工具箱画笔。
