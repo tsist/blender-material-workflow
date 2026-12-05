@@ -47,3 +47,9 @@
 Blender 5.3 的 [Pack Resources](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/editors/space_info/info_ops.cc#L162-L191) 会警告未保存的改图可能丢失。[批量路径](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/blenkernel/intern/packedFile.cc#L273-L294) 跳过已打包的图，对未打包的外部图读磁盘文件，不写当前画笔缓冲。[单图 Pack](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/editors/space_image/image_ops.cc#L3510-L3532) 则会对修改过的图调用[内存打包](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/blenkernel/intern/image.cc#L1539-L1615)。
 
 复验时用同一张已打包的 A 遮罩，记下旧包与新笔迹的像素。负例只做整包资源；正例明确提交该图，再保存工程。两件放到新位置、移走旧外图，在独立进程读取 A 的新旧像素，并确认 E 和底图未变。只看到“已打包”或操作返回成功都不能通过。此处为固定源码核对，未运行工具箱画笔。
+
+### 外部遮罩必须检查真实写入目标
+
+不同 Image ID 可以指向同一个外部文件。[Blender 5.3 的 Save All Modified](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/editors/space_image/image_ops.cc#L2490-L2573) 在预查里用原始路径字符串找重复，报的是警告；执行仍遍历可写、路径有效的外部图像。保存选项另外[计算输出路径](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/blenkernel/intern/image_save.cc#L100-L127)。[批量操作符](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/editors/space_image/image_ops.cc#L2590-L2599) 不使用保存函数的布尔结果，返回 Finished 不等于所有图片正确落盘。
+
+受管提交先解析外部目标，再写入。可独立编辑的 A、E 使用各自的作业内新文件，不复用源图路径；相对路径与绝对路径指向同一文件也算冲突。负例：两个不同 Image ID 初始像素相同，绑定同一有值的外图，分别画出不同笔迹；受管写入须在改动磁盘前拒绝，外图原摘要不变。正例：分配两个不同的新文件，只提交 A；移位冷开后验证 A 新像素、E 旧像素及其他依赖摘要。固定源码检查，未实测原生画笔或批量保存。
