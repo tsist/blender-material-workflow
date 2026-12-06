@@ -32,3 +32,11 @@ blenderctl --jobs-dir "$isolated_jobs" material procedural-run "$receiver" \
 [SHA 与作业回执](evidence/private-recipe-replay.json) · [R39 的跨箱对照](recipe-rebind.md)
 
 后续：[R44 原生材质提取与移位冷开](native-material-extract.md)。R43 配方可换形体重生辅助图；R44 标记件保留源箱辅助图，需分别验收。
+
+## 上游对照：MaterialCraft 配方与 TextureCraft 绘制工程
+
+证据级别：发布标签的源码与协议文档；未运行两款工具。MaterialCraft v0.4.1（`65f7bfd`），TextureCraft v0.6.1（`34a1961`）。两者代码均为 MIT 或 Apache-2.0，素材许可按各自 ATTRIBUTION 核对。此对照不增加 Blender 插件的运行依赖。
+
+- [写入端](https://github.com/storytold/materialcraft/blob/65f7bfd3e5f40d695d03162285879f0f8079ff6c/crates/engine/src/material_cmds.rs#L57-L115)将已烘焙贴图、SBS 源图、类型化参数、预设及输入图标识写入 `.mcmat`。这个交换包的颜色图是 8 位 sRGB PNG，数据图是 16 位线性 PNG；独立贴图导出有自己的设置。它不是 Adobe SBSAR，不能假设任意 SBS 保真。
+- [接收端](https://github.com/storytold/texturecraft/blob/34a196190fe2daa2f43017a0f32b254cca4836f2/docs/control-protocol.md#L323-L346)用已烘焙贴图建立填充层；桌面联动按当前纹理集分辨率把同名网格贴图和可调参数另交独立 CLI 重算。把「已有贴图能显示」「改参可重算」「换形体后用新网格信号」作三个验收项。浏览器中的参数只读，不能当联动通过。[功能说明](https://github.com/storytold/texturecraft/blob/34a196190fe2daa2f43017a0f32b254cca4836f2/docs/features.md#L69-L76)
+- 未来做独立对照时，先测把手粗糙度一笔补、一笔擦、撤销和重做、改程序参数、另存移位冷开；逐像素验底色和金属度不变。另测同一配方在两种箱体上的 AO／曲率重绑，缺图或错 ID 作为反例。用对应发行版的命令清单，不把开发分支才核实的 `mask.export` 算进 v0.6.1，也不把外部工具通过算作 Blender 原生画笔通过。
