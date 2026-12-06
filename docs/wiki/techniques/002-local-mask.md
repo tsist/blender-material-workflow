@@ -53,3 +53,27 @@ Blender 5.3 的 [Pack Resources](https://github.com/blender/blender/blob/02f0899
 不同 Image ID 可以指向同一个外部文件。[Blender 5.3 的 Save All Modified](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/editors/space_image/image_ops.cc#L2490-L2573) 在预查里用原始路径字符串找重复，报的是警告；执行仍遍历可写、路径有效的外部图像。保存选项另外[计算输出路径](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/blenkernel/intern/image_save.cc#L100-L127)。[批量操作符](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/editors/space_image/image_ops.cc#L2590-L2599) 不使用保存函数的布尔结果，返回 Finished 不等于所有图片正确落盘。
 
 受管提交先解析外部目标，再写入。可独立编辑的 A、E 使用各自的作业内新文件，不复用源图路径；相对路径与绝对路径指向同一文件也算冲突。负例：两个不同 Image ID 初始像素相同，绑定同一有值的外图，分别画出不同笔迹；受管写入须在改动磁盘前拒绝，外图原摘要不变。正例：分配两个不同的新文件，只提交 A；移位冷开后验证 A 新像素、E 旧像素及其他依赖摘要。固定源码检查，未实测原生画笔或批量保存。
+
+### 画笔先确定写入对象，再确定通道
+
+[TextureCraft v0.6.1 固定源码](https://github.com/storytold/texturecraft/blob/34a196190fe2daa2f43017a0f32b254cca4836f2/crates/engine/src/painting.rs#L64-L197)先把选中项解析成实际图层或遮罩效果：实例内容可能写到源层，遮罩可能有自己的属主。内容画笔使用工具启用、贴图集支持和目标层声明三者的交集；非擦除的内容笔刷交集为空时拒绝。本项目借鉴检查顺序，不沿用其默认写回实例源层。遮罩写入 A 或 E 的灰度图，不把颜色笔刷的通道筛选误当成遮罩效果的输出范围；后者单独限制为 Roughness。
+
+原生用例增加两组反例：选中的是实例而写入目标解析成源层时，独立编辑模式必须拒绝，或明确创建本地副本后才允许绘制；绘制笔刷请求 Metallic 而图层仅允许 Roughness 时，拒绝并核对像素和历史步数不变。正例允许集合的交集仅为 Roughness，完成一笔后立即核对 A、E、Base Color、Metallic 与未选的同名遮罩；然后执行撤销、重做、改参重算和移位冷开。遮罩属主、像素摘要、导出通道各验一遍。
+
+最小数值参考（在仓外执行 `python3 -`，粘贴下列代码）：
+
+```python
+base, polished = 0.55, 0.20
+def roughness(p, a, e):
+    mask = max(p, a) * (1 - e)
+    return round(base + (polished - base) * mask, 5)
+
+# 加区、减区、留白区和半擦区。
+strokes = [(1, 0), (0, 1), (0, 0), (.5, .5)]
+assert [roughness(.25, a, e) for a, e in strokes] == [.20, .55, .4625, .4625]
+assert [roughness(.75, a, e) for a, e in strokes] == [.20, .55, .2875, .41875]
+assert {"Roughness", "Metallic"} & {"Base Color", "Roughness"} & {"Roughness"} == {"Roughness"}
+assert {"Metallic"} & {"Base Color", "Roughness"} & {"Roughness"} == set()
+```
+
+证据：上游固定源码和四条合成算例断言，在 Linux 上已跑。算例只给预期值与通道集合，不证明原生笔刷、实例隔离、撤销或冷开。
