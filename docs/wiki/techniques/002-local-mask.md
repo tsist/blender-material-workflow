@@ -77,3 +77,38 @@ assert {"Metallic"} & {"Base Color", "Roughness"} & {"Roughness"} == set()
 ```
 
 证据：上游固定源码和四条合成算例断言，在 Linux 上已跑。算例只给预期值与通道集合，不证明原生笔刷、实例隔离、撤销或冷开。
+
+### 撤销和冷开逐步比较原始遮罩字节
+
+先固定同一张图的 ROI、取样顺序、位深和端序。每一步分别比对程序遮罩 P、独立加图 A、独立减图 E，另比粗糙度输出；Base Color、Metallic 和非目标遮罩与基线比对。按基线→加→减→撤销减→重做减→改参→只从正式交付冷开的顺序记录。均值、直方图或最终预览不够：把同一遮罩里的位置互换，统计量可完全相同，手工笔迹已经错位。原始值和导出编码分开核对，下面的摘要只针对解码后按固定顺序排列的 16-bit 数值，不是 PNG 文件摘要。
+
+```python
+from hashlib import sha256
+from struct import pack
+
+# Frozen synthetic 16-bit ROIs: two add pixels, two erase pixels, one untouched.
+P0, P1 = (16384,) * 5, (49151,) * 5
+Z = (0,) * 5
+A = (65535, 32768, 0, 0, 0)
+E = (0, 0, 65535, 32768, 0)
+def digest(pixels):
+    return sha256(pack('<5H', *pixels)).hexdigest()
+def output(p, a, e):
+    return tuple(round(65535 * (.55 - .35 * max(pi, ai)/65535 * (1-ei/65535)))
+                 for pi, ai, ei in zip(p,a,e))
+def step(actual, expected):
+    return tuple(digest(channel) for channel in actual) == tuple(digest(channel) for channel in expected)
+trace = [(P0,Z,Z), (P0,A,Z), (P0,A,E), (P0,A,Z), (P0,A,E), (P1,A,E), (P1,A,E)]
+assert output(*trace[1]) == output(*trace[3])
+assert output(*trace[2]) == output(*trace[4])
+assert output(*trace[5]) == output(*trace[6])
+assert output(*trace[5]) != output(*trace[4])
+for stage, bad in [(3,(P0,Z,Z)), (4,(P0,A,Z)), (5,(P1,A,Z)), (6,(P1,Z,E))]:
+    assert not step(bad,trace[stage])
+swapped = (A[1],A[0],*A[2:])
+assert sum(swapped)==sum(A) and sorted(swapped)==sorted(A)
+assert not step((P1,swapped,E),trace[6])
+print("PASS 5 planted negatives; exact 16-bit little-endian mask digests")
+```
+
+Linux 合成验收：检出五个故意注入的反例（撤销连带丢加笔、重做不生效、重算吞减笔、冷开丢加笔、像素错位但直方图相同）。这是验收探针，不是 Blender 的结果。接入实机时用原图 ROI 像素替换此处五点，另外核对全图的非目标区域与通道。
