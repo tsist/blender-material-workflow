@@ -53,3 +53,11 @@ blenderctl --jobs-dir "$isolated_jobs" material procedural-run "$receiver" \
 | TextureCraft：工程持久化 | [图层通道与遮罩分开存储](https://github.com/storytold/texturecraft/blob/34a196190fe2daa2f43017a0f32b254cca4836f2/crates/formats/src/project_file/mod.rs#L222-L249)、[工程往返测试](https://github.com/storytold/texturecraft/blob/34a196190fe2daa2f43017a0f32b254cca4836f2/crates/formats/src/project_file/tests.rs#L46-L82)。 | 正式保存后搬目录冷开，分别比对局部修正图和最终合成。冷开不要求撤销历史延续，不把最终预览一致当成编辑数据仍在。 |
 
 先做现有双工具箱的 Roughness-only 验收：局部笔迹与程序遮罩分离，改程序参数后手绘不丢，底色与金属度逐像素不变。以上只核源码与上游测试断言，未执行测试；实际 Blender 原生画笔仍须在受管入口上独立验收。
+
+### 开发源码对照：v3 包保存源图，接收项目另保存烘焙结果
+
+此节是固定源码证据，不改变上面的发行版反例。MaterialCraft 的 [115af54 发布协议](https://github.com/storytold/materialcraft/blob/115af549bfa47c405272a70c868e1e2f6b90f57a/docs/control-protocol.md#L354-L373) 把版本标记、`source.sbs` 和图需要的源资源装进 v3 包。TextureCraft 的 [77d374a 接收协议](https://github.com/storytold/texturecraft/blob/77d374a0555d6ca8b790ba3f6ac0d6a9e17c35eb/docs/control-protocol.md#L905-L929) 在接收工程里同时保存原始包和煮出的通道图。两边各钉不同的 craft-mcmat 提交（[写端 8945bdb](https://github.com/storytold/craft-libs/blob/8945bdb09b36245a1d442438ce8876377ef430d0/crates/mcmat/src/lib.rs#L10-L12)、[读端 8fa4db6](https://github.com/storytold/craft-libs/blob/8fa4db64a9bb943520259ea95331a303ba788f21/crates/mcmat/src/lib.rs#L10-L12)）；都声明 v3，按版本精确匹配。版本号相同不是应用联动通过。
+
+[接收 worker](https://github.com/storytold/texturecraft/blob/77d374a0555d6ca8b790ba3f6ac0d6a9e17c35eb/crates/engine/src/link_cmds/link_job.rs#L245-L339) 通过 `info` 识别图的命名输入，按接收贴图集尺寸调用配套 CLI，并解码输出后再交给项目。对自研库的启发：区分可编辑源配方、目标网格的辅助图绑定、可脱离生成器读取的已烘焙结果。三项各自记录，互不冒充。
+
+若后续有获准的固定二进制，使用一份 256² 试样做三组：固定 AO 改 wear；固定 wear 换 AO；移位冷开且不提供生成器，比缓存贴图的像素。恢复匹配 CLI 后再重算，另用 v2 作拒绝控制，确认原有填充未变。记录参数、绑定、输出通道、宽高和独立回读摘要。本轮未构建或运行两款工具。
