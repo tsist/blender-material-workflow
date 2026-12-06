@@ -56,3 +56,59 @@ blenderctl --jobs-dir "$independent_jobs" project verify "$moved_candidate" \
 - **正例：** 记录实际执行的普通 Append；验 Material 和所需独立 Node Group、Image 本地归属，且可独立编辑。用 R51 的 A 改、B 和源不变验证独立性，再冷开复查。不要只查 `is_editable`：[5.3 的定义](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/makesdna/DNA_ID.h#L697-L711) 对处于可编辑资产库的某些链接类型也返回真。材质的内嵌根节点树随材质看归属，不当作独立组。
 - **负例：** 当前入口以后若支持 Pack，在干净对照工程里检查 `is_linked_packed`、`library` 和具体编辑失败；移开源库重开后保持归档库归属。只核对源库缺失后能打开会误放行。[上游间接链接测试](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/tests/python/bl_blendfile_liblink.py#L645-L675) 对材质和图像均断言归档库归属及 `is_linked_packed`；[基础测试](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/tests/python/bl_blendfile_liblink.py#L594-L626) 在重开后复核归档归属。这些测试未在本项目运行。
 - **记录规则：** [界面选择器](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/makesrna/intern/rna_space.cc#L4084-L4105) 默认显示 Pack，禁用数据块打包的实验开关才显示 Reuse；[导入内核](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/editors/asset/intern/asset_import.cc#L35-L96) 未收到明确方法时仍可能回退到 Reuse。回执记实际方法，不从菜单名或贴图打包状态倒推。研究不要求改偏好。
+
+## 同名不代表同源：材质接收回执
+
+[Adobe 的 Smart Material 文档](https://experienceleague.adobe.com/en/docs/substance-3d-painter/using/features/smart-materials-and-masks#adding-a-smart-material)说明，预设应用到层栈后无法从层栈追查原预设；[Painter 12.2.0 已知问题](https://experienceleague.adobe.com/en/docs/substance-3d-painter/using/release-notes/known-issues)另记录同名资源可能被更新器当成同一项。这两个现象用于设计反例，不代表本插件有相同缺陷。
+
+在原有「同一来源追加两次」用例之外，增加「两个来源故意同名」：两个源配方有不同资产 ID 和摘要，两个接收实例也各有 ID。保存各自的来源 ID、版本、整包摘要；另存实际接收的材质身份与通道摘要。给 A 改显示名，再只改 A 的粗糙度；移开源库、另进程重开后验证 A 仍指向原配方，B 的来源与贴图不变。旧版本、同名误认、通道串改都要拒绝放行。形体更换仍走配方重绑，不复用源箱辅助图。
+
+以下 `python3 -` 探针复验的是回执判定。两份配方和通道摘要来自合成数据，不是实际贴图；写入和读回 JSON 不等于 Blender 冷开。
+
+```python
+import copy, hashlib, json, tempfile
+from pathlib import Path
+
+def sha(data):
+    return hashlib.sha256(data.encode()).hexdigest()
+
+ids = ("recipient-a", "recipient-b")
+sources = (("recipe-a", "1.0", sha("steel roughness .55")),
+           ("recipe-b", "1.0", sha("steel roughness .71")))
+baseline = {i: {"label": "Painted Steel", "origin": list(src),
+                "rough": sha(r), "base": sha("blue"), "metal": sha("0")}
+            for i, src, r in zip(ids, sources, (".55", ".71"))}
+
+def valid(records):
+    keyed = {r["id"]: r for r in records}
+    if len(records) != 2 or set(keyed) != set(ids):
+        return False
+    for i in ids:
+        for key in ("origin", "base", "metal"):
+            if keyed[i][key] != baseline[i][key]:
+                return False
+    return (keyed[ids[0]]["rough"] == sha(".34")
+            and keyed[ids[1]]["rough"] == baseline[ids[1]]["rough"])
+
+good = [dict(r, id=i) for i, r in baseline.items()]
+good[0].update(label="Painted Steel Work Copy", rough=sha(".34"))
+bad_cases = [
+    (0, "origin", list(sources[1])),                 # same-label wrong source
+    (0, "origin", list(sources[0][:1] + ("0.9",) + sources[0][2:])),
+    (1, "rough", sha(".34")),                        # shared edit
+    (0, "base", sha("red")),                         # channel spill
+    (1, "id", ids[0]),                               # duplicated recipient
+]
+with tempfile.TemporaryDirectory() as d:
+    receipt = Path(d) / "receipt.json"
+    for index, case in enumerate([None, *bad_cases]):
+        candidate = copy.deepcopy(good)
+        if case:
+            n, key, value = case
+            candidate[n][key] = value
+        receipt.write_text(json.dumps(candidate), encoding="utf-8")
+        assert valid(json.loads(receipt.read_text(encoding="utf-8"))) == (index == 0)
+print("PASS 1 positive / 5 planted negatives")
+```
+
+Linux 本地结果：1 个正例通过，5 个注入反例全部检出。原生接收、编辑隔离和冷开留待受管入口。
