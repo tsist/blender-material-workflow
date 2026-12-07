@@ -349,3 +349,18 @@ Blender 5.3.0 `02f0899d78e3`、blenderctl 0.64.0 `4046c7a` 与材质 PR #3 `0f39
 **区分绿通道翻转与镜像切线错误。** 用同一实烘 Normal PNG，按 [glTF 的线性切线法线约定](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#material-normaltexture) 解码，以 `max(dot(n,L),0)` 离线模拟法线响应。选沿 +V、仰角 5° 的方向光，反转 G 后压力样 65,536 个图集像素里有 942 个相差 >0.02，弱样只有 11 个；正对法线的平光两组均为 0 个。PNG alpha 全不透明，数字按全图集计，不将其当作 UV 覆盖数。这是离线诊断，不是 Blender 反转 G 的实测，也不是实际渲染器的色调映射。
 
 补一个解析形状对照：96 个样本按段取高度斜率 0、+0.28、−0.14、0（段长 16／24／32／24），另设正、镜像切线两片。用对应轴的双向 5° 光比较每片 192 个采样，其中 V 方向仅翻转 G 时两片分别 112／112 个超出 0.02；只漏掉 [tangent.w](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#meshes) 为 0／112；斜率翻倍作为重复起伏的解析代理为 56／56。U 方向负控下，G 翻转与只漏 tangent.w 均为 0／0。验收设计用方向已知的沟槽、正常与镜像 UV 各一片，再用成对侧光；只有镜像片错误，优先查切线符号，两片都反向再查 G。解析代理不证明 Blender 会以二倍斜率叠加，实际接收动作与引擎截图仍另验。
+
+## 接收方保留发布时的清单，别按收到的贴图重算哈希
+
+**证据：四组独立目录的受保护 Linux 冷开，三组实际进入 Blender。** Blender 5.3.0 `02f0899d78e3`、blenderctl 0.64.0 `4046c7a` 与既有 R11 保护路线。四份 `reconstructed.blend` 的 SHA-256 都是 `2ea2275980bac49dc9abf2e07ab402dda006643cc97f61bffb3be8219abce7a1`。保留原目录布局；只换 256² RGBA16 的 Roughness PNG 或它在接收清单里的条目。原实烘图 `6eee95eae117e65466ba1f70cb00d02d2c1c7889473aa95008547a4d99ea9aba`；替代图是 0.9 常量，SHA-256 `6027af136e8434a17d01a5a3ccf6dae273b5f776531c09a47479277b820dadfc`。原工程、实烘贴图和原回执均未改。
+
+| `project verify` 输入 | 作业 ID | 实际结果 |
+| --- | --- | --- |
+| 原图＋原哈希、全部声明 | `b85bc837197b41329878acaf5794c7c9` | `validation.open = pass`，9 条实际引用，0 条未声明 |
+| 换图，申报仍用发布哈希 | `d53f85e2572f41e59ce89225df9e2f9c` | 主控报 `CONFLICT: Index/Catalog input hash changed`，未启动 Blender worker |
+| 同一替代图，同时用收到的文件重算申报哈希 | `a5a9637f59c74c068f29f66ec8e76a8a` | `open = pass`，9 条实际引用，0 条未声明；依发布回执仍须拒收 |
+| 原图在磁盘上，只从资源清单漏掉该项 | `f1d32ddd98f54c7997088f448939db9b` | `open = pass`，9 条实际引用，`undeclared_paths` 正好列出 Roughness 一条 |
+
+**放行顺序：** 从发布人独立取得冻结清单，把批准哈希绑定到各通道的接收位置；先对 SHA，再冷开，最后查 `undeclared_paths` 为空、实际引用集合与预期一致。位置迁移后可改路径，不能把重新计算的值填回“预期哈希”。区分两份清单：本包有 10 张交付图，其中 Height 是辅助图；接收件只有 9 条着色引用，不因图像数目不同误报。显式声明后，辅助图也要验哈希。
+
+该命令自己的报告保留 `dependency_closure = not_claimed`，不能靠顶层 `ok` 放行。本轮尝试用 `material preview` 作原图/换图的视觉对照，但当前 Linux worker 仍要求 Windows 事务，两组均未产生图像；保留为未验，未改 worker 或使用旁路。本次证明冷开与声明的边界，不证明视觉结果、原位笔刷或 Native Append。
