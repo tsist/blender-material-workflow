@@ -213,3 +213,16 @@ for(const [name,inject] of Object.entries(probes)){
 }
 console.log("PASS 1 positive / 6 planted negatives");
 ```
+
+## Linux 接收入口审计：区分取出资产、重建配方和原生追加
+
+**2026-12-07，Linux 宿主实测 CLI 契约。** 固定 [blenderctl 0.64.0 / 4046c7a8](https://github.com/tsist/blenderctl/tree/4046c7a8677514e45b2490a12133b9e587ec279f)，隔离源码快照、配置和作业目录。使用裸 CLI 检查，不修改插件或生产安装。
+
+| 检查 | 实测结果 | 可以证明什么 |
+| --- | --- | --- |
+| `asset --help`；再请求 `use-asset`、`find-assets`、`place-collection` 的帮助 | 仅列 `preview/plan/prepare/index`；这三个历史文档动作全部返回 `INVALID_REQUEST`，无作业 | 不能把历史的素材库取用命令当成该构建已经提供的入口 |
+| `project link prepare`，manifest 仅选 `Material` | `$/selections/0/type: invalid enum`，无作业、无候选 | 本动作连材质根都不接收；[固定 Schema](https://github.com/tsist/blenderctl/blob/4046c7a8677514e45b2490a12133b9e587ec279f/docs/cli/schemas/link-manifest.schema.json)仅允许 Object / Collection |
+| 将上例唯一选择类型改为 `Object`，其余输入保持一致，显式指定 Linux Blender | 通过类型校验，宿主返回 `UNSUPPORTED: Transactions currently require Windows`（作业 `2afc92824504450e81531bbe70ee84e4`，无 `.blend`） | `Object` 是类型对照，不是成功导入；这条 Linux 路不能作为包裹材质绕行的证据 |
+| `material describe --operation template-save --schema` | 有 `material.template-save`，说明输出受管配方与独立绑定 | 是配方交接合同，不是把原始 Material、节点树、图像依赖追加到另一份工程 |
+
+复测顺序：运行 `blenderctl --version` 与 `blenderctl asset --help`，再跑子动作 `--help`；只有命令和 Schema 都能读到时才准备真实工程。上表 Link 对照用同一份无资产测试清单：`version: 1.0`（字符串）、`adapter: LIBRARY_OVERRIDE_5_2_V1`、`context` 为 `Scene/ViewLayer`、`library` 为不存在的绝对路径及 64 位零校验串、`placement: ATTACH`、`selections` 为单个 `{type, name: ResearchProbe}`。负例先验类型，不需要真实内容。正式接收测试必须同时满足：可指定冻结源库 SHA、接收工程 SHA、材质 ID 与目标槽；保留原生依赖和接收回执；副本冷开；改 A 的实际图像或嵌套组不影响 B。不用已经跑通的提取或配方重建替代这项验收。
