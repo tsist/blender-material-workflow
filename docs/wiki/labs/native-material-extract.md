@@ -226,3 +226,14 @@ console.log("PASS 1 positive / 6 planted negatives");
 | `material describe --operation template-save --schema` | 有 `material.template-save`，说明输出受管配方与独立绑定 | 是配方交接合同，不是把原始 Material、节点树、图像依赖追加到另一份工程 |
 
 复测顺序：运行 `blenderctl --version` 与 `blenderctl asset --help`，再跑子动作 `--help`；只有命令和 Schema 都能读到时才准备真实工程。上表 Link 对照用同一份无资产测试清单：`version: 1.0`（字符串）、`adapter: LIBRARY_OVERRIDE_5_2_V1`、`context` 为 `Scene/ViewLayer`、`library` 为不存在的绝对路径及 64 位零校验串、`placement: ATTACH`、`selections` 为单个 `{type, name: ResearchProbe}`。负例先验类型，不需要真实内容。正式接收测试必须同时满足：可指定冻结源库 SHA、接收工程 SHA、材质 ID 与目标槽；保留原生依赖和接收回执；副本冷开；改 A 的实际图像或嵌套组不影响 B。不用已经跑通的提取或配方重建替代这项验收。
+
+## 双形体配方重建：搬工程时一起搬 9 张贴图
+
+**2026-12-07，Blender 原生 Linux 实测。** Blender 5.3.0 `02f0899d78e3`、CLI 0.64.0 `4046c7a8`、材质 PR #3 `0f39fcf0`。仅使用已核验的 R11 隔离兼容补丁；冷开验证复用此前仅接到 `project.verify` 的 Linux 文件保护，运行后恢复该编辑。两份原工程校验值未变。
+
+1. 从 R11 的原生 Cube（SHA-256 `54aaeece9f3bbf760c27c8510b087151caa61abd1f26c7789b74ae6bc9e2aeb5`）和 R41 的 CarryToolbox 白模（`537214fbf4c462c2dc3e20f0eac16c94307eef46afed929cd36818319d8efaa5`）各起一个作业目录。将 R11 `manifest-w0.json` 的 Grip 常量改为 0.63。两份输入 JSON 仅改目标对象、接收材质 ID 与显示名；保留相同遮罩、层、槽 0 和 UVMap。用 `material procedural-run --expected-sha256 … --manifest … --resources … --export …`，空资源清单，烘焙 64²、16-bit，作业内从磁盘贴图重建。作者作业 `4a8c171cb50b46e8aedca7fc54ad7352`，接收作业 `72acea18822d416f853374a0a3a01c40`。
+2. 粗糙度按线性计算：0.34 × 0.37 + 0.15 × 0.63 = **0.2203**。用 FFmpeg 以 `rgb48le` 独立解码，方块 3,743 个有效像素与工具箱 4,096 个有效像素均为 16-bit 值 **14,437**。UV 覆盖不同，所以不能要求两张图整文件哈希相同；验通道值、覆盖范围和源未改。
+3. 单独复制接收端 `reconstructed.blend` 到新目录（SHA-256 `fce445807f1f66368488b5fbd56ed18573df46d4810e69148e1d749a9bccdb06`），临时移开作者工程和两端原作业目录。只带 `.blend` 时，`project verify` 仍报工程能打开，但列出 **9 条未声明的贴图路径**（`34696f5bf04e4f7184fbd1510b63c645`）。这次不能判为交付通过。
+4. 在接收目录保持相对路径 `baked/bake-…/`，复制全部 9 张贴图；逐张比对新文件 SHA 与原烘焙回执，在 `--resources` 清单声明接收目录中的绝对路径和实际 SHA。再开独立 Blender 进程：**打开通过、9 条已声明贴图、0 条未声明路径**（`012bd0226cfc41a59a52bb2279d7901b`）。保留同一清单但拿掉 Roughness，文件保护报 `NOT_FOUND`，不发通过回执（`31b3cc1345bf4b14aa14aa7b5412b078`）。恢复贴图。
+
+**可交付边界：** 这是同配方在另一形体上重建、烘焙通道数值一致、以及包内贴图路径的独立冷开。它不证明 2K 视觉质量、换光表现、原生追加、原位画笔或第二目录终端渲染。交接时分别保留 `author.blend`（可编辑层）与 `reconstructed.blend` 加烘焙目录（纯贴图复现），不要用「能打开」替代缺图检测。
