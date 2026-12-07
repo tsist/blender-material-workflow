@@ -61,3 +61,14 @@ blenderctl --jobs-dir "$isolated_jobs" material procedural-run "$receiver" \
 [接收 worker](https://github.com/storytold/texturecraft/blob/77d374a0555d6ca8b790ba3f6ac0d6a9e17c35eb/crates/engine/src/link_cmds/link_job.rs#L245-L339) 通过 `info` 识别图的命名输入，按接收贴图集尺寸调用配套 CLI，并解码输出后再交给项目。对自研库的启发：区分可编辑源配方、目标网格的辅助图绑定、可脱离生成器读取的已烘焙结果。三项各自记录，互不冒充。
 
 若后续有获准的固定二进制，使用一份 256² 试样做三组：固定 AO 改 wear；固定 wear 换 AO；移位冷开且不提供生成器，比缓存贴图的像素。恢复匹配 CLI 后再重算，另用 v2 作拒绝控制，确认原有填充未变。记录参数、绑定、输出通道、宽高和独立回读摘要。本轮未构建或运行两款工具。
+
+### 2026-12-07 发行版证据：v3 协议一致，互操作待实跑
+
+| 写端 → 读端 | 已核实 | 未核实 |
+| --- | --- | --- |
+| MaterialCraft v0.4.1 → TextureCraft v0.6.1 | 写 v2、读端只认 v1；保留上文的固定版本失败记录。 | 不是对新版本的判断。 |
+| [MaterialCraft v0.5.0](https://github.com/storytold/materialcraft/releases/tag/v0.5.0) → [TextureCraft v0.7.1](https://github.com/storytold/texturecraft/releases/tag/v0.7.1) | 两份正式标签协议均声明 v3。[写端](https://github.com/storytold/materialcraft/blob/c913d46dd0d04061be13b885212dc366e6a89123/docs/control-protocol.md#L459-L479)输出 `material.json`、`source.sbs` 与引用资源。[读端](https://github.com/storytold/texturecraft/blob/f245cab2aa6789dc4fa0f0dc7d236ef9b1b68261/docs/control-protocol.md#L931-L954)描述配套 CLI 重算，工程内同时留原始包和通道图，缺 CLI 时仍可读取已烘焙结果。 | 两端依赖的 craft-libs 分别为 `b8c2995`、`8fa4db6`；未运行实际导入、改参、重算、冷开或二进制签名校验。 |
+
+- TextureCraft v0.7.1 的[合并祖先](https://github.com/storytold/texturecraft/compare/e0273f9d4266e6fade92571cea2207be99706eb3...f245cab2aa6789dc4fa0f0dc7d236ef9b1b68261)包含 #320，且[标签回归测试](https://github.com/storytold/texturecraft/blob/f245cab2aa6789dc4fa0f0dc7d236ef9b1b68261/crates/engine/tests/it/undo_mask_then_stroke.rs)涵盖撤销／重做之后的画笔目标；只读源码，未跑测试。仍按[本项目局部修正验收](../techniques/002-local-mask.md)区分原笔迹属主、热预览与重算。
+- [v0.7.1 的遮罩导出](https://github.com/storytold/texturecraft/blob/f245cab2aa6789dc4fa0f0dc7d236ef9b1b68261/docs/control-protocol.md#L57-L63)规定灰度 PNG 16 位、首行为图像顶部、UV 未覆盖处为黑、多图块逐块输出；剪贴板为 8 位。用非对称测试点查方向，并用覆盖图把有效区的黑色与未覆盖黑色分开；这张图是求值结果，不证明笔迹源或最终贴图被正确保存。
+- 最小联动复测：用同一源包 SHA 和相同尺寸的两张曲率图，只让 Roughness 消耗输入，把两份填充的绑定与输出分别记录。先移开配套 CLI 冷开，验原始包和缓存像素；再用匹配 CLI 重算一份，另一份与非目标通道应保持原状。拒收旧 v2、输入缺失或保存与重算冲突时，分别核对原填充是否仍在，不把协议声明写成互操作通过。
