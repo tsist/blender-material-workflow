@@ -30,6 +30,41 @@
 3. 更新程序权重后，以两笔和一个未画区域做正例；错 UV、未提交、更改普通贴图、撤销及丢依赖做反例。冷开后复验 RGB 和贴图重建。
 4. 初版验证单 UV 图。共享图集、UDIM、跨纹理集引用以及实时重算性能在独立实验后再定。
 
+
+### 松笔后立即保存：收工作业不等于已写入
+
+TextureCraft v0.7.1 的[保存入口](https://github.com/storytold/texturecraft/blob/f245cab2aa6789dc4fa0f0dc7d236ef9b1b68261/crates/ui-egui/src/manual_save.rs#L23-L49)在后台笔迹未完成时挂起保存；[回传分派](https://github.com/storytold/texturecraft/blob/f245cab2aa6789dc4fa0f0dc7d236ef9b1b68261/crates/ui-egui/src/paint_release.rs#L310-L358)先核对工程和笔迹身份，成功后才启动挂起的保存。[引擎收尾](https://github.com/storytold/texturecraft/blob/f245cab2aa6789dc4fa0f0dc7d236ef9b1b68261/crates/engine/src/painting/released_paint.rs#L56-L78)区分两种情况：空读回撤掉空笔迹，不覆盖中间已完成的修改；有内容的旧读回在文档版本变动后取消。这是固定发行源码的行为，不是本插件已有的命令。
+
+工具箱原生验证时，分别记 `stroke_id`、工程身份、起笔版本、实际提交版本和落盘摘要。让保存请求在松笔读回尚未完成时进入，再从正式文件冷开：有内容的新笔迹须先提交才允许保存；空笔迹不能抹去中间已完成的烘焙；旧工程、旧笔迹、有内容但基线过期及读回失败时，不得将这次排队保存视作成功。无需追求特定时延；用作业状态或受管的测试屏障锁定顺序，避免靠睡眠猜中时机。
+
+```javascript
+// Synthetic receipt, not a Blender or TextureCraft execution.
+function publish(doc,job){
+  if(doc.project!==job.project || doc.stroke!==job.stroke) return {doc,save:null};
+  if(job.result==="failed" || (job.result==="changed" && job.baseRevision!==doc.revision))
+    return {doc,save:null};
+  const next=job.result==="changed"
+    ? {...doc,revision:doc.revision+1,rough:job.rough} : {...doc};
+  return {doc:next,save:job.save?{project:next.project,revision:next.revision,rough:next.rough,ao:next.ao}:null};
+}
+const base={project:"A",stroke:8,revision:14,rough:"old",ao:"stable"};
+const job={project:"A",stroke:8,baseRevision:14,result:"changed",rough:"new",save:true};
+function want(condition){ if(!condition) throw Error("unexpected receipt"); }
+let r=publish(base,job);
+want(r.save?.revision===15 && r.save.rough==="new" && r.save.ao==="stable");
+const baked={...base,revision:15,ao:"new-bake"};
+r=publish(baked,{...job,result:"empty"});
+want(r.save?.revision===15 && r.save.rough==="old" && r.save.ao==="new-bake");
+for(const [doc,j] of [[baked,job],[{...base,project:"B"},job],
+                       [{...base,stroke:9},job],[base,{...job,result:"failed"}]]){
+  r=publish(doc,j);
+  want(r.save===null && r.doc===doc);
+}
+console.log("PASS 2 save branches / 4 rejected stale or failed completions");
+```
+
+用 `node` 跑此合成回执：两条正常保存分支通过，四条过期或失败回传均不产生成功回执。仍需真正的受管原生画笔和冷开验收，不计入完成比例。
+
 该阶段不继续堆重复链接。下次 Wiki 更新由新版本改变行为、可重复的原生正反例、或修复真实交接故障触发。未证实的预设、许可不明内容、以及外部引擎画质排名不入库。
 
 ### 画笔复制与复用的两道门
