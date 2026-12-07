@@ -72,3 +72,18 @@ print("Verified 1 accepted receipt; rejected nonterminal, wrong job, wrong sourc
 ```
 
 **新版接收路线还需自证。** 同轮取回 R44 原始候选，归档和候选 SHA 均匹配。现装的 Linux 0.63.1（`62afb29791c17884636add2e47385ce6d7c05b49`）不是 R44 的受保护 0.64.0 路线：`inspect` 和 `project verify` 遇到 Windows 事务依赖；`scene inspect` 拒绝原始 Zstandard 压缩文件。独立解压的副本通过压缩格式检查后，仍被旧解析器拒绝为不支持的数据块。这说明读回成功不能算原生冷开，也不能拿旧 CLI 的限制判定原件损坏。完整的独立复跑仍需还原受管入口并生成新的成功回执。
+
+## 受保护入口恢复复跑
+
+2026-12-07 在新的 Linux 工作目录核对 R11 归档、原兼容补丁和 R45 作者件后重建研究入口。Blender 5.3.0 构建 `02f0899d78e3`；blenderctl 0.64.0 基线 `4046c7a8677514e45b2490a12133b9e587ec279f`。原补丁 SHA-256 为 `ee6b5215046b1d50cd8a8ec263577caad48847743023d26cf011ffb48b5b0c24`，通过 `git apply --check --ignore-space-change`。只在 CLI 研究副本把既有 Linux 输入保护接到 `asset.prepare` 与 `project.verify`，运行后恢复改动前的 runner 字节。没有改生产工具，也没有执行归档中的故障注入脚本。
+
+| 检查 | 新作业 | 实际结果 |
+| --- | --- | --- |
+| R44 归档候选，错误输入 SHA | `1e352d1bbb764c4f939d406cb9ae7e82` | `CONFLICT`，未启动 worker |
+| R44 归档候选，正确输入 SHA | `698368ea55204c04bcc580f179e437ed` | 在 Blender 中直接打开原 Zstandard 压缩工程，不需手动解压 |
+| R45 作者件重新提取一个原生材质 | `081122e8aa21492db64b893087d8f8ff` | worker 和主控共有的回执字段一致，主控终态 `succeeded`，作者件未变 |
+| 只拿新候选，从接收目录启动另一 Blender 进程 | `2d5cfb9ea2d74c119c98484be24b0a05` | 原作者路径移开，冷开通过；外部路径和未声明路径均为 0；主控最终回执核定候选 SHA |
+
+作者件 SHA-256：`6b0a71810120f7471b20e1b93514b1237784a30eedc7f627e8d0dd7ebde20045`。新候选 SHA-256：`5834d87337b874afbf1289f2160539980acdec2fd46cf76505154ccc803c6265`。新提取和接收副本实际字节与回执匹配。
+
+**复验范围：**受保护的 Linux 入口已重新跑通。此处只证明单材质提取、文件交接和冷开，不是目标工程中的 Append、两份材质的原位编辑隔离、原生画笔或画质放行。
