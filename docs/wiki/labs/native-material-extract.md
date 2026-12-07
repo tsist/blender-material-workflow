@@ -157,3 +157,22 @@ for(const inject of faults){
 }
 console.log("PASS 1 positive / 6 planted negatives");
 ```
+
+## 同工程双槽的程序参数隔离
+
+2026-12-07，在云端 Linux 用 R41 的双槽工具箱副本（SHA-256 `6407253d0d598e404ae53ce4b57474c1fa6260724365f8d19722ab89843419cf`）、R11 小样配方与兼容补丁。Blender 5.3.0 `02f0899d78e3`，blenderctl 0.64.0 `4046c7a8`，材质 PR #3 `0f39fcf0`。仅在隔离工具副本复跑。
+
+1. 在同一份 CarryToolbox 各用一个稳定的材质 ID：槽 0 为 `IsolationA`，槽 1 为 `IsolationB`。只用两层：底材 Roughness 0.34；抛光层 0.15，以单一常量遮罩混合。A、B 遮罩分别 0.2 和 0.6。用 `material procedural-run` 逐层生成，第二次以前一作业的作者件作输入。
+2. 再对 A 槽运行同 ID 配方，只把遮罩 0.2 改成 0.9。改前与改后的作者件分别复制到新目录，用 `project verify` 独立冷开，检查 B 材质和实际引用的节点组记录逐字段相同。A 使用同一受管 ID，但生成并换绑新数据块，**不是原位修改同一 Blender Material**。
+3. 对改前／改后的 A、B 分别运行 `material procedural-export`：128²、16-bit PNG、0 px 扩边、4 samples。核对 PNG 真文件 SHA，再以 `ffmpeg -v error -i <map.png> -f rawvideo -pix_fmt rgb48le -` 独立解码并逐像素比对。粗糙度是线性值，不能从预览亮度推算。
+
+| 检查 | 新作业 | 结果 |
+| --- | --- | --- |
+| 只改 A | `cce3b5f167e442b6b100652509dd1140` | A 的有效区域 Roughness 0.302 → 0.169，共 5,212 个像素变化；另 7 张 PNG 像素一致 |
+| B 的独立对照 | 改前 `b6fd8eec8abc40fdaee22af5a1fdb750`；改后 `dce6dae7e2a34601b8dd9a2e32d41660` | B 的节点组和材质记录一致，8 张 PNG 解码数据逐字节一致；其中 3,749 个有效粗糙度像素仍为 0.226 |
+| 改前与改后冷开 | `67adbac0219844f3acf717409da33cbd`；`b3878fb904984d4c93c4f3d8b1034563` | 两份作者件独立进程打开通过，无外部路径 |
+| 在槽 A 请求 B 的 ID | `6acd80ace65a4f0b9da37d24fe445fde` | `CONFLICT`（Material binding was changed），无正式候选，输入未改 |
+
+B 两份 Roughness PNG 文件 SHA 均为 `a80b510d28eb5a72e00fd661acdf334a95b8e9e34eba375b720aa661cf16ba50`。这项覆盖同一接收工程程序配方的通道隔离；Height EXR、原生画笔、真实素材库 Append 和共享图像原位编辑不在本轮结论内。
+
+下一条单测要区分两种接收方式：[File Append 默认不复用](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/windowmanager/intern/wm_files_link.cc#L428-L435)，[Asset Browser 的复用选项](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/editors/asset/intern/asset_import.cc#L76-L101)额外设置复用标志。但[一次导入共用的源依赖按同一 ID 登记](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/blenkernel/intern/blendfile_link_append.cc#L1174-L1190)，所以关掉复用也不能代替图像独立性验证。用两次不复用追加和一次两根材质共享原始遮罩的追加分别作对照，到实际支持该动作的受管入口再跑。
