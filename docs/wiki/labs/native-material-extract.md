@@ -319,3 +319,17 @@ LOD4 的异常在 LOD5 又低于阈值，说明**不能只挑一档或假定偏�
 拿 R41 的真实归档分开核对两层：先验内容与报告一致，再用接收方已钉的原始作业 ID、逐通道 SHA、用途和尺寸核对。首份作业实际有九张图（八张 PNG、一张 Height EXR），另两份作业各只有 Roughness 文件可供回读。11 张均与各自报告相符；Height 从 EXR 的 `dataWindow` 与 `displayWindow` 直接核对 256×256，未用 FFprobe 的管道探测结果代替。
 
 在报告副本上执行六组负例，文件原件未改：Roughness 声明成 sRGB、Base Color 声明成 Non-Color、通道字段换成 Metallic、报告宽度改 128、文件字节改变、用同对象的另一份真实作业贴图连同其 SHA 整项替换。前五种分别被角色、通道名、尺寸或 SHA 检查拒收。最后一种的文件 SHA、用途和尺寸全与替换后的报告一致，只有接收方独立钉住的原始作业与图像 SHA 才能拒收。保留原始回执作为对照；供重建的副本可以改相对位置，不能连同来源身份一起换掉。此轮为归档真文件与离线检查实测，未在 Blender 运行这些改动报告。
+
+### Height 和 Normal 同包，只让一条路径驱动凹凸
+
+Blender 5.3.0 `02f0899d78e3`、blenderctl 0.64.0 `4046c7a` 与材质 PR #3 `0f39fcf` 的隔离 Linux 原生实测。从同一 R41 工具箱作者副本（SHA-256 `1f8d3a024c53a81c23da3375fff22308fd2c86fd1209f57583fdb6e77d1e711b`）选槽 1，256²、16 位 PNG、Height 为 32 位 EXR、0 px 边距、8 样本。只换 `channels` 参数，其余固定；八项共用基础通道由导出合同补齐。
+
+| 请求 | 作业 | 重开后检查点的图像数据块 |
+| --- | --- | --- |
+| Height | `672386db790a4fbda06773bc32744a52` | 有 Height、无 Normal |
+| Normal | `85fc4aa3e8bd48998b4c0f5d94373559` | 有 Normal、无 Height |
+| Normal + Height | `f208647be8e740578349905e313e0d87` | 两张均在磁盘；重建件只保留 Normal |
+
+两份 Normal PNG 同 SHA；两份 Height EXR 同 SHA，最低 −0.053、最高 0，仍以零为基线，有符号值未裁掉。Normal＋Height 和仅 Normal 两个重建件的 192² 柔光预览逐 RGB 像素完全一致。仅 Height 与仅 Normal 相比，358 个像素的最大通道差为 1/255，其余一致。两种重建都不是作者原图的逐像素替代：作者对 Normal＋Height 重建有 77 像素至少一个通道差 ≥16/255。均已按作业内的独立 Blender 进程保存、重开并解码预览，源 SHA 不变；不把单机位、柔光、弱凹凸样件当全场景等价。
+
+[固定重建代码](https://github.com/tsist/blender-material-workflow/blob/0f39fcf0c62ee71f8264e807b52d18722ed20388/procedural_bake.py#L893-L923)在 Normal 已含最终 Height 凹凸时，把 Height 留作辅助贴图；只有不含 Normal 时才向 Bump 接入 Height。验收时把「文件都齐」和「有几条信号驱动材质法线」分开查。自制强对照下一步用有方向的沟槽和掠射光，把凹凸对反射的影响放大，再查只接 Normal 与重复叠加的差别。
