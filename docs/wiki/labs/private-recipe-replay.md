@@ -72,3 +72,22 @@ blenderctl --jobs-dir "$isolated_jobs" material procedural-run "$receiver" \
 - TextureCraft v0.7.1 的[合并祖先](https://github.com/storytold/texturecraft/compare/e0273f9d4266e6fade92571cea2207be99706eb3...f245cab2aa6789dc4fa0f0dc7d236ef9b1b68261)包含 #320，且[标签回归测试](https://github.com/storytold/texturecraft/blob/f245cab2aa6789dc4fa0f0dc7d236ef9b1b68261/crates/engine/tests/it/undo_mask_then_stroke.rs)涵盖撤销／重做之后的画笔目标；只读源码，未跑测试。仍按[本项目局部修正验收](../techniques/002-local-mask.md)区分原笔迹属主、热预览与重算。
 - [v0.7.1 的遮罩导出](https://github.com/storytold/texturecraft/blob/f245cab2aa6789dc4fa0f0dc7d236ef9b1b68261/docs/control-protocol.md#L57-L63)规定灰度 PNG 16 位、首行为图像顶部、UV 未覆盖处为黑、多图块逐块输出；剪贴板为 8 位。用非对称测试点查方向，并用覆盖图把有效区的黑色与未覆盖黑色分开；这张图是求值结果，不证明笔迹源或最终贴图被正确保存。
 - 最小联动复测：用同一源包 SHA 和相同尺寸的两张曲率图，只让 Roughness 消耗输入，把两份填充的绑定与输出分别记录。先移开配套 CLI 冷开，验原始包和缓存像素；再用匹配 CLI 重算一份，另一份与非目标通道应保持原状。拒收旧 v2、输入缺失或保存与重算冲突时，分别核对原填充是否仍在，不把协议声明写成互操作通过。
+
+### 接收验收：报告顺序不能决定标准通道
+
+证据级别：TextureCraft v0.7.1 固定源码＋独立规则复现；没有运行两款应用。使用 256×256 的原创合成报告，唯一正确 Roughness 标记为 205，干扰项为 51（仅为测试标记，不是实际贴图取值）。
+
+- [接收 worker，L307–348](https://github.com/storytold/texturecraft/blob/f245cab2aa6789dc4fa0f0dc7d236ef9b1b68261/crates/engine/src/link_cmds/link_job.rs#L307-L348)倒序消费输出报告。同一通道最后列出的条目胜出；有正式 `baseColor` 时忽略 `diffuse`。单图维度只拦零值或大于请求尺寸的情况；只要有可用通道，就没有要求 Roughness 必须出现。这是读端规则，不代表写端已实测能生成重复输出。
+- 回放时令现有读端规则只选择输出（调用顺序：倒序 → 用途映射 → 每通道取首个 → 校验尺寸）。另行核对本样件指定的两项正式通道、期望尺寸与标记，不用「返回有图」作为验收。
+
+| 合成报告输入 | 源规则回放 | 本样件验收 |
+| --- | --- | --- |
+| 唯一正式 Base Color＋Roughness 205 | 205 | 通过 |
+| Roughness 205、51 | 51 | 拒收：重复 |
+| Roughness 51、205 | 205 | 拒收：重复；碰巧选对也不算过 |
+| 正式 Base Color＋额外 diffuse，Roughness 205 | 正式 Base Color、205 | 通过 |
+| 只有正式 Base Color | 缺 Roughness | 拒收：缺项 |
+| Roughness 128×128，其余为 256×256 | 仍选 Roughness | 拒收：本次合同要求 256×256 |
+| Roughness 512×512 | 尺寸拒收 | 拒收 |
+
+**用于自研**：固定每个预期通道的输出标识、实际尺寸、色彩空间和文件散列。输出报告中同一正式通道出现两次时，要求明确映射或拒收；有意使用不同分辨率时在工单里逐通道声明，不能拿请求的统一尺寸代替验收数据。下一步实跑用两路恒量 Roughness（0.2、0.8），先核写端怎样报告，再核读端哪张被绑定和冷开后实际像素。
