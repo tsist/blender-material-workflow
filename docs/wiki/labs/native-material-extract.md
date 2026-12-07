@@ -311,3 +311,11 @@ LOD4 的异常在 LOD5 又低于阈值，说明**不能只挑一档或假定偏�
 2. 对已知覆盖的像素查 `value % 257`，因为 8 位码值整数扩到 16 位等于乘 257。双槽 2K 四张 Roughness 原图均是 16 位 RGBA；与回执 SHA 一致，槽 0 非零样本全是 52428，槽 1 全是 13107。0.8、0.2 恰好等于 204、51 乘 257，适合查槽位身份，不能发现 8 位扩宽。
 3. 用 R41 的 256² 实际 Roughness 做精度对照（原文件 SHA-256 `6eee95eae117e65466ba1f70cb00d02d2c1c7889473aa95008547a4d99ea9aba`）。直接校验 PNG 块 CRC、解压 IDAT 并反滤波，与独立解码的整数统计一致：13,922 个非零样本、3,845 种码值、13,894 个不落在 257 的格点上；人工先降 8 位再乘回去，只剩 111 种码值，离格数为 0。该结果排除了这张原图是精确 8 位扩宽；不是对整个管线有效位深的证明，也没有测到 2K 空间变化样件。
 4. 原始 PNG 的色彩块不等于 Blender 的使用方式：双槽 Roughness 四张都带 `sRGB`、`gAMA` 与 `cHRM`；[固定重建源码](https://github.com/tsist/blender-material-workflow/blob/0f39fcf0c62ee71f8264e807b52d18722ed20388/procedural_bake.py#L865-L890)使用回执的 `color_space` 设置 Image。Roughness 应按数值数据读取；同一文件如果被当作 sRGB 解码，0.2/0.8 将变成约 0.0331/0.6038，SHA 却不会变。交接同时核查通道声明与实际 Image 绑定；下一次原生重建负例用同一 PNG，仅切换该通道声明，在固定机位检查受管验证能否拦截，再测实际着色结果。
+
+#### 接收方须持有独立的材质回执
+
+[已测构建的受管导出](https://github.com/tsist/blenderctl/blob/4046c7a8677514e45b2490a12133b9e587ec279f/tools/blenderctl/material_procedural.py#L316-L352)在一次作业内先烘焙，再把刚生成的报告交给重建函数；[较新共享入口](https://github.com/tsist/blenderctl/blob/c4c9ed143dc51c1503b6af74ff9e98a6e6c95c17/tools/blenderctl/material_procedural.py#L324-L364)同样如此。两条路径都不是把外部烘焙报告直接当作输入的接收命令。其重开检查证明图像来自本次磁盘贴图，不能用来宣称外部改错颜色的报告已被实测拒收。
+
+拿 R41 的真实归档分开核对两层：先验内容与报告一致，再用接收方已钉的原始作业 ID、逐通道 SHA、用途和尺寸核对。首份作业实际有九张图（八张 PNG、一张 Height EXR），另两份作业各只有 Roughness 文件可供回读。11 张均与各自报告相符；Height 从 EXR 的 `dataWindow` 与 `displayWindow` 直接核对 256×256，未用 FFprobe 的管道探测结果代替。
+
+在报告副本上执行六组负例，文件原件未改：Roughness 声明成 sRGB、Base Color 声明成 Non-Color、通道字段换成 Metallic、报告宽度改 128、文件字节改变、用同对象的另一份真实作业贴图连同其 SHA 整项替换。前五种分别被角色、通道名、尺寸或 SHA 检查拒收。最后一种的文件 SHA、用途和尺寸全与替换后的报告一致，只有接收方独立钉住的原始作业与图像 SHA 才能拒收。保留原始回执作为对照；供重建的副本可以改相对位置，不能连同来源身份一起换掉。此轮为归档真文件与离线检查实测，未在 Blender 运行这些改动报告。
