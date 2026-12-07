@@ -112,3 +112,48 @@ print("PASS 1 positive / 5 planted negatives")
 ```
 
 Linux 本地结果：1 个正例通过，5 个注入反例全部检出。原生接收、编辑隔离和冷开留待受管入口。
+
+## 原位编辑：换绑不是隔离通过
+
+**证据：Blender 5.3 固定源码与合成回执，未运行原生接收。** [材质复制](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/blenkernel/intern/material.cc#L98-L125)按嵌入数据处理根节点树；[节点复制](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/blenkernel/intern/node.cc#L4327-L4414)复制节点、插口和属性，引用 ID 与类型回调另行处理；[图像纹理节点](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/nodes/shader/nodes/node_shader_tex_image.cc#L31-L50)分别读取 Image ID 和节点自身存储。根 Material 分开不能证明嵌套组或绘制图可独立修改；这些源码也不能代替 Append 实测。
+
+取得受管 Linux 接收入口后，先记录 A、B 的实际槽位、来源和图像绑定。分别验证 A 的根插口、实际嵌套组和实际遮罩图：图像试验在原绑定内改一个非对称像素，不新建图像替换。每步核对 B、源文件和非目标通道，然后移开源库冷开。会话内才比对对象指针；跨进程比对象与槽位、稳定回执 ID 和依赖摘要。packed 图像的遗留路径文字相同不算碰撞，查绑定、实际内嵌数据和改动；外部图像另查解析后的底层文件，两个 Image ID 仍可能写同一文件。仅对承诺独立编辑的依赖设门槛。
+
+将下面代码交给 `node`（例如 `node <<'JS'` 后粘贴代码并以一行 `JS` 结束）。输入是合成状态，不是 Blender 采集数据。正例应通过，并检出组值串改、像素串改、图像换绑、存储别名、冷开丢失和源被修改六类假通过。探针只验回执逻辑。
+
+```javascript
+const phases=["BASE","ROOT","GROUP","IMAGE","COLD"];
+const base={root:10,group:20,px:[1,2,3,4],other:"unchanged"};
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const good=phases.map((phase,i)=>({
+  phase, a:{...JSON.parse(JSON.stringify(base)),root:i>=1?11:10,
+    group:i>=2?21:20,px:i>=3?[1,9,3,4]:[1,2,3,4]},
+  b:JSON.parse(JSON.stringify(base)), source:"source.sha",
+  aImage:i<4?"id-a":"fresh-session-a",
+  aReceipt:"A/slot-1/source-v1", bReceipt:"B/slot-1/source-v1",
+  aStore:"packed-A",bStore:"packed-B"
+}));
+function accept(trace){
+  return trace.length===phases.length && trace.every((r,i)=>{
+    const g=good[i];
+    return r.phase===g.phase && same(r.a,g.a) && same(r.b,base)
+      && r.source===g.source && r.aReceipt===g.aReceipt
+      && r.bReceipt===g.bReceipt && r.aStore!==r.bStore
+      && (i>=4 || r.aImage===trace[0].aImage);
+  });
+}
+const faults=[
+  t=>t[2].b.group=21,
+  t=>t[3].b.px[1]=9,
+  t=>t[3].aImage="replacement",
+  t=>t[3].aStore=t[3].bStore,
+  t=>t[4].a.px[1]=2,
+  t=>t[3].source="mutated.sha"
+];
+if(!accept(good)) throw Error("positive rejected");
+for(const inject of faults){
+  const trace=JSON.parse(JSON.stringify(good)); inject(trace);
+  if(accept(trace)) throw Error("negative escaped");
+}
+console.log("PASS 1 positive / 6 planted negatives");
+```
