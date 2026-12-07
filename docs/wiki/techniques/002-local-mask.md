@@ -142,6 +142,46 @@ print("PASS one control, five faults, one unmeasured preview")
 
 证据：固定上游源码＋合成对照。此处不证明 Blender 实际预览、撤销或冷开已通过；原生用例仍用同一把手、同一受管入口复验。
 
+
+#### 控件响应、正确预览和全分辨率是三件事
+
+[TextureCraft #1002 的合并提交](https://github.com/storytold/texturecraft/compare/25b70c0213d60c3e6d2096ce2a24c331d6cb676e...v0.7.1)是 v0.7.1 的祖先。兼容的分辨率切换会先显示旧 mip（低分辨率层），等新贴图完成再替换。[作者的上游测量](https://github.com/storytold/texturecraft/pull/1002)中，8K 填充层加 Blur 时，最长输入阻塞 0.223 秒，首次报告绘制完成约 1.620 秒，均不是 Blender 性能目标。[另一条开发历史的拖动测试](https://github.com/storytold/texturecraft/commit/60b4e8c93c2dd35e76766443e1d2e7ef7033c533)检查拖动期间持续发布新的非空预览缓冲，不证明缓冲内的像素已更新。
+
+在同一把手试件记录三刻：本笔输入被接收、同一会话首次显示正确的见证区域、目标分辨率完成并读回。见证用两个不对称的 UV 样点及一个不改的邻点，先证明旧图没有新图样。新缓冲 ID、旧 mip、只改大小或编了新修订号都不算正确像素；固定 UV 顺序防止同直方图错位。全量重算和正式交付冷开另比原始像素和非目标通道摘要。只有截图时，把首个可辨认见证作为视觉记录；不要从截图反推原始位深或全分辨率结果。
+
+`node` 合成探针（数组是预先选定的观察点，不是从 Blender 采得）：
+
+```javascript
+const rev=7, old=[900,900,120], wanted=[120,650,120];
+const base={rev,t:0};
+const seen=[
+  {id:1,t:210,rev:6,size:128,p:old},        // retained preview
+  {id:2,t:280,rev,size:128,p:old},          // fresh buffer, stale pixels
+  {id:3,t:330,rev,size:128,p:[650,120,120]}, // same histogram, wrong UV order
+  {id:4,t:430,rev,size:128,p:wanted},      // first correct visible region
+  {id:5,t:700,rev,size:2048,complete:true,p:old},
+  {id:6,t:820,rev,size:2048,complete:true,p:wanted}
+];
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function receipt(ack,frames,recompute,cold,otherBefore,otherAfter){
+  const right=f=>f.t>=ack.t && f.rev===ack.rev && eq(f.p,wanted);
+  return [frames.find(right)?.t ?? null,
+    frames.find(f=>right(f)&&f.size===2048&&f.complete)?.t ?? null,
+    eq(recompute,wanted)&&eq(cold,wanted)&&otherBefore===otherAfter];
+}
+function check(actual,expected){
+  if(!eq(actual,expected)) throw Error(JSON.stringify({actual,expected}));
+}
+check(receipt(base,seen,wanted,wanted,"S","S"),[430,820,true]);
+check(receipt(base,seen.slice(0,3),wanted,wanted,"S","S"),[null,null,true]);
+check(receipt(base,seen.slice(0,5),wanted,wanted,"S","S"),[430,null,true]);
+check(receipt(base,seen,wanted,old,"S","S"),[430,820,false]);
+check(receipt(base,seen,wanted,wanted,"S","changed"),[430,820,false]);
+console.log("PASS 1 control / 4 counterexamples");
+```
+
+证据：上游版本关系与说明已核，合成探针 1 正例加 4 个反例行为符合预期。未实测原生预览时延或 Blender 冷开。
+
 ### 撤销建遮罩后，验下一笔的落点
 
 [TextureCraft #307](https://github.com/storytold/texturecraft/issues/307) 报告：撤销建遮罩后面板显示遮罩已消失，但下一笔仍写进遮罩，把它重新建出来；缓存合成偶尔也与全量重算不同。[#398](https://github.com/storytold/texturecraft/pull/398) 修掉遮罩消失后的错误目标；[#320 的固定源码](https://github.com/storytold/texturecraft/blob/e0273f9d4266e6fade92571cea2207be99706eb3/crates/engine/src/session.rs#L1258-L1319) 补上遮罩恢复及实例覆盖的反向路由。[固定测试](https://github.com/storytold/texturecraft/blob/e0273f9d4266e6fade92571cea2207be99706eb3/crates/engine/tests/it/undo_mask_then_stroke.rs#L145-L211)核对目标和像素分配，不证明整张图、缓存或冷开一致。两个合并提交不在 v0.6.1 标签的祖先中，不据此推断固定发行包实测。
