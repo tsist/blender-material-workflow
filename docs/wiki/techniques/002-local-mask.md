@@ -222,3 +222,48 @@ print("PASS two branch controls, six seeded faults")
 ```
 
 证据：上游固定源码与本地合成检查；未运行 TextureCraft 或 Blender 的原生用例。
+
+### 外部 UDIM：提交整套瓦片，不交混合版本
+
+只在手工遮罩用外部 UDIM 时用此检查；单张或内嵌遮罩不额外加 UDIM 要求。[Blender 5.3 固定源码](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/blenkernel/intern/image_save.cc#L645-L712)按序保存瓦片，遇到第一块失败便停止；全部成功才更新图像级文件路径、清生成标记。前面写成功的瓦片没有整组回滚；常规非副本保存的[单块完成函数](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/blenkernel/intern/image_save.cc#L243-L266)还会清该图像缓冲的 dirty 标记。不能用“保存失败”推断磁盘无改动，也不能靠仍标 dirty 的瓦片重建本轮完整交付。
+
+- **执行：** 在隔离的新输出目录按瓦片号记全量清单、实际绑定、解析后路径、解码像素及摘要。每块给不同的非对称标样。全部回读通过后才让本次产物成为交付入口；冷开只从该入口确认绑定与瓦片号一致。旧交付仍保持原状。
+- **反例：** 令 1001 写成功、1002 写失败；上一次通过的清单、文件摘要和冷开结果必须保留，不接受单块成功。再测瓦片交换、工程仍引用旧路径，以及回执仍是上一版。只统计成功文件数量或比最终预览都不够。
+- **复验命令：** 在 `node` 直接运行下列合成探针。它测试验收口径，不写磁盘、不执行 Blender。
+
+```js
+const tiles = [1001, 1002];
+const old = {1001: "11,21,31", 1002: "41,51,61"};
+const want = {1001: "11,80,31", 1002: "90,51,61"};
+function probe({ failTile, swap, inPlace, badRef, staleReceipt } = {}) {
+  const published = { ...old };
+  const staging = {};
+  const dest = inPlace ? published : staging;
+  let complete = true;
+  for (const t of tiles) {
+    if (t === failTile) { complete = false; break; }
+    dest[t] = want[swap ? 2003 - t : t];
+  }
+  const verified = complete && tiles.every(t => dest[t] === want[t]);
+  const receipt = verified && !staleReceipt ? "new" : "old";
+  const active = verified && !badRef && receipt === "new" ? staging : published;
+  return {
+    preserved: tiles.every(t => published[t] === old[t]),
+    coldNew: tiles.every(t => active[t] === want[t]),
+    coldOld: tiles.every(t => active[t] === old[t]),
+    receipt
+  };
+}
+function assert(ok) { if (!ok) throw Error("probe failed"); }
+const pass = probe();
+assert(pass.coldNew && pass.preserved && pass.receipt === "new");
+const safe = probe({failTile: 1002});
+assert(safe.coldOld && safe.preserved && safe.receipt === "old");
+const mixed = probe({failTile: 1002, inPlace: true});
+assert(!mixed.preserved && !mixed.coldOld && !mixed.coldNew);
+assert(probe({swap:true}).coldOld);
+assert(!probe({badRef:true}).coldNew);
+assert(probe({staleReceipt:true}).coldOld);
+```
+
+证据：固定上游源码＋合成探针，2 个正常场景和 4 个异常场景均按预期判定。项目工具箱未运行原生 UDIM 画笔或失败注入；这项不改变首版进度口径。
