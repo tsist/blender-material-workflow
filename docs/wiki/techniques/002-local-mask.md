@@ -112,3 +112,32 @@ print("PASS 5 planted negatives; exact 16-bit little-endian mask digests")
 ```
 
 Linux 合成验收：检出五个故意注入的反例（撤销连带丢加笔、重做不生效、重算吞减笔、冷开丢加笔、像素错位但直方图相同）。这是验收探针，不是 Blender 的结果。接入实机时用原图 ROI 像素替换此处五点，另外核对全图的非目标区域与通道。
+
+### 热预览与冷开分别验收
+
+先让预览显示基线，再在工具箱把手的固定 UV 行内写一笔，只改 Roughness。预先选中笔迹内侧、最后一个受影响像素、紧邻的非零旧值（笔刷权重为零）和非目标贴图。先读内存中的遮罩像素，再检查**同一会话已打开的预览**，最后显式保存并另开进程读交付件。热预览取样前保持同一视图、预览缓存和显示设置，不做 Reload 或重建缓存；有数值读回就用固定采样，否则用同视图截图对照，不把截图颜色当原始像素。入口没有热预览见证时记为未测。
+
+[Blender 5.3 固定源码](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/editors/sculpt_paint/mesh/paint_image_3d.cc#L665-L731)在改像素前记录撤销瓦片，再按半开区间 `[x, x + size) × [y, y + 1)` 合并脏区。[单张图像入口](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/blenkernel/intern/image_gpu.cc#L643-L672)进入[已有纹理增量更新或新建纹理的分支](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/imbuf/intern/util_gpu.cc#L749-L819)。因此，已有预览可能漏更新，但冷开从正确像素建新纹理时正常。工具若提供脏区，验它覆盖实际改动的像素；允许对齐瓦片及扩边，不要求边界与笔迹逐像素相等。
+
+合成反例（`python3 -` 后粘贴）：预览整个没刷新、漏传行末一格，两种错误都能同时通过内存像素和冷开检查。
+
+```python
+old = (38, 61, 94, 117, 142, 167, 196, 221)
+new = (38, 61, 94, 117, 45, 95, 153, 221)
+
+def check(cpu, warm, cold, normal):
+    return (cpu == new, None if warm is None else warm == new,
+            cold == new, normal == old)
+
+assert check(new, new, new, old) == (True, True, True, True)
+assert check(new, old, new, old) == (True, False, True, True)
+edge_miss = (*new[:6], old[6], new[7])
+assert check(new, edge_miss, new, old) == (True, False, True, True)
+assert check(new, new, old, old) == (True, True, False, True)
+assert check((*new[:7], 1), new, new, old) == (False, True, True, True)
+assert check(new, new, new, (*old[:4], 45, *old[5:])) == (True, True, True, False)
+assert check(new, None, new, old) == (True, None, True, True)
+print("PASS one control, five faults, one unmeasured preview")
+```
+
+证据：固定上游源码＋合成对照。此处不证明 Blender 实际预览、撤销或冷开已通过；原生用例仍用同一把手、同一受管入口复验。
