@@ -91,3 +91,11 @@ blenderctl --jobs-dir "$isolated_jobs" material procedural-run "$receiver" \
 | Roughness 512×512 | 尺寸拒收 | 拒收 |
 
 **用于自研**：固定每个预期通道的输出标识、实际尺寸、色彩空间和文件散列。输出报告中同一正式通道出现两次时，要求明确映射或拒收；有意使用不同分辨率时在工单里逐通道声明，不能拿请求的统一尺寸代替验收数据。下一步实跑用两路恒量 Roughness（0.2、0.8），先核写端怎样报告，再核读端哪张被绑定和冷开后实际像素。
+
+#### 写端核对：两个目标可选到相反的粗糙度
+
+MaterialCraft v0.5.0 [按图的节点顺序列出输出](https://github.com/storytold/materialcraft/blob/c913d46dd0d04061be13b885212dc366e6a89123/crates/eval/src/graph_output.rs#L14-L17)，[只检查导出文件名冲突](https://github.com/storytold/materialcraft/blob/c913d46dd0d04061be13b885212dc366e6a89123/crates/engine/src/material_bake.rs#L232-L266)，而非同用途冲突。两个已连接的 Roughness 输出只要标识不同、生成的文件名也不同，就会分别进入 `maps` 报告。相同源图用 MaterialX 导出时，着色器连接取第一个相同输入，其余标识列入 `unmapped`；TextureCraft 读 `maps` 时取最后一个。一个报告里有两张图，并不表示两个目标实际接的是同一张。
+
+在独立的四组合成规则回放中，按 `matte=0.8 → polished=0.2` 的顺序，MaterialX 选 0.8，TextureCraft 选 0.2；调换顺序，两边分别变成 0.2、0.8。两个文件名只差大小写时写端拒绝；断开第二路时两端都只选 0.8。用 16 位线性整数量化时，0.8 与 0.2 的对照标记分别为 52428、13107；这些是算出的标记，不是从应用生成的 PNG 解码所得。
+
+下游验收把「写出了哪几张图」和「具体连到哪张」分开核对。用于交付的配方只公开一个标准 Roughness；要保留抛光和哑光两种效果，就放到参数或预设里。实际复跑时从同一份图导出两种格式，核对 `maps` 的标识与顺序、`material.mtlx` 的粗糙度连接与 `unmapped`，最后检查 TextureCraft 真正绑定的文件。此处只查固定源码和回放决定规则，未运行第三方工具或检验 `.mcmat` 存取后的节点次序。
