@@ -364,3 +364,15 @@ Blender 5.3.0 `02f0899d78e3`、blenderctl 0.64.0 `4046c7a` 与材质 PR #3 `0f39
 **放行顺序：** 从发布人独立取得冻结清单，把批准哈希绑定到各通道的接收位置；先对 SHA，再冷开，最后查 `undeclared_paths` 为空、实际引用集合与预期一致。位置迁移后可改路径，不能把重新计算的值填回“预期哈希”。区分两份清单：本包有 10 张交付图，其中 Height 是辅助图；接收件只有 9 条着色引用，不因图像数目不同误报。显式声明后，辅助图也要验哈希。
 
 该命令自己的报告保留 `dependency_closure = not_claimed`，不能靠顶层 `ok` 放行。本轮尝试用 `material preview` 作原图/换图的视觉对照，但当前 Linux worker 仍要求 Windows 事务，两组均未产生图像；保留为未验，未改 worker 或使用旁路。本次证明冷开与声明的边界，不证明视觉结果、原位笔刷或 Native Append。
+
+## 从外链重建件提取 Material，旁边的贴图不会自动接回
+
+**2026-12-07，Linux 原生实测。** Blender 5.3.0 `02f0899d78e3`、blenderctl 0.64.0 `4046c7a`，复用隔离 R11 文件保护的 `asset.prepare`、`project.verify`；测试后还原 runner，未发布。源为上一段原始清单通过的重建件，SHA-256 `2ea2275980bac49dc9abf2e07ab402dda006643cc97f61bffb3be8219abce7a1`，保留并逐字节核对。只提取 `Painted Steel Weathering Study_Reconstructed`，不纳入对象、网格或整个场景。
+
+| 步骤 | 原生作业 | 实际结果 |
+| --- | --- | --- |
+| `asset prepare`，`operation: extract`、`selector.type: Material` | `6ff73fc591c545fcb2bfa6c20ef42241` | 成功；一个标记材质、九个外部 Image，零内嵌图像。原本的 `//baked/…/roughness.png` 在候选里成为指向源工作目录的绝对路径；九条均如此 |
+| 另目录冷开提取件，移走受控源工作目录的贴图路径，接收件旁仍有同结构贴图；资源清单为空 | `eb537448568a435b81da36a7883dee10` | `open = pass`；实际依赖九条、九条未声明。依赖快照均指向原目录，九条状态均为 `missing` |
+| 对接收端九张图逐一核对发布哈希，再把这些实际存在的接收路径写入资源清单冷开 | `db44c218f59a422d8889967e8de78ca8` | 同样是九条未声明且九条缺失；绝对引用未重定向。不是接收贴图字节错误 |
+
+提取候选 SHA-256：`35fae3bf73c2e95830cffcdf42ec75d1d94ba83abf66e4fdda5c772ec658a119`。两次搬移冷开均用同一哈希。可回到已验的**原重建件＋相对贴图目录**交接；若必须交一个可追加的 Material，需先实际打包图像或重绑路径，之后移开源目录，再核对九条绑定确实命中接收位置。[固定源码](https://github.com/tsist/blenderctl/blob/4046c7a8677514e45b2490a12133b9e587ec279f/tools/blenderctl/assets.py#L149-L168)在提取时使用 `path_remap="ABSOLUTE"`。该结果与前文已内嵌三张图的提取正例不冲突：**提取会保留已有图像依赖，不等于将外链变为内嵌。** 本轮没有重链接、渲染或 Native Append。
