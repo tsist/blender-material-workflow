@@ -176,3 +176,40 @@ console.log("PASS 1 positive / 6 planted negatives");
 B 两份 Roughness PNG 文件 SHA 均为 `a80b510d28eb5a72e00fd661acdf334a95b8e9e34eba375b720aa661cf16ba50`。这项覆盖同一接收工程程序配方的通道隔离；Height EXR、原生画笔、真实素材库 Append 和共享图像原位编辑不在本轮结论内。
 
 下一条单测要区分两种接收方式：[File Append 默认不复用](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/windowmanager/intern/wm_files_link.cc#L428-L435)，[Asset Browser 的复用选项](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/editors/asset/intern/asset_import.cc#L76-L101)额外设置复用标志。但[一次导入共用的源依赖按同一 ID 登记](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/blenkernel/intern/blendfile_link_append.cc#L1174-L1190)，所以关掉复用也不能代替图像独立性验证。用两次不复用追加和一次两根材质共享原始遮罩的追加分别作对照，到实际支持该动作的受管入口再跑。
+
+## 同路径发布新版本：接收回执核对到活跃遮罩
+
+**证据：Blender 5.3 固定源码与合成回执，不是原生 Append 实测。** [弱引用查找](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/blenkernel/intern/blendfile_link_append.cc#L1317-L1329)按源库路径和 ID 名称匹配，不比对版本或文件哈希。[依赖检查](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/blenkernel/intern/blendfile_link_append.cc#L1377-L1415)会向上撤销不满足依赖条件的复用候选；[最终分支](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/blenkernel/intern/blendfile_link_append.cc#L1428-L1437)仍可能选已匹配的本地 ID。由此把「打开的是新版源库」和「新槽实际接入的是新版图像」作为两个独立检查。
+
+用原创小样制作 v1/v2：Material、节点组、packed 遮罩名称全部相同，v2 只改一个非对称遮罩像素，分别固定两版源库 SHA 和解码基准。隔离接收工程先追加 v1 到旧槽，再把临时发布路径指向 v2，并将 v2 追加到新槽。分别运行两组（关闭复用／开启复用），每组从同一个仅有 v1 的冷开接收件起步。检查实际打开的 SHA；按新槽 → 根节点 → 嵌套组 → 遮罩输入取解码像素；移动发布库后冷开再检查。新槽要看到 v2，旧槽仍要看到 v1，源文件保持不变。对生产分发优先采用不可变的版本路径；开启复用时同样验活跃绑定，不把路径、材质名或自定义版本标签当作验收凭证。
+
+以下探针交给 Node.js，核对回执判定。合成的 A/B/C 代表不同源库摘要；真实采集使用 SHA-256 和按绑定读取的贴图数据。结果：1 个正例通过，6 个注入反例全部检出。受管原生接收入口可用后补真实热态、冷开和像素证据。
+
+```javascript
+const expected={asset:"PaintedSteel",version:"v2",file:"B",image:[4,23,11,8]};
+const before=[4,7,11,8];
+const good={request:{asset:"PaintedSteel",version:"v2",file:"B"},
+  opened:"B", hot:[...expected.image], cold:[...expected.image],
+  previous:[...before], sourceAfter:"B"};
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function accept(r){
+  const {image,...identity}=expected;
+  return same(r.request,identity) && r.opened===expected.file &&
+    same(r.hot,image) && same(r.cold,image) &&
+    same(r.previous,before) && r.sourceAfter===expected.file;
+}
+const probes={
+  staleOpen:r=>{r.opened="A";},
+  reusedDependency:r=>{r.hot=[...before]; r.cold=[...before];},
+  silentRefreshOfPrevious:r=>{r.previous=[...expected.image];},
+  metadataOnly:r=>{r.request.version="v1";},
+  warmOnly:r=>{r.cold=[...before];},
+  changedSource:r=>{r.sourceAfter="C";}
+};
+if(!accept(good)) throw Error("positive rejected");
+for(const [name,inject] of Object.entries(probes)){
+  const trace=JSON.parse(JSON.stringify(good)); inject(trace);
+  if(accept(trace)) throw Error(name);
+}
+console.log("PASS 1 positive / 6 planted negatives");
+```
