@@ -22,3 +22,53 @@ blenderctl --jobs-dir "$isolated_jobs" job result "$job"
 **放行门槛：**最终回执、对应作业成功终态及后续文件验收缺一不可。失联后先核实真实作业进程；诊断件和正式结果分开。故障没有续跑或发布，不推导中途主控失联时 worker 的清理行为。
 
 [实测回执](evidence/linux-supervisor-acceptance.json) · [R40 活着的主控发现 worker 中断](linux-hard-interrupt.md)
+
+## 独立复验：把回执绑到实际收到的文件
+
+R45 的既有归档在另一云端 Linux 工作目录取回，ZIP 摘要与 CRC 均通过。对归档的**真实文件**复核：作业 `a68cdd26476040da9be5a8334ee0d1fb` 的成功状态和最终结果一致，作者件摘要及接收件摘要也匹配。另一作业只有 worker 回执、状态仍为 running，不放行；再用真实诊断件替换成功接收件，尽管两者都为材质提取产物，摘要不符仍拒绝。另注入错作业号、错作者 SHA，各自拒绝。回执绝对路径只用于溯源，移动后按核定文件的实际字节验收。
+
+下列探针以解包后的 R45 证据目录为唯一参数，不读旧回执所指的绝对路径、不运行归档脚本或 Blender。运行 `python3 compare-receipts.py <R45证据目录>`，应通过 1 个真实正例并拒绝 4 个负例（含真实未完工状态）。
+
+```python
+from copy import deepcopy
+from hashlib import sha256
+import json
+from pathlib import Path
+import sys
+
+root = Path(sys.argv[1])
+def read(p):
+    return json.loads((root / p).read_text())
+def digest(p):
+    return sha256((root / p).read_bytes()).hexdigest()
+source = digest("replay/author.blend")
+good = read("accepted/status.json")
+result = read("accepted/result.json")
+orphan = read("diagnostic/status.json")
+worker = read("diagnostic/worker-result.json")
+
+def check(st, receipt, payload):
+    if not receipt or receipt.get("ok") is not True or st.get("state") != "succeeded":
+        return "nonterminal"
+    if st.get("job_id") != receipt.get("job_id"):
+        return "job"
+    if st.get("source_sha256_before") != source:
+        return "source"
+    if receipt.get("data", {}).get("candidate_sha256") != digest(payload):
+        return "candidate"
+    return "pass"
+
+wrong_source = deepcopy(good)
+wrong_source["source_sha256_before"] = "0" * 64
+checks = [
+    check(good, result, "accepted/material.blend"),
+    check(orphan, worker, "diagnostic/material.blend"),
+    check(good, dict(result, job_id=orphan["job_id"]), "accepted/material.blend"),
+    check(wrong_source, result, "accepted/material.blend"),
+    check(good, result, "diagnostic/material.blend"),
+]
+assert checks == ["pass", "nonterminal", "job", "source", "candidate"], checks
+print("Verified 1 accepted receipt; rejected nonterminal, wrong job, wrong source, and swapped candidate.")
+```
+
+**新版接收路线还需自证。** 同轮取回 R44 原始候选，归档和候选 SHA 均匹配。现装的 Linux 0.63.1（`62afb29791c17884636add2e47385ce6d7c05b49`）不是 R44 的受保护 0.64.0 路线：`inspect` 和 `project verify` 遇到 Windows 事务依赖；`scene inspect` 拒绝原始 Zstandard 压缩文件。独立解压的副本通过压缩格式检查后，仍被旧解析器拒绝为不支持的数据块。这说明读回成功不能算原生冷开，也不能拿旧 CLI 的限制判定原件损坏。完整的独立复跑仍需还原受管入口并生成新的成功回执。
