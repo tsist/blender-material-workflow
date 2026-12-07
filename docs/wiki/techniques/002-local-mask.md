@@ -141,3 +141,44 @@ print("PASS one control, five faults, one unmeasured preview")
 ```
 
 证据：固定上游源码＋合成对照。此处不证明 Blender 实际预览、撤销或冷开已通过；原生用例仍用同一把手、同一受管入口复验。
+
+### 撤销建遮罩后，验下一笔的落点
+
+[TextureCraft #307](https://github.com/storytold/texturecraft/issues/307) 报告：撤销建遮罩后面板显示遮罩已消失，但下一笔仍写进遮罩，把它重新建出来；缓存合成偶尔也与全量重算不同。[#398](https://github.com/storytold/texturecraft/pull/398) 修掉遮罩消失后的错误目标；[#320 的固定源码](https://github.com/storytold/texturecraft/blob/e0273f9d4266e6fade92571cea2207be99706eb3/crates/engine/src/session.rs#L1258-L1319) 补上遮罩恢复及实例覆盖的反向路由。[固定测试](https://github.com/storytold/texturecraft/blob/e0273f9d4266e6fade92571cea2207be99706eb3/crates/engine/tests/it/undo_mask_then_stroke.rs#L145-L211)核对目标和像素分配，不证明整张图、缓存或冷开一致。两个合并提交不在 v0.6.1 标签的祖先中，不据此推断固定发行包实测。
+
+在同一工具箱把手的 Roughness-only 层预先标两个不同 UV 区域。先画内容第一笔，再创建空白遮罩。用独立副本跑三组：
+
+- **对照**：不建遮罩，第二笔写到内容；两笔都有实际变更的坐标。
+- **撤销建遮罩**：第二笔只写内容；遮罩保持不存在；第一笔、非目标素材与通道摘要不变。
+- **撤销后先重做建遮罩**：第二笔只写恢复后同一属主的遮罩，内容仍保留第一笔。先重做再绘制，避免新笔清空重做历史。实例测试额外检查源遮罩始终不变。
+
+每组先比实际写入属主及前后坐标，再比较同一参数下的热合成、完全失效后的重算和仅从正式交付冷开读出的贴图像素。缓存不符与写错属主分别判失败；最终画面看起来一样不能代替属主检查。下例合成层和遮罩结构只用于判定口径，基准值不代表 Blender 的实际遮罩合成公式。
+
+```python
+# (content, local mask or None, source mask, Base Color)
+before = ((32, 0, 0), None, (0, 0, 7), (8, 9, 11))
+after_undo = ((32, 91, 0), None, (0, 0, 7), (8, 9, 11))
+after_redo = ((32, 0, 0), (0, 91, 0), (0, 0, 7), (8, 9, 11))
+content_expected = (32, 91, 0)
+mask_expected = (32, 0, 0)
+
+def check(actual, expected, live, fresh, cold, composite):
+    return actual == expected and live == fresh == cold == composite
+
+assert before[0][1] == 0 and after_undo[0][1] == after_redo[1][1] == 91
+assert check(after_undo, after_undo, content_expected, content_expected, content_expected, content_expected)
+assert check(after_redo, after_redo, mask_expected, mask_expected, mask_expected, mask_expected)
+# Undo writes to phantom mask; redo writes to layer; only visible output could pass.
+assert not check(after_redo, after_undo, content_expected, content_expected, content_expected, content_expected)
+assert not check(after_undo, after_redo, mask_expected, mask_expected, mask_expected, mask_expected)
+# Instance source-mask spill, stale live cache, shifted write, cold-open loss.
+assert not check((*after_redo[:2], (0, 91, 7), after_redo[3]), after_redo,
+                 mask_expected, mask_expected, mask_expected, mask_expected)
+assert not check(after_undo, after_undo, before[0], content_expected, content_expected, content_expected)
+assert not check(((32, 0, 91), *after_undo[1:]), after_undo,
+                 content_expected, content_expected, content_expected, content_expected)
+assert not check(after_redo, after_redo, mask_expected, mask_expected, (0, 0, 0), mask_expected)
+print("PASS two branch controls, six seeded faults")
+```
+
+证据：上游固定源码与本地合成检查；未运行 TextureCraft 或 Blender 的原生用例。
