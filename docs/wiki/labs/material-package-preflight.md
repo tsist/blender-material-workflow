@@ -70,3 +70,80 @@ python3 pack.py select NEW_BUNDLE.zip NEW_DIR \
 回放中，1 组匹配的组合仅到「原生检查可用」，另外 8 组各停在上表对应关卡。R53 的两个真实 ZIP 摘要可检出“内层一样、外包不同”，R45 两个真实候选摘要可检出“内嵌图相同、替换了正式候选”。如果资产使用外部贴图，最后一关验证**声明与实际绑定逐项一致**，而非要求一概零外链；对 R45 已打包的单材质检查件才要求零外链。
 
 **Linux 接收流程：** 预检阶段核对已经验证的 Blender 构建、CLI 基线、材质插件及兼容补丁摘要，不用「二进制能启动」当作写入验证。第一次写入只在隔离副本上做，用正确源 SHA 发起受管作业，保存 `job status` 与 `job result`；最后用独立的审查作业做 `project verify`。 [已有原生复跑命令和作业](linux-supervisor-acceptance.md#受保护入口恢复复跑)可作为单关证据。本页未执行统一命令、未重新安装工具，也未验证原生 Append 或画笔。
+
+## PNG 交接差异：分开验文件、采样值和色彩解释
+
+交付先用发布方的文件 SHA-256 验原件。SHA 不符就隔离并报差异，不能用接收方重算的值放行。排错才比较解码后的精确采样值和色彩解释，判断是无损重编码、色彩标签改动，还是贴图本身真的改了。
+
+**证据：对真实导出文件做受控改动。** 2026-12-08，R41 CarryToolbox Base Color，256² RGBA16，原文件 SHA-256 `5587e2a98f7b736662fca9f212e37966c4f089c739c0a917cd07268770f12181`、FFmpeg `rgba64le` 采样 SHA-256 `3fe4fb690e87be539f39cb3cfe8ddcc65c8bc71a7c585df16706d1f232f51c34`。原文件保留，三张候选均重新读回。
+
+| 候选改动 | 文件 SHA | 解码后的采样 | FFprobe 传递函数 | 判定 |
+|---|---|---|---|---|
+| 相同过滤扫描行，用 zlib level 0 重编码 | 不同 | 完全相同 | sRGB | 像素和标签未改，文件不是发布原件 |
+| IDAT 一字节未动；将 cICP 的传递函数从 13 改为 8，移除旧的回退标签 | 不同 | 完全相同 | linear | 颜色解释已变，单验像素会漏 |
+| 保留标签，只给 (164,204) 红通道加一个 16 位码值 | 不同 | 仅一个通道值不同 | sRGB | 确实有数据改动 |
+
+**读数。** 第二个反例中同一红通道码值仍为 12320。若解释为 sRGB，解码线性值为 0.029486；若解释为线性，为 0.187991。本轮只运行 FFmpeg/FFprobe 与公式对照，没有测 Blender/OCIO 或其他接收器究竟服从标签还是赋值；正式验收还需读取实际材质绑定的色彩空间。PNG 的标签优先顺序见 [W3C PNG 规范 §4.3](https://www.w3.org/TR/png/#4Concepts.ColorSpaces)：先看接收器支持的最高优先级，不只查 `gAMA` 或文件扩展名。
+
+<details>
+<summary>复跑：真实 PNG 上的三种受控改动</summary>
+
+保存下面代码为 `probe.py`。先检查输入 SHA，然后运行 `python probe.py base_color.png candidates`。只写候选目录；用 Linux、NumPy、FFmpeg/FFprobe。
+
+```python
+import hashlib, json, pathlib, struct, subprocess, sys, zlib
+import numpy as np
+sig=b'\x89PNG\r\n\x1a\n'
+sha=lambda b:hashlib.sha256(b).hexdigest()
+def chunks(b):
+    assert b[:8]==sig
+    i=8
+    while i<len(b):
+        n,tag=struct.unpack_from(">I4s",b,i)
+        dat=b[i+8:i+8+n]
+        assert zlib.crc32(tag+dat)==struct.unpack_from(">I",b,i+8+n)[0]
+        yield tag,dat
+        i+=n+12
+    assert i==len(b)
+def pack(parts):
+    return sig+b"".join(struct.pack(">I",len(d))+t+d+struct.pack(">I",zlib.crc32(t+d)) for t,d in parts)
+def raw(p):
+    return subprocess.check_output(["ffmpeg","-nostdin","-v","error","-i",str(p),"-frames:v","1","-pix_fmt","rgba64le","-f","rawvideo","-"])
+p=pathlib.Path(sys.argv[1])
+b=p.read_bytes(); cs=list(chunks(b))
+w,h,bd,col,_,_,inter=struct.unpack(">IIBBBBB",dict(cs)[b"IHDR"])
+assert (bd,col,inter)==(16,6,0)
+assert dict(cs)[b"cICP"]==bytes([1,13,0,1])
+s=raw(p); x=np.frombuffer(s,dtype="<u2").reshape(h,w,4)
+tags={b"cICP",b"iCCP",b"sRGB",b"cHRM",b"gAMA"}
+profile=lambda parts: [(t.decode(),sha(d)) for t,d in parts if t in tags]
+idata=lambda parts:b"".join(d for t,d in parts if t==b"IDAT")
+def replace_idat(new):
+    pos=next(i for i,(t,_) in enumerate(cs) if t==b"IDAT")
+    return cs[:pos]+[(b"IDAT",new)]+[(t,d) for t,d in cs[pos:] if t!=b"IDAT"]
+changes=x.copy()
+assert changes[204,164,0]<65535 and changes[204,164,3]==65535
+changes[204,164,0]+=1
+scan=b"".join(b"\0"+row.astype(">u2").tobytes() for row in changes)
+cases={
+    "recompressed":(replace_idat(zlib.compress(zlib.decompress(idata(cs)),level=0)),(False,True,True,0)),
+    "retagged-linear":([(t,bytes([1,8,0,1]) if t==b"cICP" else d) for t,d in cs if t not in tags-{b"cICP"}],(False,True,False,0)),
+    "one-code-edit":(replace_idat(zlib.compress(scan)),(False,False,True,1))
+}
+out=pathlib.Path(sys.argv[2]);out.mkdir(exist_ok=True)
+def fftag(p):
+    return subprocess.check_output(["ffprobe","-v","error","-select_streams","v:0","-show_entries","stream=color_transfer","-of","csv=p=0",str(p)]).decode().strip()
+print(json.dumps(dict(case="original",file=sha(b),pixel=sha(s),transfer=fftag(p),idat_sha=sha(idata(cs)),bytes=len(b))))
+for name,(parts,expected) in cases.items():
+    dest=out/(name+".png")
+    altered=pack(parts);dest.write_bytes(altered)
+    checked=list(chunks(dest.read_bytes()))
+    sp=raw(dest); delta=int(np.count_nonzero(np.frombuffer(sp,dtype="<u2")!=x.ravel()))
+    observed=(sha(altered)==sha(b),sha(sp)==sha(s),profile(checked)==profile(cs),delta)
+    assert observed==expected,(name,observed,expected)
+    print(json.dumps(dict(case=name,file=sha(altered),pixel=sha(sp),profile_match=observed[2],changed_components=delta,transfer=fftag(dest),idat_sha=sha(idata(checked)),bytes=len(altered))))
+v=int(x[204,164,0]); c=v/65535
+print(json.dumps(dict(x=164,y=204,red16=v,srgb_decoded=((c+.055)/1.055)**2.4,linear_tag_decoded=c)))
+assert p.read_bytes()==b
+```
+</details>
