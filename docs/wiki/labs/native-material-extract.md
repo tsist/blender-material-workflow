@@ -584,3 +584,35 @@ PY
 正例 `7eac70be4da364911bce8ed43ff928133ba6f6e4fb0f6ae5a76a8df29029a08b`；等数量错面 `e4697fc0e490deeb160458adfb173aabcf64378b61617384b006f9bc8018662f`。读取依赖 [固定 CLI 的 Mesh 摘要实现](https://github.com/tsist/blenderctl/blob/4046c7a/tools/blenderctl/inspection.py#L117-L154)，复跑前核对字节序和多边形索引；有修改器或面次序变化，另外验最终求值域。
 
 **第 2 条证据的边界。** 三份通用快照的 Mesh 材质项都是 `[null, null]`，不能据此判定对象槽为空；快照也没给出对象槽的编号到材质的映射。同 SHA 的生成作业 `37f72b5ba0764de8af30dd58e9e9384c` 在自身保存重开后从槽 1 读取到 `Painted Steel Weathering Study_Reconstructed` 并验证贴图（[worker 实现](https://github.com/tsist/blenderctl/blob/4046c7a/tools/blenderctl/material_procedural.py#L348-L362)）。这是作者端证据，不是独立接收端的槽位读回。固定版 [`node inspect` 报告](https://github.com/tsist/blenderctl/blob/4046c7a/tools/blenderctl/nodes.py#L307-L320)提供所缺的 `material_bindings`；本轮在同 SHA 副本实调，Linux 作业 `e9e562b531fc4e529500ea237520cce3` 在启动 Blender 前返回 `UNSUPPORTED`（`Transactions currently require Windows`）。正式接收仍须从可用的只读入口回读槽 0/1 各自的材质和来源；不得用槽数、面数或图像哈希代替。
+
+### 移交材质包：相对路径和清单合格，还要确认贴图真在包内
+
+**2026-12-08，Blender 5.3.0／blenderctl 0.64.0 实测。** 延用同一只 256² 工具箱重建工程，SHA-256 为 `2ea2275980bac49dc9abf2e07ab402dda006643cc97f61bffb3be8219abce7a1`，Roughness 的冻结 SHA-256 为 `6eee95eae117e65466ba1f70cb00d02d2c1c7889473aa95008547a4d99ea9aba`。三个成功冷开的工程都读同一串 `//baked/…/roughness.png`；只有对照包实物包含这张图。另一份的相对位置是软链接，指向另一个模拟作者目录下同哈希的贴图。只移动本轮临时目录，没动项目源件。
+
+| Linux 独立作业 | 冷开和声明 | 物理位置 |
+| --- | --- | --- |
+| `955bcd2a4fb04eb2bb044eb2e86bb520`，正常副本 | 通过，9 条引用均声明 | 全在包内 |
+| `9f818db53a5e4a6784102169d25bbff2`，Roughness 是软链接，模拟作者目录仍在 | 通过，9 条引用均声明，冻结 SHA 未变；快照表面路径也在包内 | `project-report.json` 的 `external_paths` 有 1 条实际位于包外，独立交付拒收 |
+| `630b212269094bb0977808cbb2715d31`，移开模拟作者目录，改名搬走正常副本 | 通过，9 条引用均声明 | 全在新包内 |
+| `6ff2ed397588432f80e292b44f61b840`，移开作者目录后再查软链接副本 | 进入 Blender 前即 `NOT_FOUND`，没有冷开报告 | 确认依赖作者目录 |
+
+**执行。** 收到包先按发布回执校验字节，保留所有相对路径；将整个包放在新目录，移开临时解包源，再走受保护的 `project verify`。看 `project-report.json` 的物理引用集合，别只看 `project-snapshot.json` 的表面路径或 `undeclared_paths=[]`。正式打包把获准的贴图字节落到包内普通文件，再比对原来的 SHA。辅助 Height 是第 10 张交付图，不是这里的 9 条着色引用；另按冻结清单检查它。对本样件，以下脚本接受搬移后的实文件包并拒绝软链接报告：
+
+```python
+import json, sys
+from pathlib import Path
+
+root = Path(sys.argv[1]).resolve(strict=True)
+report = json.loads(Path(sys.argv[2]).read_text())
+if report["validation"]["open"] != "pass" or report["undeclared_paths"]:
+    raise SystemExit("reject: cold open or declarations")
+paths = [Path(p).resolve() for p in report["external_paths"]]
+outside = [p for p in paths if not p.is_relative_to(root)]
+if outside:
+    raise SystemExit("reject: dependencies outside package: " + ", ".join(map(str, outside)))
+if len(paths) != 9 or len(set(paths)) != 9 or not all(p.is_file() for p in paths):
+    raise SystemExit("reject: this fixture expects nine distinct regular dependency files")
+print("accept: nine dependencies physically inside the package")
+```
+
+调用：`python physical-closure.py "$RECEIVER" "$JOB/project-report.json"`。数字 9 只适用于本样件；通用验收应比较发布时给出的着色引用逐项集合。此检查只补包内路径闭包，不替代图像解码、节点插口、渲染对照或另一个工程的 Material Append。CLI 使用已核验 Linux 只读入口和独立作业目录，适配 runner 在试验后原样恢复。
