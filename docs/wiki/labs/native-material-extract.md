@@ -663,3 +663,9 @@ print("accept: nine dependencies physically inside the package")
 **复验。** 自定义色彩配置跟随项目相对路径交接，按[官方项目说明](https://docs.blender.org/manual/en/latest/projects/project_ocio_config.html)重载才应用。独立进程读回实际配置来源和版本/摘要，连同被引用的 LUT 对照；同名角色和 `config.ocio` 单文件未变，都不能替代依赖内容。对同一个非对称样点，分别读颜色线性转换及 Non-Color 数据；读取时记录有效配置，显示变换与原始通道另测。不要为了验收更改全局配置。
 
 **离线对照。** 模拟 6 种候选：项目正确与显式空覆盖变量压住 `OCIO` 两种命中预期；非空环境覆盖两种、项目失效回退、同配置文本但 LUT 被换四种拒收。候选演算未执行 Blender 重开或 OCIO 实际转换。
+
+## 空对象覆盖可在求值时露出网格材质
+
+**固定 Blender 5.3.0 源码。** [原始查槽](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/blenkernel/intern/material.cc#L718-L761)按 `OBJECT/DATA` 位读取对应记录。相同对象如果在该槽选择 `OBJECT` 却存的是空值，[求值查槽](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/blenkernel/intern/material.cc#L793-L829)会尝试从求值数据补取。两条路径都可能把越界槽号夹到有效范围：看到正确材质，不能证明原请求的槽号有效。
+
+**验收。** A、B 共用一网格，槽 1 网格材质 D1；A 单独覆盖 A1，B 使用 DATA。接收时同时记请求槽是否有效、原始归属与值、求值后的材质身份。A 清空对象覆盖时，单独检查原记录为空但求值可能显示 D1，不能把 D1 看成 A1 已成功交接；A 改配方后 B 应仍显示 D1。检查槽编号前统一索引基准，不让查槽 API 自动纠正输入。离线四组：A 为 A1/A1，B 为 D1/D1，A 空覆盖为 null/D1，A 的越界请求仍可得到 A1/A1 但回执须拒绝。未运行 Blender 求值、渲染或 Append。
