@@ -35,3 +35,9 @@
 | 大件失败但视口残留上一次成功的高模 | [超限→恢复回归](https://github.com/storytold/texturecraft/blob/49d74b4ef81a6beb263d30ce4526777a29dc33cc/crates/render/tests/headless.rs#L701-L728)先用好件，超限件被拒后画面与纯背景相同，再载入好件能正常画出。 | 固定相机，依次测「好件 A→超限件 B→好件 C」。核对报错、B 没有沿用 A 的预览、C 能恢复；同时保护上次已发表的贴图。 |
 
 这组三项是资源回收、取消和预览身份测试，不替代高低模命中图、法线或 AO 像素验收，也不证明 `.mcmat` 实机互导。
+
+### TextureCraft：缓存预算不是显存上限
+
+**源码候选，2026-12-08。** [#996](https://github.com/storytold/texturecraft/pull/996) 已关闭且未合并，v0.7.2 固定提交未包含该状态栏文件。候选的[状态显示](https://github.com/storytold/texturecraft/blob/42c71e7e4f7601d4964307f06d500b9d876b5a17/crates/ui-egui/src/toolbar/cache_status.rs#L15-L36)分别报告输入缓存、RAM 缓存和预算；[淘汰逻辑](https://github.com/storytold/texturecraft/blob/42c71e7e4f7601d4964307f06d500b9d876b5a17/crates/render/src/gpu_composite/gpu_compositor.rs#L451-L477)保留刚合成的纹理集。状态栏有上限时显示真实比例，不把数值压到 100%；Auto 显示容量，缺观测显示破折号。源码自带的 headless 测试以 1.5 GiB / 1 GiB 验 150%。
+
+**移植成验收规则。** 分开记输入缓存账本、预算、设备内存来源、活动纹理集，以及输出是否完成。离线检查固定预算 150% 与 50%、Auto 有值与零、采不到值共五组：采不到不是零，超预算也不是 OOM 证据。恢复或返工须另核作业终态和像素。本轮仅源码和展示数值对照，未运行上游测试或 Blender。
