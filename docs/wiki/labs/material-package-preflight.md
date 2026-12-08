@@ -147,3 +147,35 @@ print(json.dumps(dict(x=164,y=204,red16=v,srgb_decoded=((c+.055)/1.055)**2.4,lin
 assert p.read_bytes()==b
 ```
 </details>
+
+### 冷开、块 CRC 和解码退出码都通过，仍要验图像完整
+
+**实测，2026-12-08。** 用工具箱的真实 `roughness.png`（256 × 256、RGBA16、非交错、发布 SHA `6eee95eae117e65466ba1f70cb00d02d2c1c7889473aa95008547a4d99ea9aba`）。在两个隔离接收目录制作离线反例，再用各反例真实字节建立试验清单。重建工程 SHA 始终为 `2ea2275980bac49dc9abf2e07ab402dda006643cc97f61bffb3be8219abce7a1`。同一 Blender 5.3.0、blenderctl 0.64.0 的既有受保护 Linux 只读适配：三个独立冷开都报 `open=pass`、9 个外链存在、0 个未声明，原工程和原贴图 SHA 未变。
+
+| 输入与作业 | PNG 块 CRC / Pillow `verify()` | Pillow 13.0.0 `load()` | FFmpeg 7.1.5 `-xerror` | IDAT 完整性 |
+| --- | --- | --- | --- | --- |
+| 原图 `6d3e4bc44e184ae0aefbaf1afc70e1e3` | 通过 | 通过 | 通过 | 524,544 字节 |
+| 仅改流末尾校验字节、重算块 CRC `e53fdfc00ed74489908b375cf804a45c` | 通过 | 拒绝 | 拒绝 | zlib 返回 incorrect data check |
+| 去掉末尾 1,024 字节滤波数据，再合法重压 `1fcd775a46aa41e9ba00a52bd0110e33` | 通过 | 拒绝 | **退出 0，仍输出一帧** | 523,520 字节，少于 IHDR 定义的全图 |
+
+第三组用 FFmpeg 输出 RGBA16 并与原图逐像素对比：最后一行的 91 个像素不同，最大通道误差 65,535，其他行未变。**不能用“给了我一帧”当成读全。** [W3C PNG 第三版压缩说明](https://www.w3.org/TR/2025/REC-png-3-20250624/#10Compression)区分块 CRC 和 zlib 流检查；滤波扫描行还须与 IHDR 的尺寸、位深和通道数对齐。本样本每行有 1 字节滤波类型 + 256 × 8 字节像素数据。
+
+**复跑。** 篇首的发布 SHA 与路径门槛保持不变。下面是非交错 RGBA16 工具箱样件的严格扫描行验收补充；先用正常 PNG 头与块扫描验证顺序/CRC，再把所有 IDAT 负载拼为 `payload`。不把该公式用于 Adam7、RGB、灰度或其他格式。
+
+```python
+import zlib
+from PIL import Image
+
+def load_toolbox_rgba16(path, payload, w, h):
+    assert (w,h)==(256,256)     # 先按 IHDR 锁定 16-bit RGBA、非 Adam7
+    want = h * (1 + 8*w)
+    z = zlib.decompressobj()
+    raw = z.decompress(payload, want+1)
+    assert len(raw)==want and z.eof and not z.unused_data and not z.unconsumed_tail
+    assert all(t<=4 for t in raw[::1+8*w])
+    with Image.open(path) as im:
+        assert im.size==(w,h)
+        im.load()
+```
+
+复造第一反例时只改最后一块 IDAT 的最后一个字节，再计算该块 CRC；第二反例将最后 1,024 字节去掉，重压为一个 IDAT，其余块保持原次序。测试清单重算仅用于隔离“格式可解码”这一变量；正式接收仍与发布时的哈希对账。冷开验证本例未强制 Blender 解码贴图像素，没有运行 Blender 渲染，不据此判断它具体会显示什么。
