@@ -315,3 +315,11 @@ console.log("PASS: three group samples, four cache decisions");
 **候选源码＋合成回执，2026-12-08。** TextureCraft [#1042](https://github.com/storytold/texturecraft/pull/1042) 尚未合并。其 [GPU 丢失处理](https://github.com/storytold/texturecraft/blob/0a6ae2502971c3da9a5858343fb4f48917115c40/crates/ui-egui/src/gpu_reset.rs#L61-L115)会把已修改工程写到恢复副本；画笔尚在操作或 GPU 的松笔提交仍待处理时，明确提示最后一笔可能丢失。保存失败才退回旧文件；旧文件存在不代表故障前状态恢复。候选的 [受控宿主](https://github.com/storytold/texturecraft/blob/0a6ae2502971c3da9a5858343fb4f48917115c40/apps/texturecraft/src/gpu_restart.rs#L28-L49)不自行重启，已重启进程也有防循环保护。
 
 **复验。** 固定两处遮罩见证：A 写入并确认，B 分别停在 GPU 待提交和已确认，再触发受控故障。冷开时以受保护原件与恢复副本的 SHA、实际打开路径和原始像素分别核对：A 应可在成功恢复副本看到；B 只有提交完成且副本确实保留才计通过。保存失败而打开旧版记为回退，不能记恢复成功。离线回执验证了待提交、已提交、干净原件、落盘失败、受控不重启、二次故障禁止循环六种分支；没有触发驱动重置、运行上游测试或操作 Blender。
+
+### Height 锚点改一笔，验下游磨损的邻域
+
+**来源｜TextureCraft v0.7.2。** [固定源码](https://github.com/storytold/texturecraft/blob/49d74b4ef81a6beb263d30ce4526777a29dc33cc/crates/engine/src/anchored_micro_edit.rs#L20-L35)把 `microAnchor` 绑定到同一纹理集内、位于读者下方的锚点，读取其 Height。Micro Normal 是独立输入；[固定测试](https://github.com/storytold/texturecraft/blob/49d74b4ef81a6beb263d30ce4526777a29dc33cc/crates/engine/tests/it/generator_micro_details.rs#L78-L97)覆盖显式 Normal 输入及拒绝 `microNormal` 的锚点写法。
+
+**验收。** 在工具箱把手的同一 UV 区域写一笔微高度；分别记录直接笔迹与由它派生的曲率／磨损。把同一版本的增量结果和清缓存全量重算比较：取笔迹中心、实际算子跨到的相邻点、远处留白，并核对未授权通道。撤销后按同一坐标比回基线，重做后再比全量；冷开另读交付贴图。增量改中了源像素，邻域结果仍可能是旧值。
+
+**实测边界｜合成。** 7×7 零底图，中心 Height 从 0 变 64。用 `4×中心−上−下−左−右` 模拟局部派生：中心为 256，四邻均为 −64，远点为 0。与全量结果相比，正确增量 0 处差异，只刷中心漏 4 处，刷新区域错移一格漏 3 处，额外改远点错 1 处；撤销恢复基线。这是验收探针，不是 TextureCraft 算法、原生笔刷或实际磨损结果。
