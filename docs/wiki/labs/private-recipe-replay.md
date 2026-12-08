@@ -99,3 +99,19 @@ MaterialCraft v0.5.0 [按图的节点顺序列出输出](https://github.com/stor
 在独立的四组合成规则回放中，按 `matte=0.8 → polished=0.2` 的顺序，MaterialX 选 0.8，TextureCraft 选 0.2；调换顺序，两边分别变成 0.2、0.8。两个文件名只差大小写时写端拒绝；断开第二路时两端都只选 0.8。用 16 位线性整数量化时，0.8 与 0.2 的对照标记分别为 52428、13107；这些是算出的标记，不是从应用生成的 PNG 解码所得。
 
 下游验收把「写出了哪几张图」和「具体连到哪张」分开核对。用于交付的配方只公开一个标准 Roughness；要保留抛光和哑光两种效果，就放到参数或预设里。实际复跑时从同一份图导出两种格式，核对 `maps` 的标识与顺序、`material.mtlx` 的粗糙度连接与 `unmapped`，最后检查 TextureCraft 真正绑定的文件。此处只查固定源码和回放决定规则，未运行第三方工具或检验 `.mcmat` 存取后的节点次序。
+
+#### 重算只收到部分通道时，可能留下上一版贴图
+
+**证据：TextureCraft v0.7.1 固定源码与五组独立规则回放；应用未执行。** [接收 worker](https://github.com/storytold/texturecraft/blob/f245cab2aa6789dc4fa0f0dc7d236ef9b1b68261/crates/engine/src/link_cmds/link_job.rs#L307-L355)可接受少于预期但非空的结果。[装回图层](https://github.com/storytold/texturecraft/blob/f245cab2aa6789dc4fa0f0dc7d236ef9b1b68261/crates/engine/src/link_cmds.rs#L663-L702)会写新参数，[映射函数](https://github.com/storytold/texturecraft/blob/f245cab2aa6789dc4fa0f0dc7d236ef9b1b68261/crates/engine/src/link_cmds.rs#L738-L766)只在找到目标输出时更新格口，随后用本轮输出替换输出表。缺项不会先清空原格口。清理按引用判断，旧图仍被同层格口或其他层引用时会保留。[引用遍历](https://github.com/storytold/texturecraft/blob/f245cab2aa6789dc4fa0f0dc7d236ef9b1b68261/crates/engine/src/material_lib.rs#L48-L70)也检查格口。
+
+回放用粗糙度标记 51/82/160/195/205 代替真实像素。A/B 初始共用标记 51 的旧图；只重算 A。映射反例中，A 的 Roughness 格口显式读 Metallic，旧值 82，仅测试绑定，不建议把金属度用于粗糙度。
+
+| 本轮输入 | A 的最终 Roughness 格口 | 未参与重算的 B |
+| --- | --- | --- |
+| 两个要求输出均到达，Roughness 为 205 | 205，新图；旧图 51 因 B 的引用保留 | 51 |
+| 只有 Base Color | 51，仍绑定旧图，尽管参数已变、输出表里已无 Roughness | 51 |
+| A 映射到 Metallic；收到名为 Roughness 的 205，却没有 Metallic | 82；新输出表看起来有 Roughness，但实际格口没有换 | 51 |
+| 同一映射，补齐 Metallic 160 | 160，旧 82 没有引用后可清理 | 51 |
+| 在第二行基础上再成功重算，Roughness 为 195 | 195，恢复为本轮绑定 | 51 |
+
+**自研验收：** 先按图层实例、纹理集、逻辑通道、映射目标和重算代次核对实际绑定。一个输出同名不代表格口实际在读它。只读历史图的合法情况（例如明确钉住的手工贴图或 B 的旧版本）另作记录；A 的本轮生成通道不允许无意混用。输出通道缺失时保留 A 上一份完整的参数、绑定和贴图；等全套核验后再同步替换，并用保存、冷开、点击实际格口再验一次。这一放行规则是项目建议，不是描述 TextureCraft 已有的自检。
