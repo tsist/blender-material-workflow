@@ -41,3 +41,9 @@
 **源码候选，2026-12-08。** [#996](https://github.com/storytold/texturecraft/pull/996) 已关闭且未合并，v0.7.2 固定提交未包含该状态栏文件。候选的[状态显示](https://github.com/storytold/texturecraft/blob/42c71e7e4f7601d4964307f06d500b9d876b5a17/crates/ui-egui/src/toolbar/cache_status.rs#L15-L36)分别报告输入缓存、RAM 缓存和预算；[淘汰逻辑](https://github.com/storytold/texturecraft/blob/42c71e7e4f7601d4964307f06d500b9d876b5a17/crates/render/src/gpu_composite/gpu_compositor.rs#L451-L477)保留刚合成的纹理集。状态栏有上限时显示真实比例，不把数值压到 100%；Auto 显示容量，缺观测显示破折号。源码自带的 headless 测试以 1.5 GiB / 1 GiB 验 150%。
 
 **移植成验收规则。** 分开记输入缓存账本、预算、设备内存来源、活动纹理集，以及输出是否完成。离线检查固定预算 150% 与 50%、Auto 有值与零、采不到值共五组：采不到不是零，超预算也不是 OOM 证据。恢复或返工须另核作业终态和像素。本轮仅源码和展示数值对照，未运行上游测试或 Blender。
+
+### 三平面投射的硬边：先保住覆盖，再测锐度
+
+**固定发布源码＋离线算术，2026-12-08。** TextureCraft [#746](https://github.com/storytold/texturecraft/pull/746) 关闭未合并，不代表修法缺席：v0.7.2 的 [CPU 路径](https://github.com/storytold/texturecraft/blob/49d74b4ef81a6beb263d30ce4526777a29dc33cc/crates/compose/src/pattern.rs#L381-L397)与 [WGSL 合成路径](https://github.com/storytold/texturecraft/blob/49d74b4ef81a6beb263d30ce4526777a29dc33cc/crates/render/src/shaders/composite.wgsl#L281-L291)均先把绝对法线除以最大分量，再做幂和归一化。此证据只覆盖所钉源文件，不证明两个后端实机一致。
+
+**复验。** 三轴输入都设为 1，硬度 64：对角单位法线应仍读 1，其权重各 1/3；历史公式若直接求幂后把分母强抬到 (10^{-6})，离线合计约 (1.62×10^{-9})，会把覆盖误压成黑缝。再给三轴不同颜色，用归一化的 (1, 0.95, 0.9) 查主轴权重约为 (0.96274, 0.03613, 0.00114)；用轴向 (1, 0, 0) 查保持单轴。正式样片用平滑倒角做同光对照，先查常量粗糙度在对角处连续，再用三轴颜色定位转向；图片采样与程序遮罩分别验。未运行上游套件、GPU 或 Blender。
