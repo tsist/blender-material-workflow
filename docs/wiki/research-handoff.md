@@ -23,6 +23,15 @@
 
 按首版研究验收估算约 **93%**，不是生产开发进度。2026-12-08 01:30 GMT 核验主线与已查版本一致：blenderctl `c4c9ed1`、材质插件 `41e5130`。前者的已核入口仍只有材质程序作业/贴图烘焙等相关路径；不要用雕刻回放代替材质画笔，不要用对象或集合 Link 代替 Material Append。新入口到位时优先补上表对应原生证据，不再复跑同一批合成反例。正式插件开发与发布继续暂停。
 
+### 材质接收：查到动作名，还要查发行包里的实现
+
+2026-12-08，在 Linux Python 3.12.16 核对 blenderctl 1.0.0 固定源码 `c4c9ed143dc51c1503b6af74ff9e98a6e6c95c17`。GitHub 源码归档与提交树的 **1,136 个文件路径、Git blob 摘要及模式完全一致**。旧 [资产管理技能](https://github.com/tsist/blenderctl/blob/c4c9ed143dc51c1503b6af74ff9e98a6e6c95c17/skills/blender-asset-manager/SKILL.md#第五步新工程真拖入与冷重开验收) 写有 `asset find-assets --type Material` 与 `asset use-asset`；[注册表](https://github.com/tsist/blenderctl/blob/c4c9ed143dc51c1503b6af74ff9e98a6e6c95c17/tools/blenderctl/registry.json#L12-L23) 也列出了动作，但它指向的 `tools/asset_collection_place/find.py` 和 `cli.py` 均不在固定源码树。
+
+- **核心解析器**：`python3 -B tools/blenderctl/cli.py asset --help` 只列 `preview / plan / prepare / index`；直接请求 `find-assets / use-asset / place-collection` 均报 `INVALID_REQUEST`、返回码 2。
+- **真正的注册分派**：固定树内 `tools/blenderctl` 为当前目录，运行 `python3 -B -c 'import sys; from launcher import main; raise SystemExit(main(sys.argv[1:]))' "$BLENDER" 5.3.0 asset use-asset --help`；`BLENDER` 用当前已核验的 5.3.0 二进制绝对路径。资产查找、放置、复用与升级的这六条注册动作都在入口检查返回 `NOT_FOUND`、返回码 3。未启动 Blender，也没有写工程。不要把直接执行没有 CLI 入口的 `launcher.py` 所得空输出和返回码 0 当成通过。
+- **正式发行包也缺文件**：[v1.0.0 源码 ZIP](https://github.com/tsist/blenderctl/releases/tag/v1.0.0) 下载回读，SHA-256 为 `570a0399a1284d26ad908d83a36e170883309dfb1415a67de18bece379cdf962`，1,136 个条目 CRC 无错。该 ZIP 同样没有这两个入口文件；解压后逐项执行上述分派，六条均返回 `NOT_FOUND`（rc 3）。单纯升级到该发行版不能解锁此项。
+- **下次测试**：先在固定发行的文件树核齐入口，再看帮助和平台支持；动作确实能调度后，才用两份带冻结来源 SHA 的同名材质测试接收、单份编辑及移走源库后的冷开。集合转本地属于另一路，不能代替独立 Material Append。研究验收仍约 93%。
+
 ### 接收方先按用途签收，不用一个「通过」代替五项
 
 下列步骤适用于已导出的静态 PBR 贴图重建包；独立 Linux 整链复跑时按这个顺序存回执。第一项失败先找发布方；第二至四项失败退回候选；第五项没有原生证据就只签「贴图重建」，不签「智能材质可编辑复用」。
