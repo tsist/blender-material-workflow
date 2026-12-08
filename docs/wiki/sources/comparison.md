@@ -47,3 +47,9 @@
 **固定发布源码＋离线算术，2026-12-08。** TextureCraft [#746](https://github.com/storytold/texturecraft/pull/746) 关闭未合并，不代表修法缺席：v0.7.2 的 [CPU 路径](https://github.com/storytold/texturecraft/blob/49d74b4ef81a6beb263d30ce4526777a29dc33cc/crates/compose/src/pattern.rs#L381-L397)与 [WGSL 合成路径](https://github.com/storytold/texturecraft/blob/49d74b4ef81a6beb263d30ce4526777a29dc33cc/crates/render/src/shaders/composite.wgsl#L281-L291)均先把绝对法线除以最大分量，再做幂和归一化。此证据只覆盖所钉源文件，不证明两个后端实机一致。
 
 **复验。** 三轴输入都设为 1，硬度 64：对角单位法线应仍读 1，其权重各 1/3；历史公式若直接求幂后把分母强抬到 (10^{-6})，离线合计约 (1.62×10^{-9})，会把覆盖误压成黑缝。再给三轴不同颜色，用归一化的 (1, 0.95, 0.9) 查主轴权重约为 (0.96274, 0.03613, 0.00114)；用轴向 (1, 0, 0) 查保持单轴。正式样片用平滑倒角做同光对照，先查常量粗糙度在对角处连续，再用三轴颜色定位转向；图片采样与程序遮罩分别验。未运行上游套件、GPU 或 Blender。
+
+### 跨 UV 缝预览要验远端、通道和分辨率
+
+**TextureCraft #1041｜未合并候选，2026-12-08。** [固定接缝通道](https://github.com/storytold/texturecraft/blob/d268c8a6974070009c1ba600e39698b3687ecf9e/crates/render/src/shaders/seam_crossing.wgsl#L24-L75)在合成后先收集供体，再写入扩边像素。ORM 的 AO 用供体的未乘烘焙值乘以目标像素的烘焙值；切线法线和 Coat Normal 保留岛边扩展，不能一律跨缝拷贝。[固定索引](https://github.com/storytold/texturecraft/blob/d268c8a6974070009c1ba600e39698b3687ecf9e/crates/render/src/gpu_composite/resident_crossings.rs#L51-L59)按供体及目标两端的分块索引。只改供体时，即使目标在远处 tile，也要更新。这条 GPU 预览路径未见于 v0.7.2 固定发行的对应文件；[候选说明](https://github.com/storytold/texturecraft/pull/1041)注明不改导出、烘焙或无界面渲染。
+
+**验收｜离线数值。** 供体 AO 0.5、供体烘焙 0.75、目标烘焙 0.25：目标应得 0.125，直接拷贝供体已乘值会错成 0.375。设置不同来源与目标法线，拒绝法线跨缝误抄。只改供体块、只重画目标块、两端同时刷新，分别核对同一远端配对被选中一次。全分辨率再比全量；缩小预览单独验，块首采样替代真实供体时允许出现已定义的差异，不记为正式贴图一致。与已有双槽烘焙的扩边争抢检查不同，这里验的是同纹理集内的显示传播与通道配方。未运行上游 GPU 或 Blender。
