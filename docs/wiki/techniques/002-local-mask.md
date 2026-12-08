@@ -303,3 +303,9 @@ console.log("PASS: three group samples, four cache decisions");
 **验收。** 同一目标完成 A，再发起 B 并取消。允许 A 留在屏幕，但回执不能把 A 记成 B。真正重跑 B 后，检查实际代号、图、目标 UV、通道角色、固定位置的两点采样；Base Color 作为不变对照。另用两级嵌套组中的同名位图替换验证缓存：名称、尺寸、前缀、直方图都相同也要重算。[上游递归资源键](https://github.com/storytold/materialcraft/blob/c913d46dd0d04061be13b885212dc366e6a89123/crates/eval/src/cache_key.rs#L49-L104)读取嵌套图与资源内容；交付仍用独立校验值。
 
 **实测边界｜合成。** 取消重算的检查为 1 个通过、7 个反例。两个各 102 字节的 8×2 BMP 解码对照保留相同前 64 字节和直方图，只交换一行左右区块：弱键仍命中 A（204/51），纳入嵌套资源完整内容后重算 B（51/204），另一行不变。未执行 MaterialCraft 测试套件或 Blender 原生重算。
+
+### 标量遮罩的红通道要单独验
+
+**固定源码＋离线探针，2026-12-08。** 当前分层工作流的图像信号在 `output: VALUE` 时要求 [Non-Color](https://github.com/tsist/blender-material-workflow/blob/41e5130083d7d4ff960e245697a8f8b2c542c5ec/procedural_contract.py#L650-L662)，并用 [Separate Color → Red](https://github.com/tsist/blender-material-workflow/blob/41e5130083d7d4ff960e245697a8f8b2c542c5ec/procedural_core.py#L323-L335)取遮罩。不是取 Alpha，也不是把 RGB 转亮度。用相同灰度填 RGB 的样图，容易让错误的通道在预览里蒙混过去。
+
+**复验。** 放入四个独立 RGBA 色块：`(0,255,192,255)`、`(255,0,64,0)`、`(64,192,0,224)`、`(192,64,255,32)`。用线性数据读红通道，结果应对应 `0/255/64/192`；用局部加笔和擦除后，再看固定位置的原始值和实际送入粗糙度层的值。正式验收先用 Alpha 全不透明的对照排除透明语义，再用这组区分应用实际处理。离线 TGA 编解码探针可区分误接 Green、Alpha、转亮度、把红乘 Alpha、误做 sRGB 转换这五种替代结果。红乘 Alpha 是注入反例，不是 Blender 已证实行为；原生采样、画笔和冷开未执行。
