@@ -189,3 +189,19 @@ for(const [current, patch, coat, wear] of cases){
 ```
 
 回放仅测试参数合并规则，不代表实际运行 MaterialCraft、TextureCraft 或 Blender，也不证明同参数在任意网格上会生成相同像素。
+
+## 改名失败要对磁盘做恢复验收
+
+TextureCraft v0.7.2 的[持久化](https://github.com/storytold/texturecraft/pull/1013)在[改名函数](https://github.com/storytold/texturecraft/blob/49d74b4ef81a6beb263d30ce4526777a29dc33cc/crates/engine/src/brush_preset_cmds/user_brushes.rs#L97-L124)同时保留主错误与恢复／清理错误；[上层索引](https://github.com/storytold/texturecraft/blob/49d74b4ef81a6beb263d30ce4526777a29dc33cc/crates/engine/src/brush_preset_cmds.rs#L226-L252)等写盘成功后才更新。这里是用户笔刷预设文件，不是画笔笔迹或智能材质的原生 Append。
+
+用合成预设在 Linux 独立目录回放这个写入顺序，注入 I/O 错误，真实读取文件名和 SHA。两次新目录回放输出逐字节相同；未运行 TextureCraft 或 Blender。
+
+| 注入位置 | 应读到的磁盘状态 | 验收 |
+| --- | --- | --- |
+| 无（普通改名、只改大小写各一组） | 只有新名、新 SHA | 更新索引 |
+| 只改大小写：新内容写失败，恢复名成功 | 只有原名、原 SHA | 失败；原件完好 |
+| 只改大小写：写失败且恢复名也失败 | 新拼写下仍是原 SHA；旧索引路径找不到 | 同时报两个错误，从磁盘定位原版本 |
+| 普通改名：旧文件退役失败，新文件清理成功 | 只有旧名、原 SHA | 失败；不切换版本 |
+| 普通改名：退役与清理都失败 | 两份文件分别保留原、新 SHA；内存索引仍指原名 | 同时报两个错误，不把新文件自动认成已发布 |
+
+智能材质库采用同一验收思路：失败回执写清主错误、善后错误与剩余候选；以实际路径、已冻结版本及 SHA 做独立读回，确认恢复后再刷新索引。不能用单个原子写文件动作或一个 `success=false` 推断整批回滚。
