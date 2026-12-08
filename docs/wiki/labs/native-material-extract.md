@@ -376,3 +376,16 @@ Blender 5.3.0 `02f0899d78e3`、blenderctl 0.64.0 `4046c7a` 与材质 PR #3 `0f39
 | 对接收端九张图逐一核对发布哈希，再把这些实际存在的接收路径写入资源清单冷开 | `db44c218f59a422d8889967e8de78ca8` | 同样是九条未声明且九条缺失；绝对引用未重定向。不是接收贴图字节错误 |
 
 提取候选 SHA-256：`35fae3bf73c2e95830cffcdf42ec75d1d94ba83abf66e4fdda5c772ec658a119`。两次搬移冷开均用同一哈希。可回到已验的**原重建件＋相对贴图目录**交接；若必须交一个可追加的 Material，需先实际打包图像或重绑路径，之后移开源目录，再核对九条绑定确实命中接收位置。[固定源码](https://github.com/tsist/blenderctl/blob/4046c7a8677514e45b2490a12133b9e587ec279f/tools/blenderctl/assets.py#L149-L168)在提取时使用 `path_remap="ABSOLUTE"`。该结果与前文已内嵌三张图的提取正例不冲突：**提取会保留已有图像依赖，不等于将外链变为内嵌。** 本轮没有重链接、渲染或 Native Append。
+
+## 受管材质标记入库后，用新配方 ID 做工作分支
+
+**2026-12-08、Linux 原生实测。** Blender 5.3.0 `02f0899d78e3`、blenderctl 0.64.0 `4046c7a`、材质 PR #3 `0f39fcf0`，复用隔离 R11 保护。源工具箱作者件 SHA-256 `1838ba4c8426c91ceaac96b608a9249dc5a532be76ecd4012c8e546ed9733aee`，槽 1 的配方 ID 是 `SteelWeatherStudy`，底漆 Roughness 为 0.39。用 `asset prepare` 的 `operation: edit` 从副本标记该材质（作业 `957cb6fba8b54f8dbbef166bde646d46`），得到有资产标记、原生 `asset_id` 及 Fake User 的候选，SHA-256 `2e17177e3ec2bd9d73a73d2f14462fb04232fe6dada8907bb10ff3a1ac3710eb`。未发布或登记 Catalog。
+
+| 同样把底漆 Roughness 调至 0.61 | 作业 | 实际结果 |
+| --- | --- | --- |
+| 未标记的作者件，沿用原配方 ID | `2efad46c776c4e779541b492e0ffa9f1` | 成功；另存并冷开 |
+| 标记候选，沿用原配方 ID | `623fd85f4c83490ebe1857f946a776e7` | 拒绝，回执明确提示 `Retained material has Fake User; use a new recipe material ID for a new version`；没有作者候选 |
+| 同一个标记候选，给工作副本新配方 ID 和明确新名字 | `d1c09baf48be4016ba91e9f2141a03c0` | 成功；工具箱改绑新材质，另一个原有材质引用不变，旧材质仍保留为资产 |
+| 新工作件复制到别处、空资源清单，另进程冷开 | `57a3c4ffe2904d6a89ca807a2772aaf2` | 成功，0 外链；旧材质节点记录、自定义属性、资产标记和 Fake User 与改绑前一致 |
+
+两条成功路线的 128² 柔光预览 RGB 逐像素相同，尽管 PNG 文件摘要不同。冷开的工作件同时保留旧配方 0.39 和新配方 0.61；旧资产的原生 ID 不变，新工作材质没有原生 `asset_id`。两个输入 .blend 的 SHA 都未改变。按[固定源码](https://github.com/tsist/blender-material-workflow/blob/0f39fcf0c62ee71f8264e807b52d18722ed20388/procedural_core.py#L502-L521)，拦截条件是 Fake User，不能归因于重名，也不要靠取消保留来绕过。**工作副本用新配方 ID；复核原资产仍保留，再决定何时另行标记新版。** 这项覆盖同工程的资产源保护和改绑，不代表外部素材库追加、两对象共享图像的原位编辑或笔刷验收。
