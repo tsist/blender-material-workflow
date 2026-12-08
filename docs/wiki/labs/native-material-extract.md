@@ -622,3 +622,11 @@ print("accept: nine dependencies physically inside the package")
 九图样件的 Normal 同时接到底材与涂层，是**共享法线**，不是独立涂层法线图。[主线烘焙](https://github.com/tsist/blender-material-workflow/blob/41e5130083d7d4ff960e245697a8f8b2c542c5ec/procedural_bake.py#L214-L235)允许涂层不接，或两者共用同一输出插口；不同输出插口（包括同一节点的不同插口）会被拒绝。[纯贴图重建](https://github.com/tsist/blender-material-workflow/blob/41e5130083d7d4ff960e245697a8f8b2c542c5ec/procedural_bake.py#L909-L921)只在回执 `coat_normal_follows_base` 为真时恢复共享连线。接收方要对照发布回执的字段与实际插口；仅验证九张图哈希或冷开并不能证明涂层连线未变。把这个字段缺失与显式为假分开记录，不能用默认值覆盖已签发的共享配置。
 
 独立涂层法线另验：原创两方向纹理配半宽涂层遮罩，在同一斜光下对比平滑涂层、共享法线和独立涂层法线，分别盯住底材与涂层的高光方向。[Khronos ClearCoatTest](https://github.com/KhronosGroup/glTF-Sample-Assets/blob/e124e8d8d7330a5372bc2b4d00d39a4a9d7997ea/Models/ClearCoatTest/README.md#L64-L87)有对应参考（Ed Mackey / AGI，CC BY 4.0）。本条是源码核读与合成范围检查，不是独立涂层法线烘焙或渲染通过。
+
+## 四点验 IOR 编码与重建数值
+
+**证据：固定源码＋离线数值探针，2026-12-08。** 当前插件以 `(IOR - 1) / 3` 把变化的 IOR 编入 PNG，再用 Non-Color 读取并按 `IOR = 3 × 样本 + 1` 接回 Principled IOR。常数范围是 1–4；这是本插件的交换约定，不是 PBR 通用格式。见 [烘焙算式与色彩角色](https://github.com/tsist/blender-material-workflow/blob/41e5130083d7d4ff960e245697a8f8b2c542c5ec/procedural_bake.py#L764-L775)及[重建算式](https://github.com/tsist/blender-material-workflow/blob/41e5130083d7d4ff960e245697a8f8b2c542c5ec/procedural_bake.py#L882-L905)。
+
+**复验。** 用四块固定 UV 色样按位置取样：IOR 1、1.5、2.5、4 对应 16 位整数 0、10923、32768、65535。以 `1+3*q/65535` 读回，理论最近取整最大误差 `1.5/65535 ≈ 0.00002289`；该误差只用于离线量化。实测探针检出漏加 1、漏乘 3、乘法节点意外 Clamp、误用 sRGB、取样位置颠倒。误用 sRGB 时端点仍是 1、4，中间两点约变成 1.071、1.642，因此只查范围、文件 SHA 或节点数量不够。
+
+原生验收时检查从实际 Image 到活动 Principled IOR 的两个 Math 节点的运算、常数和 Clamp，再比较四块 UV 的值。本轮未执行 Blender 烘焙、接收工程冷开或渲染。
