@@ -669,3 +669,17 @@ print("accept: nine dependencies physically inside the package")
 **固定 Blender 5.3.0 源码。** [原始查槽](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/blenkernel/intern/material.cc#L718-L761)按 `OBJECT/DATA` 位读取对应记录。相同对象如果在该槽选择 `OBJECT` 却存的是空值，[求值查槽](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/blenkernel/intern/material.cc#L793-L829)会尝试从求值数据补取。两条路径都可能把越界槽号夹到有效范围：看到正确材质，不能证明原请求的槽号有效。
 
 **验收。** A、B 共用一网格，槽 1 网格材质 D1；A 单独覆盖 A1，B 使用 DATA。接收时同时记请求槽是否有效、原始归属与值、求值后的材质身份。A 清空对象覆盖时，单独检查原记录为空但求值可能显示 D1，不能把 D1 看成 A1 已成功交接；A 改配方后 B 应仍显示 D1。检查槽编号前统一索引基准，不让查槽 API 自动纠正输入。离线四组：A 为 A1/A1，B 为 D1/D1，A 空覆盖为 null/D1，A 的越界请求仍可得到 A1/A1 但回执须拒绝。未运行 Blender 求值、渲染或 Append。
+
+
+## Linux 独立接收端已能只读槽位（CLI PR #14 候选）
+
+**真实 Linux / Blender，2026-12-08。** 只用 [blenderctl 1.0.0 PR #14 固定候选](https://github.com/tsist/blenderctl/tree/1eb030063d4bb5925be3101984d6f044f994f247) 和 Blender 5.3.0 `02f0899d78e3`。先核对下载源码的 runner、nodes 文件 Git blob 与 GitHub 固定提交一致，再在空接收目录用公开子命令 `node inspect --expected-sha256` 启动各自的新 Blender 进程。必须用这一候选；前文 0.64.0 的 `UNSUPPORTED` 仍是那套版本的真实结果。此候选的 `discover --action node.inspect` 返回 `NOT_FOUND`，直接子命令已验证，不能混写为目录注册通过。
+
+| 固定输入（副本） | 作业 | 槽 0 | 槽 1 |
+| --- | --- | --- | --- |
+| 标记源件 `2e17177e3ec2bd9d73a73d2f14462fb04232fe6dada8907bb10ff3a1ac3710eb` | `39ee0617f6ef47c78c641d34a30aca2f` | OBJECT / ControlSeat witness | OBJECT / Painted Steel Weathering Study |
+| 同项目分叉件 `4cc9a9dadf2a03e48442b01128b36f1cb202d688d069d805a1b227d7165132e8` | `9f159599dd1246aead4b198f92d5cde8` | OBJECT / ControlSeat witness | OBJECT / Painted Steel Weathering Study Next |
+
+两件 `CarryToolbox` 均回读 622 个面，槽 0/1 分别 590/32；按面序列化的 SHA-256 都为 `7eac70be4da364911bce8ed43ff928133ba6f6e4fb0f6ae5a76a8df29029a08b`。输入哈希不变，作业目录无新工程。外链版 `2ea22759…` 被拒为 `UNSUPPORTED`（`2db0fc4708cb4128b89ae90cfdc28571`），错误 SHA 返回 `CONFLICT`（`4f96f75554c344eba437440ce3a23687`）；两组均无 node 报告。
+
+这批证明独立接收端能从**自包含的已保存项目**回读对象绑定与实际面槽，不证明已执行 Append、两份材质独立编辑或画笔；报告里的图像角色不是像素校验。CLI 仍是 PR 候选，没有改生产安装。适用边界见[固定候选文档](https://github.com/tsist/blenderctl/blob/1eb030063d4bb5925be3101984d6f044f994f247/docs/LINUX-INSPECTION.md#L17-L28)。
