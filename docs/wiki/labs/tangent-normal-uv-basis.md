@@ -39,3 +39,58 @@ CPUSET="$ALLOWED_CPUSET" BLENDER_BIN="$VERIFIED_BLENDER" \
 工具箱有 856 条双侧切口，312 条长 ≥9 mm；这 312 条最小几何夹角约 45°，**没有一条满足形体连续门槛**。先前用于粗糙度对照的 93–136 边长 41.8 mm、切线转约 90°，但几何夹角也达 52.86°。该切口不能用来隔离法线贴图接缝与真实转角。相同筛法在合成共面 90° UV 正例检出 1 条，正交双边 19/19 可见；给几何加 45° 转角后拒绝该边，倒序输入也不改变工具箱筛查结果。
 
 因此未给这只工具箱做第二条法线接缝渲染。下次在有独立形体连续控制的资产上，再以射线可见性和目标采样的 gutter 权重排机位。单条边接缝大不等于法线图坏；先用几何与 UV 把测试的变量分开。
+
+## 两通道法线：还原 Z 与块量化分开验
+
+**证据：两张既有 Blender 5.3 工具箱的 256² RGB16 切线法线，实际解码后做离线运算。** 同一工具箱、相同 UV 和灯光工单，弱版和增强版来自[此前的法线/高度对照](native-material-extract.md)。输入 SHA 分别为 `da5bedd4b5eee79f87e0b9b8f34585625ae5dfe6a4bceb586aaa0ea9575c55e3`、`8ecb3be1bec768e6e3136257332368537bcdeaf6b6d02b8432be5b13baa7c28e`。没有新渲染、GPU 或引擎验收。
+
+[Direct3D BC5 的格式结构](https://learn.microsoft.com/en-us/windows/win32/direct3d10/d3d10-graphics-programming-guide-resources-block-compression#bc5)在 4×4 块内分别为 R、G 存端点和索引。本次只模拟逐块量化：选每通道的量化极值，取八档线性插值的最近值，**不是实际 BC5 编码**。正半球用 `sqrt(max(0, 1-x²-y²))` 还原 Z 后归一化；照度是分析用的切线 +V、离平面 5° 的点积。输入全部 4096 块符合正 Z、模长偏差小于 0.01。纹素统计含 UV 外填值；另报 R/G 非中性集合，既不把中性值当透明，也不把非中性当 UV 覆盖。
+
+| 处理 | 弱版最大角偏 / 点积误差 >0.005 | 增强版最大角偏 / 点积误差 >0.005 |
+| --- | --- | --- |
+| 原 RG16 直接还原 Z | 0.000039° / 0 | 0.001531° / 0 |
+| 逐纹素 RG8，再还原 Z | 0.316524° / 0 | 0.316524° / 0 |
+| 4×4 极值八档，再还原 Z | 0.316524° / 0 | 1.269517° / 734 |
+
+增强版的 734 个中，161 个来自 1883 个 R/G 非中性纹素；平坦输入邻近高变化时也可能被量化到非中性。增强版块内量化的非中性 P95 为 0.587°，最大点积误差 0.021071。**只比较全图均值会漏掉这类局部变化；只看逐纹素 RG8 也不能预报逐块取档。** RG8 在本实验用 `2q/255-1` 解码，中性 0 不可精确表示，约 0.317° 的平坦偏差不能归因于切线基错接。
+
+可复验命令：`python rg_normal_probe.py <已知SHA的弱版法线PNG> <已知SHA的增强版法线PNG>`。用 FFmpeg 输出线性数据字节（不加色彩变换滤镜），NumPy 计算。
+
+```python
+import subprocess as s, sys, json, hashlib, struct
+from pathlib import Path
+import numpy as np
+def read(p):
+ b=Path(p).read_bytes(); w,h,bd,mode=struct.unpack('>IIBB',b[16:26]); assert bd==16 and mode in (2,6) and w%4==h%4==0
+ raw=s.check_output(['ffmpeg','-v','error','-i',p,'-pix_fmt','rgb48le','-f','rawvideo','-'])
+ return np.frombuffer(raw,'<u2').reshape(h,w,3),hashlib.sha256(b).hexdigest()
+def blocks(a):
+ h,w,c=a.shape; return a.reshape(h//4,4,w//4,4,c).transpose(0,2,1,3,4).reshape(-1,16,c)
+def norm(a):
+ return a/np.maximum(np.linalg.norm(a,axis=-1,keepdims=True),1e-9)
+def reconstruct(rg):
+ z=np.sqrt(np.maximum(0,1-(rg**2).sum(axis=-1,keepdims=True)))
+ return norm(np.concatenate([rg,z],axis=-1))
+def stats(arr):
+ return [round(float(x),6) for x in np.percentile(arr,[50,95,99,100])]
+for p in sys.argv[1:]:
+ raw,sha=read(p); enc=blocks(raw/65535); xyz=enc*2-1
+ valid=(xyz[:,:,2]>0).all(axis=1)&(abs(np.linalg.norm(xyz,axis=-1)-1)<0.01).all(axis=1)
+ enc=enc[valid]; xyz=norm(xyz[valid]); rg=enc[:,:,:2]; q=np.rint(rg*255)
+ lo,hi=q.min(axis=1),q.max(axis=1)
+ palette=lo[:,None,:]+(hi-lo)[:,None,:]*np.linspace(0,1,8)[None,:,None]
+ near=np.argmin(abs(rg[:,:,None,:]*255-palette[:,None,:,:]),axis=2)
+ packed=np.take_along_axis(palette,near,axis=1)/255
+ light=np.array([0,1,np.tan(np.deg2rad(5))]); light/=np.linalg.norm(light)
+ neutral=(np.abs(xyz[:,:,:2]).max(axis=-1)<0.00005)
+ differentiated=(~neutral)
+ rec={}
+ for name,out in {'RG16+Z':reconstruct(rg*2-1),'RG8+Z':reconstruct(q/255*2-1),'4x4 extrema+Z':reconstruct(packed*2-1)}.items():
+  ang=np.rad2deg(np.arccos(np.clip((xyz*out).sum(axis=-1),-1,1)))
+  lum=abs(np.maximum(0,xyz@light)-np.maximum(0,out@light))
+  rec[name]={'angle-p50/p95/p99/max':stats(ang),'luma-p50/p95/p99/max':stats(lum),'luma>.005':int((lum>.005).sum()),'neutral-angle-max':round(float(ang[neutral].max()),6),'nonneutral-angle-p50/p95/p99/max':stats(ang[differentiated]),'nonneutral-luma>.005':int((lum[differentiated]>.005).sum())}
+ flat=np.logical_and((np.ptp(rg,axis=1)==0).all(axis=-1), (xyz[:,:,2]>.9999).all(axis=1))
+ print(json.dumps(dict(sha=sha,size=raw.shape[:2],blocks=int(valid.sum()),all_blocks=int(valid.size),accepted=int(valid.sum()*16),flat_blocks_texels=int(flat.sum()*16),nonneutral=int(differentiated.sum()),results=rec),ensure_ascii=False))
+```
+
+将来如有目标引擎的明确交付，分别测真实压缩器、目标着色器的中性解码约定、各 mip 与掠射局部，且固定 UV 覆盖图。本轮不改现有 PNG16/Height EXR 交付，也不定通用的角误差阈值。
