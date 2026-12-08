@@ -630,3 +630,11 @@ print("accept: nine dependencies physically inside the package")
 **复验。** 用四块固定 UV 色样按位置取样：IOR 1、1.5、2.5、4 对应 16 位整数 0、10923、32768、65535。以 `1+3*q/65535` 读回，理论最近取整最大误差 `1.5/65535 ≈ 0.00002289`；该误差只用于离线量化。实测探针检出漏加 1、漏乘 3、乘法节点意外 Clamp、误用 sRGB、取样位置颠倒。误用 sRGB 时端点仍是 1、4，中间两点约变成 1.071、1.642，因此只查范围、文件 SHA 或节点数量不够。
 
 原生验收时检查从实际 Image 到活动 Principled IOR 的两个 Math 节点的运算、常数和 Clamp，再比较四块 UV 的值。本轮未执行 Blender 烘焙、接收工程冷开或渲染。
+
+## 独立接收：逐 UDIM 验内嵌，不数 Image
+
+**固定 Blender 5.3.0 源码。** [打包器](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/blenkernel/intern/image.cc#L1721-L1763)逐视图、逐 tile 从磁盘打包，读取失败只移除该条，不能从其他 tile 成功推出全图完整；从原始内存数据直接打包多视图／分块图是另一条受限路径。[是否已打包](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/blenkernel/intern/image.cc#L5671-L5674)只判断列表非空；[全局打包](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/blenkernel/intern/packedFile.cc#L273-L294)会跳过已经具备任一打包条目的 Image，重复点击不构成补全证据。
+
+**复验。** 给同一张 Roughness 的 1001、1002 两块指定不同非对称像素，从冻结来源清单核对 `Image 角色 + tile 编号 + view + 内容校验值`，再独立重开并读每块实际像素。内嵌路线先移开所有源图，外链路线只保留接收包内相对依赖；不能留源路径替测试兜底。两份独立接收件分别读完，再只改 A 的 1002，核对 A 的 1001、B 的两块与未改通道保持原值。此项用于采用 UDIM 的资产，不把现有单图工具箱改成 UDIM。
+
+**离线核对。** 双 tile 清单 1 个正例，识别 5 个反例：缺第二块、重复块、有效编号却配错像素、仍靠旧根路径、视图编号错误。未运行 Blender 打包、冷开或原生 Append。
