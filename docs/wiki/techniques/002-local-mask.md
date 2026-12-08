@@ -295,3 +295,11 @@ console.log("PASS: three group samples, four cache decisions");
 ```
 
 **自研复测。** 同一工具箱用一次全量合成当真值，再跑四个动作：只改上层局部、改下层实际输入、上层与下层共享遮罩属主、普通组变成带遮罩的组。分别检查缓存沿用／重算／绕过与最终像素对照，尤其确认未画到的通道不漂移。记录首笔、热缓存、下层变更后首笔和松笔回读各自耗时；不要拿上游 8K 数字当本插件的速度指标。这个缓存方案只加速预览计算，不替代加减原图、撤销或冷开的验收。
+
+### 取消重算后，旧预览可以看，不能作为新版回执
+
+**来源｜MaterialCraft v0.5.0。** [发布源码](https://github.com/storytold/materialcraft/blob/c913d46dd0d04061be13b885212dc366e6a89123/crates/ui-egui/src/cook.rs#L94-L165)和[回归用例](https://github.com/storytold/materialcraft/blob/c913d46dd0d04061be13b885212dc366e6a89123/crates/ui-egui/src/cook_cancellation.test.rs#L73-L117)区分显示与捕获：取消 0.8 的重算后，可以继续显示 0.2，且 busy/dirty 均为假，但当前代不允许捕获。等旧工作退出，新的 0.8 真正应用后，捕获恢复。本证据只覆盖预览参数捕获，不证明所有导出均被阻止。
+
+**验收。** 同一目标完成 A，再发起 B 并取消。允许 A 留在屏幕，但回执不能把 A 记成 B。真正重跑 B 后，检查实际代号、图、目标 UV、通道角色、固定位置的两点采样；Base Color 作为不变对照。另用两级嵌套组中的同名位图替换验证缓存：名称、尺寸、前缀、直方图都相同也要重算。[上游递归资源键](https://github.com/storytold/materialcraft/blob/c913d46dd0d04061be13b885212dc366e6a89123/crates/eval/src/cache_key.rs#L49-L104)读取嵌套图与资源内容；交付仍用独立校验值。
+
+**实测边界｜合成。** 取消重算的检查为 1 个通过、7 个反例。两个各 102 字节的 8×2 BMP 解码对照保留相同前 64 字节和直方图，只交换一行左右区块：弱键仍命中 A（204/51），纳入嵌套资源完整内容后重算 B（51/204），另一行不变。未执行 MaterialCraft 测试套件或 Blender 原生重算。
