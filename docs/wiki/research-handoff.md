@@ -129,9 +129,9 @@ console.log("PASS 2 save branches / 4 rejected stale or failed completions");
 
 ## Wiki 图库发布预检：不缩放地迁移旧 JPEG
 
-**实测，2026-12-08。** 固定 [Wiki PR #2 的检查样本](https://github.com/tsist/blender-material-workflow/tree/215bdce5df685d9977b788905e4b6433216f1988/docs/wiki/labs/images)并逐张对回 Git blob SHA。原图库 39 张：28 张 PNG 无需改，11 张 JPEG 被当前 [发布门卫](https://github.com/tsist/blender-material-workflow/blob/215bdce5df685d9977b788905e4b6433216f1988/scripts/check_release.py)作为不允许的二进制拒绝。门卫只接受指定目录内无附加块、8 位 RGB/RGBA 的 PNG，两边均不超过 1920 px、每个文件不超过 512 KiB。不能只改扩展名，也不应缩放截图或放宽扫描规则。
+**实测，2026-12-08。** 固定 [Wiki PR #2 的检查样本](https://github.com/tsist/blender-material-workflow/tree/215bdce5df685d9977b788905e4b6433216f1988/docs/wiki/labs/images)并逐张对回 Git blob SHA。原图库 39 张：27 张 PNG 无需改，12 张 JPEG 被当前 [发布门卫](https://github.com/tsist/blender-material-workflow/blob/215bdce5df685d9977b788905e4b6433216f1988/scripts/check_release.py)作为不允许的二进制拒绝。门卫只接受指定目录内无附加块、8 位 RGB/RGBA 的 PNG，两边均不超过 1920 px、每个文件不超过 512 KiB。不能只改扩展名，也不应缩放截图或放宽扫描规则。
 
-**做法。** 用 Pillow 将已解码的 JPEG RGB 像素原样写到无元数据的 PNG，核对每像素和尺寸。9 张直接通过。两张必须切为上下两幅，每一幅保留原宽度和像素；按原顺序拼回，逐像素相等：
+**做法。** 用 Pillow 将已解码的 JPEG RGB 像素原样写到无元数据的 PNG，核对每像素和尺寸。10 张直接通过。两张必须切为上下两幅，每一幅保留原宽度和像素；按原顺序拼回，逐像素相等：
 
 | 原图 | 单张 PNG 为何失败 | 可通过的分段（像素矩形的 Y 范围，字节数） |
 | --- | --- | --- |
@@ -173,4 +173,27 @@ def migrate(src, target_dir, split=False):
 | 错签名图标；Wiki 图带文本块、Wiki 图坏 CRC | 3 项拒收 |
 | 无关路径二进制 PNG；图标软链接、Wiki 图软链接 | 3 项拒收 |
 
-候选脚本 SHA-256：`b65797d23b863d36ea2c6f2801a4065792d67a134e374d38fb3616c980c7e109`。复现候选只需将主线新增的 4 行完整插入 Wiki 版的 `if is_wiki_image(path, relative):` 之前，其余字节保留。这个小样没有修改线上发布脚本、无需合并或发布。真实图库的 11 张旧 JPEG 仍需按上一节迁移；并行校验了两种规则并不等于整仓构建或 PR 已绿色。
+候选脚本 SHA-256：`b65797d23b863d36ea2c6f2801a4065792d67a134e374d38fb3616c980c7e109`。复现候选只需将主线新增的 4 行完整插入 Wiki 版的 `if is_wiki_image(path, relative):` 之前，其余字节保留。这个小样没有修改线上发布脚本、无需合并或发布。真实图库的 12 张旧 JPEG 仍需按上一节迁移；并行校验了两种规则并不等于整仓构建或 PR 已绿色。
+
+### 整仓候选：发布检查、测试和三份 ZIP 已跑通
+
+**Linux / Python 3.12.16，2026-12-08。** 本地用共同基线 `9d560ee7`、主线 `41e51300`、[Wiki 头 `223c83d4`](https://github.com/tsist/blender-material-workflow/tree/223c83d4ea0c2689157837d88a18fce5f55f0ef4)的完整归档模拟三方合并。按三份远端 Git 树验完 107／128／265 个文件的路径、Git blob SHA 和可执行位。唯一内容冲突仍是上一节的发布脚本。接入两套校验后，整仓首次扫描明确拦下 **12** 张旧 JPEG；更正早期预检写成的 11 张。原 PNG 是 27 张，11 是修改图片链接的 Markdown 页数。图库在两次固定的 Wiki 提交间没有变化。
+
+在隔离候选中，12 张 JPEG 转成 14 张无附加元数据的 PNG，逐张按源 JPEG 的解码结果回拼，RGB 像素完全一致；`two-shape-relight.jpg` 转出 513,868 字节，无需拆分。另外 27 张 PNG 原样留存。替换 11 页的 12 个原图链接后，源归档内共 41 张 Wiki 证据图。原 JPEG 仍保存在未改的固定源归档和线上 Git 历史；没有在线替换。
+
+| 检查 | 本地实测 |
+| --- | --- |
+| `python scripts/check_release.py` | 整仓 288 文件，无错误 |
+| `python scripts/check_skills.py` | 4 个技能、79 条本地链接，无错误 |
+| `python scripts/check_wiki.py` | 17 张工艺卡、3 个索引通过 |
+| `python -m unittest discover -s tests -p 'test_*.py' -v` | 28 项通过 |
+| `python scripts/build_release.py --output dist`，再加 `--verify` | 3 份 ZIP 通过再构建校验；源 ZIP 逐条 CRC 回读通过 |
+| 与同机从主线独立构建的 ZIP 比较 | 插件 ZIP、技能 ZIP 均逐字节相同；仅源码包纳入文档和图库 |
+
+| 本次本地 ZIP | SHA-256 |
+| --- | --- |
+| `material-workflow-0.9.2.zip` | `c51cec59f61f28ca1657fbd4a87e7faac737a3643db17f5a7d277cb290530743` |
+| `blender-skills-0.6.0.zip` | `51dbb8fcba39e325c39bd7e56c16af45a695140e1ed150a9ebc871d714301472` |
+| `material-workflow-0.9.2-source.zip` | `7876564ebfa15c3b8575d94e0fb94bd6a72c6742069b2ff2158a4fc4b9b30cfa` |
+
+复跑时换新目录，从上述三个固定提交重建，按前两节保留两种 PNG 规则并转换图库，再跑表里的顺序。摘要对应这次固定候选，不是线上 Release；本页写入后源码包会随文档改变。未推送修复脚本或图库、未触发 GitHub Actions、未合并 PR，也未增加 Blender 原生材质验收。
