@@ -309,3 +309,9 @@ console.log("PASS: three group samples, four cache decisions");
 **固定源码＋离线探针，2026-12-08。** 当前分层工作流的图像信号在 `output: VALUE` 时要求 [Non-Color](https://github.com/tsist/blender-material-workflow/blob/41e5130083d7d4ff960e245697a8f8b2c542c5ec/procedural_contract.py#L650-L662)，并用 [Separate Color → Red](https://github.com/tsist/blender-material-workflow/blob/41e5130083d7d4ff960e245697a8f8b2c542c5ec/procedural_core.py#L323-L335)取遮罩。不是取 Alpha，也不是把 RGB 转亮度。用相同灰度填 RGB 的样图，容易让错误的通道在预览里蒙混过去。
 
 **复验。** 放入四个独立 RGBA 色块：`(0,255,192,255)`、`(255,0,64,0)`、`(64,192,0,224)`、`(192,64,255,32)`。用线性数据读红通道，结果应对应 `0/255/64/192`；用局部加笔和擦除后，再看固定位置的原始值和实际送入粗糙度层的值。正式验收先用 Alpha 全不透明的对照排除透明语义，再用这组区分应用实际处理。离线 TGA 编解码探针可区分误接 Green、Alpha、转亮度、把红乘 Alpha、误做 sRGB 转换这五种替代结果。红乘 Alpha 是注入反例，不是 Blender 已证实行为；原生采样、画笔和冷开未执行。
+
+### 设备丢失后恢复工程，不等于恢复最后一笔
+
+**候选源码＋合成回执，2026-12-08。** TextureCraft [#1042](https://github.com/storytold/texturecraft/pull/1042) 尚未合并。其 [GPU 丢失处理](https://github.com/storytold/texturecraft/blob/0a6ae2502971c3da9a5858343fb4f48917115c40/crates/ui-egui/src/gpu_reset.rs#L61-L115)会把已修改工程写到恢复副本；画笔尚在操作或 GPU 的松笔提交仍待处理时，明确提示最后一笔可能丢失。保存失败才退回旧文件；旧文件存在不代表故障前状态恢复。候选的 [受控宿主](https://github.com/storytold/texturecraft/blob/0a6ae2502971c3da9a5858343fb4f48917115c40/apps/texturecraft/src/gpu_restart.rs#L28-L49)不自行重启，已重启进程也有防循环保护。
+
+**复验。** 固定两处遮罩见证：A 写入并确认，B 分别停在 GPU 待提交和已确认，再触发受控故障。冷开时以受保护原件与恢复副本的 SHA、实际打开路径和原始像素分别核对：A 应可在成功恢复副本看到；B 只有提交完成且副本确实保留才计通过。保存失败而打开旧版记为回退，不能记恢复成功。离线回执验证了待提交、已提交、干净原件、落盘失败、受控不重启、二次故障禁止循环六种分支；没有触发驱动重置、运行上游测试或操作 Blender。
