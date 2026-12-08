@@ -112,3 +112,37 @@ console.log("PASS 2 save branches / 4 rejected stale or failed completions");
 [槽 1 实际 Roughness 的离线 Mip 对照](labs/roughness-mip-footprint.md)：Mip 3 越界的 1,265 个纹素中心中，357 个采样块伸出同槽 4 px；零扩边／原生 Extend 4 的 P95 误差为 0.2767／0.0562。目标引擎实机和同槽异岛尚未验证。
 
 [R43 私有配方重放](labs/private-recipe-replay.md)：接收模型和工具留在包外；两只箱加一次 ZIP 解压重放，共 27 张 PNG16 与对应基线字节一致。Linux 的原生资产标记未通过。
+
+## Wiki 图库发布预检：不缩放地迁移旧 JPEG
+
+**实测，2026-12-08。** 固定 [Wiki PR #2 的检查样本](https://github.com/tsist/blender-material-workflow/tree/215bdce5df685d9977b788905e4b6433216f1988/docs/wiki/labs/images)并逐张对回 Git blob SHA。原图库 39 张：28 张 PNG 无需改，11 张 JPEG 被当前 [发布门卫](https://github.com/tsist/blender-material-workflow/blob/215bdce5df685d9977b788905e4b6433216f1988/scripts/check_release.py)作为不允许的二进制拒绝。门卫只接受指定目录内无附加块、8 位 RGB/RGBA 的 PNG，两边均不超过 1920 px、每个文件不超过 512 KiB。不能只改扩展名，也不应缩放截图或放宽扫描规则。
+
+**做法。** 用 Pillow 将已解码的 JPEG RGB 像素原样写到无元数据的 PNG，核对每像素和尺寸。9 张直接通过。两张必须切为上下两幅，每一幅保留原宽度和像素；按原顺序拼回，逐像素相等：
+
+| 原图 | 单张 PNG 为何失败 | 可通过的分段（像素矩形的 Y 范围，字节数） |
+| --- | --- | --- |
+| `chest-native-closeups.jpg` | 1024 × 2160，高度超限 | 0–1080：250,098；1080–2160：91,644 |
+| `seam-dust-shot-scale.jpg` | 1554 × 1076，转换后 552,243 字节 | 0–538：279,035；538–1076：273,017 |
+
+```python
+from pathlib import Path
+from PIL import Image, ImageChops
+from check_release import validate_wiki_png
+
+def migrate(src, target_dir, split=False):
+    img = Image.open(src)
+    assert not any(img.info.get(k) for k in ('exif', 'icc_profile', 'xmp'))
+    rgb = img.convert('RGB')
+    w, h = rgb.size
+    rows = [(0, h//2), (h//2, h)] if split else [(0,h)]
+    rebuilt = Image.new('RGB', rgb.size)
+    for i, (y0, y1) in enumerate(rows, 1):
+        tail = f'-part-{i}' if split else ''
+        dst = Path(target_dir) / f'{Path(src).stem}{tail}.png'
+        rgb.crop((0, y0, w, y1)).save(dst, format='PNG', optimize=True, pnginfo=None)
+        assert validate_wiki_png(dst)
+        rebuilt.paste(Image.open(dst), (0, y0))
+    assert ImageChops.difference(rgb, rebuilt).getbbox() is None
+```
+
+**候选验收。** 在临时 Wiki 树里更新 11 页的真实图片链接，41 张 PNG 通过原门卫；固定的 `check_wiki.py` 也通过 17 张工艺卡和三个自动索引。非图片附件只按路径检查，未重验内容或执行脚本。该结论只覆盖原 JPEG 的同一解码器 RGB 像素，不把 JPEG 恢复成原始渲染。线上尚未替换图库；PR #2 的当前可合并状态和 Actions 回执需另验，图库候选通过不代表 PR 绿色。
