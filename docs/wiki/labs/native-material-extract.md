@@ -432,3 +432,26 @@ PY
 ```
 
 **验收边界。** 本例固定正方对齐箱式核，不含预乘 Alpha、纹理压缩、GPU 或任一引擎实测。0.01 是本次统计阈值，不是色差或量产合格线。要验正式接收，用接收端实际生成的 mip 或采样读回，在相同位置核对线性参考，并用独立覆盖证据检查透明边。规范参考：[W3C sRGB 与线性转换代码](https://www.w3.org/TR/2026/CRD-css-color-4-20261207/#color-conversion-code)、[Khronos glTF 2.0 的 Base Color 编码和滤波](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#metallic-roughness-material)；本例 16 位 PNG 是 Blender 导出源，不是 glTF 交付测试。
+
+### Linux 冷开：清单哈希通过，也要对到工程实际路径
+
+**实测，2026-12-08。** Blender 5.3.0 `02f0899d78e3`，blenderctl 0.64.0，隔离副本的 Linux 读保护适配仅加 `project.verify` 到现有受保护分支；未改生产入口。四次都是同一只 R41 工具箱纯贴图重建件，工程 SHA `2ea2275980bac49dc9abf2e07ab402dda006643cc97f61bffb3be8219abce7a1`。每次受保护输入均为一份工程和十张真实同 SHA 贴图，包含未接入的 Height。变量只有 Roughness 文件的位置或大小写。独立进程开启时，CLI 启动目录与工程目录分开。
+
+| 候选 | 开启 | 工程实际外链 | 粗糙度 | 作业 |
+|---|---|---|---|---|
+| 工程旁的原相对路径 | pass | 9 存在，0 缺失，0 未声明 | exists | `ddc388ad552a47b7926244a11bea6077` |
+| 贴图只在 CLI 启动目录的同一相对子路径 | pass | 8 存在，1 缺失，1 未声明 | missing | `fd9c068c31e04fa6a6643b66b879d630` |
+| 工程旁改成 `Roughness.png`，清单记录大写新名 | pass | 8 存在，1 缺失，1 未声明 | missing | `28324d7c8e0e403c8754f5f15261b782` |
+| 第三组另存目录，仅恢复小写与对应清单 | pass | 9 存在，0 缺失，0 未声明 | exists | `cbd70f7d9c3949d1b4af0d0bbda3ea87` |
+
+**复跑。** 在独立副本构造上面的四个目录。每份 `resources.json` 的 `file` 填真实已摆放的绝对文件位置，`expected_sha256` 沿用发布值。切到独立启动目录，运行已核实的 Linux 受保护入口：
+
+```bash
+blenderctl --blender "$BLENDER" --jobs-dir "$JOBS" project verify "$BLEND" \
+  --expected-sha256 "$BLEND_SHA" --resources "$RESOURCES"
+jq '{open:.validation.open, undeclared_paths}' "$JOB/project-report.json"
+jq '.dependencies | {counts, rough:[.items[]|select(.raw_path|strings|endswith("/roughness.png"))]}' \
+  "$JOB/project-snapshot.json"
+```
+
+**放行条件。** 对完发布哈希，还要拿快照里的精确 `raw_path`、`resolved_path`、`status` 与清单逐条对应。工作目录有同名文件、同目录有大小写近似文件，都不能为工程真正引用的文件作证。此例 `ok=true` 和 `open=pass` 四组都一样；快照的整体覆盖仍是 `partial`。这是 Linux 上外部贴图的结构读取与修复复验，不是原生 Append、贴图像素渲染或整个依赖闭包的验收。
