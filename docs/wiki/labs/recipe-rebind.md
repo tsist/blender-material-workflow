@@ -40,3 +40,50 @@ blenderctl --jobs-dir "$audit_jobs" model inspect "$moved_blend" \
 [可机器读回的摘要、摘要值和作业编号](evidence/recipe-rebind.json)。`material template-save` 是另一条受管分层合同；本项直接复跑规范化程序配方。
 
 后续：[R43 的工作配方拆包和双箱复跑](private-recipe-replay.md)，已验证独立路径重放，原生资产标记尚未通过。
+
+## 接收方按目标核对：同配方不是同一套贴图
+
+证据：2026-12-08 比对 [R39 独立基线](evidence/recipe-rebind.json) 与 [R43 三次作业回执](evidence/private-recipe-replay.json)，另做三项错件对照。此轮比的是已归档的摘要回执，未重跑 Blender 或重新读取贴图字节。
+
+| 实际接收目标 | 生产／回执的检查依据 | 接收端复核 |
+| --- | --- | --- |
+| CarryToolbox，R43 作业 `57ea46a9` | 取 R39 的 Carry 通道和辅助图作为固定基线 | 9 张交付图、2 张网格辅助图全符；作者版与重建版均有保存重开回执 |
+| ChestToolbox，R43 作业 `68d3a3cc` | 取 R39 的 Chest 基线，不继承 Carry 的辅助图 | 9＋2 张全符；两版均有保存重开回执 |
+| 从 ZIP 解包再跑 Chest，作业 `f6cd0a30` | 仍取 R39 的 Chest 基线，不把这次的输出当成期望值 | 9＋2 张全符；这是配方复跑，不是已有材质的原生 Append |
+
+**检查顺序：** 先固定预期接收对象、面实际使用的材质槽与显式 UV；再用该对象的基线逐键核对材质格口及网格辅助图。以真实接收文件复验时，从发布方保留的清单取摘要，按接收工程实际绑定定位文件后再算，不能把接收目录里的文件名当绑定。作者版还要区分随配方搬迁的原创灰度图（保持源 SHA）与随目标重算的网格辅助图。
+
+本样件两箱 9 张输出和 2 张网格辅助图的摘要逐项都不同。把整套 Carry 回执交给 Chest 会报 9 张通道不符；只混入真实 Carry 的 Normal 摘要，恰好报 1 张 Normal；保留 9 张正确图但换掉真实 `shelter` 辅助图摘要，只报 `shelter`。两种单项错件仍可同时拥有正确的其余字段和通道数量。**无需要求不同形体的每张图都不同；要求它与指定目标的来源和绑定一致。**
+
+从仓库根目录运行下面的探针只会读取两份 JSON，不会开工程。正例是已有真实回执；反例混入另一箱已有摘要，不是 Blender 实机替换。
+
+```python
+import json
+from pathlib import Path
+
+root = Path("docs/wiki/labs/evidence")
+r39 = json.loads((root / "recipe-rebind.json").read_text())
+r43 = json.loads((root / "private-recipe-replay.json").read_text())
+
+def diff(expected, received):
+    return {role for role in expected.keys() | received.keys()
+            if expected.get(role) != received.get(role)}
+
+for job, target in [("carry", "carry"), ("chest", "chest"),
+                    ("archive-chest", "chest")]:
+    entry = r43["replays"][job]
+    assert not diff(r39["export_sha"][target], entry["maps"])
+    assert not diff(r39["helper_sha"][target], entry["geometry_helpers"])
+    assert entry["named_uv"] == "UVMap"
+    assert entry["saved_reopen"] == {"author": "pass", "reconstructed": "pass"}
+
+carry, chest = (r43["replays"][i] for i in ("carry", "archive-chest"))
+assert len(diff(r39["export_sha"]["chest"], carry["maps"])) == 9
+assert diff(r39["export_sha"]["chest"],
+            dict(chest["maps"], normal=carry["maps"]["normal"])) == {"normal"}
+assert diff(r39["helper_sha"]["chest"],
+            dict(chest["geometry_helpers"], shelter=carry["geometry_helpers"]["shelter"])) == {"shelter"}
+print("3 archived receipts matched; 3 wrong-target controls rejected")
+```
+
+[原生接收验收](native-material-extract.md)另验来源 ID、依赖路径及另一个工程的实际使用；本表不把配方重放算作原生接收，也不替代换光重建对照。
