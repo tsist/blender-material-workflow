@@ -267,3 +267,31 @@ assert(probe({staleReceipt:true}).coldOld);
 ```
 
 证据：固定上游源码＋合成探针，2 个正常场景和 4 个异常场景均按预期判定。项目工具箱未运行原生 UDIM 画笔或失败注入；这项不改变首版进度口径。
+
+### 图层缓存：只复用没有受本笔影响的下层
+
+**证据：TextureCraft v0.7.1 固定源码、上游 [PR #1002](https://github.com/storytold/texturecraft/pull/1002)、7 条合成规则校验，2026-12-08。未执行其 GPU 渲染。** [选择下层边界](https://github.com/storytold/texturecraft/blob/f245cab2aa6789dc4fa0f0dc7d236ef9b1b68261/crates/ui-egui/src/gpu/set_compositor/lower_boundary.rs#L38-L59)只展开透明传递的普通组。有组遮罩、几何遮罩、局部效果或通道不透明度未满的组留在前景整体算；如果没有可分离的下层，就不取这条缓存路线。[刷新 GPU 下层](https://github.com/storytold/texturecraft/blob/f245cab2aa6789dc4fa0f0dc7d236ef9b1b68261/crates/ui-egui/src/gpu/set_compositor/gpu_below.rs#L16-L40)会在下层依赖含当前内容或遮罩属主时放弃缓存候选，避免上层一改、下层实际也受影响。下层仍合法且键相等才沿用旧缓存身份；[键输入](https://github.com/storytold/texturecraft/blob/f245cab2aa6789dc4fa0f0dc7d236ef9b1b68261/crates/ui-egui/src/gpu/underlay.rs#L12-L16)不只看图层数量，还接收工程、像素、辅助图、图片和实际下层。
+
+低成本反例：用一个线性 Roughness 像素模拟满覆盖的两层，底色 0.2，两个子层 0.8 与 0.6。无组遮罩得到 0.6；整组按 0.5 混回底层得到 0.4；错误地把 0.5 分配给两个子层逐次混合得到 0.55。它说明不能为了提高缓存命中率跨过组边界。这是独立合成算例，不是 TextureCraft 像素测量。
+
+```js
+const mix=(base,x,a)=>base*(1-a)+x*a;
+const near=(x,y)=>Math.abs(x-y)<1e-12;
+const base=0.2, lower=0.8, target=0.6, mask=0.5;
+const plain=mix(mix(base,lower,1),target,1);
+const group=mix(base,plain,mask);
+const wrong=mix(mix(base,lower,mask),target,mask);
+if(!near(plain,0.6)||!near(group,0.4)||!near(wrong,0.55))throw Error("group boundary");
+const old={key:"below:r1", owner:"brush-A", lowerDeps:["base"]};
+const classify=(current)=>current.lowerDeps.includes(current.owner)?"bypass":
+  old.key===current.key?"reuse":"rebuild";
+for(const [current,expected] of [
+  [{...old},"reuse"],
+  [{...old,above:new Float32Array([0.6,0.8])},"reuse"],
+  [{...old,key:"below:r2"},"rebuild"],
+  [{...old,lowerDeps:["base","brush-A"]},"bypass"],
+])if(classify(current)!==expected)throw Error("cache reuse boundary");
+console.log("PASS: three group samples, four cache decisions");
+```
+
+**自研复测。** 同一工具箱用一次全量合成当真值，再跑四个动作：只改上层局部、改下层实际输入、上层与下层共享遮罩属主、普通组变成带遮罩的组。分别检查缓存沿用／重算／绕过与最终像素对照，尤其确认未画到的通道不漂移。记录首笔、热缓存、下层变更后首笔和松笔回读各自耗时；不要拿上游 8K 数字当本插件的速度指标。这个缓存方案只加速预览计算，不替代加减原图、撤销或冷开的验收。
