@@ -647,3 +647,10 @@ print("accept: nine dependencies physically inside the package")
 **复验。** 递归核对着色链真正使用的定位对象及变换，作为接收依赖；只交无外部对象的材质时，先把依赖改成接收端定义的本地映射，或改走已经验过的固定 UV 贴图。冷开用同一表面两处不对称样点比位置，再只移动 A 的定位物体并重开，确认 B 不跟着动。核对对象身份、局部／世界变换与采样值，不能用同名、节点数量、像素直方图或依赖在列表中代替。
 
 **离线探针。** 对世界坐标 4、6 用 `clamp((x−原点)/(2×缩放),0,1)` 模拟固定渐变。正确定位读 0.25/0.75，丢引用改用物体坐标读 0/0.5，同名错绑读 0/0.25，反向定位读 0.75/0.25（平均值相同）。另一个反例是 A 改参后 B 同步漂移。未运行 Blender 着色、Append 或冷开。
+
+
+## 同文件不能按路径合并色彩角色
+
+**固定源码。** Blender 的 [既有 Image 查找](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/blenkernel/intern/image.cc#L1249-L1292)匹配解析后的文件路径与所属库，不用材质通道或色彩角色作键。[材质插件固定重建](https://github.com/tsist/blender-material-workflow/blob/41e5130083d7d4ff960e245697a8f8b2c542c5ec/procedural_bake.py#L879-L893)显式使用 `check_existing=False`，再逐图写 `color_space`。接收端做去重时，文件哈希可用于确认字节，但不能代替 Image 的使用角色；不是说当前重建代码会串色。
+
+**复验。** 用同一灰阶 PNG 作为两处合成测试输入（Base Color 设 sRGB、Roughness 设 Non-Color）。先后交换加载顺序再冷开，核对实际节点指向及两个固定像素。样本 64/192 的线性数据约 0.250980/0.752941，sRGB 解码约 0.051269/0.527115。离线测试正确分离、后写数据角色覆盖、后写色彩角色覆盖、通道对调四组，错点数分别 0/2/2/4。此为去重负例，不是资产贴图布局建议；未运行 Blender 导入、着色或冷开。
