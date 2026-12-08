@@ -221,3 +221,9 @@ def migrate(src, target_dir, split=False):
 **证据：固定源码＋离线探针，2026-12-08。** [项目烘焙检查](https://github.com/tsist/blender-material-workflow/blob/41e5130083d7d4ff960e245697a8f8b2c542c5ec/procedural_bake.py#L264-L322)验证目标材质槽的 UV 覆盖与重叠，返回层名和统计；[纯贴图重建](https://github.com/tsist/blender-material-workflow/blob/41e5130083d7d4ff960e245697a8f8b2c542c5ec/procedural_bake.py#L858-L865)按记录的 UV 名建采样节点。这两步不证明接收网格的面角坐标仍与烘焙时相同。
 
 **复验。** 对同一拓扑的接收副本，在网格身份、材质面集合和贴图文件 SHA 之外，记录当次烘焙网格阶段、UV 层名、面 ID＋角序及有序坐标；冷开后读回。保持贴图和遮罩不动，选有明显灰度差的几处，以固定面和重心坐标检查采样。两面、4×4 灰度的离线测试中，面 100/222 的正确值为 4000/34000；仅交换两岛、镜像 U、平移 U 后分别为 34000/4000、13000/31000、7000/37000。四组均无重叠、在单瓦片内且两面面积相同。独立 Append 的同拓扑验收拒收三项；换新形体则另验重算与投射，不以旧坐标相等为目标。未运行 Blender 原生接收或渲染。
+
+### 共享 CLI #14 的 Linux 验收范围
+
+2026-12-08 查到[共享 CLI #14](https://github.com/tsist/blenderctl/pull/14)，仍是未合并候选。其[受管入口白名单](https://github.com/tsist/blenderctl/blob/bcd86408375506e3eca181940392bd6cfbe0a076/tools/blenderctl/runner.py#L259-L260)只含 `scene.inspect`、`video.inspect`、`video.run`；同一文件虽然有 `material.procedural-run`、`material.procedural-export`、`asset.prepare`、`project.verify` 的通用分支，这四条并未接到这套 Linux 保护。其[参数检查](https://github.com/tsist/blenderctl/blob/bcd86408375506e3eca181940392bd6cfbe0a076/tools/blenderctl/runner.py#L321-L339)也明确拒绝外部资源等参数。PR 自报的 Linux 保存与独立重开是 VSE 证据，不抵材质接收和画笔验收。
+
+下个材质候选要先核对命令确实进入 Linux 保护分支，再在隔离副本验证源 SHA、锁冲突、外链贴图处理、目标另存和冷开。此轮在固定源码实际比对了七条命令的白名单成员资格，未运行这个 PR，也未变更生产入口。
