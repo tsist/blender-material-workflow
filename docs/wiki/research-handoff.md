@@ -160,3 +160,17 @@ def migrate(src, target_dir, split=False):
 ```
 
 **候选验收。** 在临时 Wiki 树里更新 11 页的真实图片链接，41 张 PNG 通过原门卫；固定的 `check_wiki.py` 也通过 17 张工艺卡和三个自动索引。非图片附件只按路径检查，未重验内容或执行脚本。该结论只覆盖原 JPEG 的同一解码器 RGB 像素，不把 JPEG 恢复成原始渲染。线上尚未替换图库；PR #2 的当前可合并状态和 Actions 回执需另验，图库候选通过不代表 PR 绿色。
+
+### Wiki PR 接入主线：保留两套 PNG 校验
+
+**2026-12-08 实测。** [PR #2](https://github.com/tsist/blender-material-workflow/pull/2) 尚不可合并。以 [共同基线](https://github.com/tsist/blender-material-workflow/blob/9d560ee71fa9ece6dab007f2159541823eb9c093/scripts/check_release.py)、[当前主线](https://github.com/tsist/blender-material-workflow/blob/41e5130083d7d4ff960e245697a8f8b2c542c5ec/scripts/check_release.py)和 [Wiki 分支固定提交](https://github.com/tsist/blender-material-workflow/blob/f1c97fd8b625ecfee80f5d6c837ae2b6b7d3ad89/scripts/check_release.py)做两侧改动清单比较。主线变动 48 个路径、Wiki 变动 161 个路径，唯一相交的是 `scripts/check_release.py`。按 Git blob 核实这三个版本，在隔离目录执行 `git merge-file -p -L main -L common -L wiki main.py base.py wiki.py`，返回 1 并复现一个冲突块：两边都在符号链接检查后增加 PNG 特例。
+
+**合并候选规则。** 从 Wiki 版保留符号链接拒收和立即退出，再保留主线对 `_ui_kit/icons/*.png` 的文件头检查，最后接原 Wiki 证据图校验；其他路径照旧按文本/源文件门卫处理。不要选整侧覆盖，也不要放开通用 PNG。主线图标只按原有合同验签名，Wiki 图仍按原有合同验大小、允许块和 CRC；这不是新增图像解码验收。
+
+| 隔离 Python 3 测试 | 结果 |
+| --- | --- |
+| 合规图标、合规 Wiki PNG、两者一起 | 3 项通过 |
+| 错签名图标；Wiki 图带文本块、Wiki 图坏 CRC | 3 项拒收 |
+| 无关路径二进制 PNG；图标软链接、Wiki 图软链接 | 3 项拒收 |
+
+候选脚本 SHA-256：`b65797d23b863d36ea2c6f2801a4065792d67a134e374d38fb3616c980c7e109`。复现候选只需将主线新增的 4 行完整插入 Wiki 版的 `if is_wiki_image(path, relative):` 之前，其余字节保留。这个小样没有修改线上发布脚本、无需合并或发布。真实图库的 11 张旧 JPEG 仍需按上一节迁移；并行校验了两种规则并不等于整仓构建或 PR 已绿色。
