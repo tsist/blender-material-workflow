@@ -207,3 +207,11 @@ def migrate(src, target_dir, split=False):
 | `material-workflow-0.9.2-source.zip` | `7876564ebfa15c3b8575d94e0fb94bd6a72c6742069b2ff2158a4fc4b9b30cfa` |
 
 复跑时换新目录，从上述三个固定提交重建，按前两节保留两种 PNG 规则并转换图库，再跑表里的顺序。摘要对应这次固定候选，不是线上 Release；本页写入后源码包会随文档改变。未推送修复脚本或图库、未触发 GitHub Actions、未合并 PR，也未增加 Blender 原生材质验收。
+
+## 独立接收：记录实际导入方式，验证依赖不共用
+
+**源码合同｜Blender 5.3，2026-12-08。** [导入类型定义](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/makesdna/DNA_asset_types.h#L44-L55)区分普通 Append、可复用已有图像数据的 Append (Reuse Data) 和仍为只读链接的 Pack。[Asset Browser 的实际分流](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/editors/asset/intern/asset_import.cc#L38-L49)在禁止打包时把 Pack 转为 Reuse；没有明确方式时也走 Reuse。不能只记请求选项或把移走源库后能打开当成已独立。
+
+**执行。** 从两个冻结来源把同名材质普通 Append 至新的接收工程。回执写实际导入方式、两份来源键（库版本和 SHA）、Material/Image/Node Group 的归属、改前后像素与组参数。分别改 A 的指定像素和需要独立编辑的节点组参数；B 与两份原库保持不变。移走原库后冷开，再核对 A 的改动、B 的不变项和依赖路径。用同来源 Reuse 对照可能共享图像，用 Pack 对照可冷开但只读的材质；不用复制名称判断数据归属。
+
+**反例｜合成检查，非 Blender 运行。** 两次同结果：1 正例通过，6 反例分别被拦：共享 Image、共享节点组、实际走 Reuse、只读 Pack、来源错绑、编辑未落地。七例均设为模拟冷开成功。受管 CLI 上的双来源真实 Append 与移库冷开仍未实测，现有研究验收估算不变。
