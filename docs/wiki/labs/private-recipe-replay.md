@@ -132,3 +132,27 @@ MaterialCraft v0.5.0 [按图的节点顺序列出输出](https://github.com/stor
 **用于自研：把重算验收拆成「能接收」和「谁能写入」。** 完整输出仍需上一节的通道验收。最终写入前，再比逻辑实例、源配方摘要、所用辅助图的内容摘要、输出设置、请求代次和撤销／重做代次。独立规则再测 4 例：完全匹配可写；同名换源、历史往返越代、旧请求后到都不得写。可以重新采用相同输入的缓存结果，但只由当前代次发起写入。这里是自研验收策略，不是已复现的上游历史缺陷。
 
 **最小复测：** 固定 256² 工具箱、仅让 Roughness 读取 AO。挡住第一次重算的写入，用同尺寸的第二张 AO 发起新请求，再放行旧结果。检查实际格口不回退，另一实例不变；用未引用的 Curvature 作不应触发重算的对照。另起一轮在 worker 仍运行时撤销，保留明确的撤销与重做边界，最后冷开读当前绑定。这些操作要在受管入口存在后实跑。
+
+## Linux template-save：零外链不等于能导出配方
+
+**结论。** `fix/linux53-material-template-save` 上的 `material template-save` 是常量材质的候选出口，不能拿来导出现在的工具箱局部遮罩。它与移交一份可编辑材质、导入到第二个项目是三件事。
+
+**固定源码，2026-12-08。** CLI 分支固定在 [`f9f8f6de4c4e`](https://github.com/tsist/blenderctl/commit/f9f8f6de4c4e22fd521c74caa8dc39e4ff841d49)，CLI 0.63.1；相较当日主线分歧为独有 2 个提交、落后 15 个，不是 0.64.0 的新能力。Linux 下[宿主预检](https://github.com/tsist/blenderctl/blob/f9f8f6de4c4e22fd521c74caa8dc39e4ff841d49/tools/blenderctl/runner.py#L203-L218)拒绝非空 `resources` 和资源预算；[工作进程](https://github.com/tsist/blenderctl/blob/f9f8f6de4c4e22fd521c74caa8dc39e4ff841d49/tools/blenderctl/material_workflow.py#L170-L195)另拒绝 `source=FILE` 的普通图像，即使已 packed。已有 [smoke fixture](https://github.com/tsist/blenderctl/blob/f9f8f6de4c4e22fd521c74caa8dc39e4ff841d49/tests/linux_template_save/fixture.py#L5-L13) 只有数值型底色、粗糙度、金属度，`resources=[]`，不含图像遮罩；测试定义不等于本次执行。
+
+| 工程 | 已有 Blender 冷开见证 | 按固定源码分类，未执行该 CLI 分支 |
+|---|---|---|
+| 上游常量测试立方体 | 上游测试源码：不创建贴图和外链 | 无此门槛冲突；实际效果仍需跑 |
+| 工具箱双材质工作分支 | `68ca2bdbc70e4c1b88a69979ac291c09`：9 张 `FILE` 图像全部 packed，零外链 | 空清单也过不了工作进程的 `FILE` 检查 |
+| 纯贴图重建 | `b85bc837197b41329878acaf5794c7c9`：3 张 packed、9 张外链，12 张 `FILE` | 完整清单先被宿主拒绝；清单留空仍有 `FILE` 拦截 |
+
+对照命令，读取现有真实 `project-snapshot.json`，不改 `.blend`：
+
+```bash
+jq '{dependency_counts:.dependencies.counts, file_images:
+  ([.datablocks[]|select(.type=="Image" and .resource_settings.source=="FILE")]|length),
+  packed_file_images:([.datablocks[]|select(.type=="Image" and
+  .resource_settings.source=="FILE" and (.packed_content|length>0))]|length)}' \
+  "$JOB/project-snapshot.json"
+```
+
+即使常量版通过，源码[产出的也是模板加绑定](https://github.com/tsist/blenderctl/blob/f9f8f6de4c4e22fd521c74caa8dc39e4ff841d49/tools/blenderctl/material_workflow.py#L196-L225)，验证是内存中的配方 round-trip。正式接收仍得在第二个工程实际建回材质、验证遮罩可编辑和冷开。如果需要复用现在的纹理化配方，继续保留原生工程与受管配方/输入；不要删遮罩、拆 packed 或交空清单来让候选命令显示成功。
