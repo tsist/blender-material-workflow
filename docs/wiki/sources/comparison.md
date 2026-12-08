@@ -23,3 +23,15 @@
 ### 笔迹副本：结构相同，不等于数据独立
 
 2026-11-28 源码定点复核。[Ucupaint 2.4.9 图层复制](https://github.com/ucupumar/ucupaint/blob/138cdfc74702f2f61c1f342dece26b8ff67a933b/Layer.py#L5413-L5540)先复制节点结构，再按外部图／打包图选项处理数据；外部图复制未启用时可沿用原图。处理图集与 UDIM 时还单独管理区段和映射；同批节点原来共用一幅普通图时，可共用一份新图。其[图像复制辅助函数](https://github.com/ucupumar/ucupaint/blob/138cdfc74702f2f61c1f342dece26b8ff67a933b/common.py#L7875-L7947)特意处理未提交的像素，说明不能只检查复制出的名称。这里只读源码，不运行、不引入 Ucupaint。
+
+### TextureCraft 0.7.2：大型烘焙失败后还要能继续工作
+
+[正式发行](https://github.com/storytold/texturecraft/releases/tag/v0.7.2)固定在 `49d74b4ef81a6beb263d30ce4526777a29dc33cc`。以下是发行源码与回归断言，未执行上游 GPU 测试，也不代表 Blender 已通过。
+
+| 要分开测的问题 | 上游实际合同 | 迁移到材质工作流时的验收 |
+| --- | --- | --- |
+| 单次上传小，连续上传累积仍可能拖垮界面 | [按批上传](https://github.com/storytold/texturecraft/blob/49d74b4ef81a6beb263d30ce4526777a29dc33cc/crates/render/src/gpu_memory/staging_budget.rs#L8-L68)在此实现用 8 MiB 窗口分段传输并回收中转；目标缓冲区没有被限制在 8 MiB。[几何和漏射颜色对照](https://github.com/storytold/texturecraft/blob/49d74b4ef81a6beb263d30ce4526777a29dc33cc/crates/render/tests/headless.rs#L671-L699)验下一帧无待回收的中转占用。 | 大高模几何后马上更新漏射可视化，各自都跨窗口；测回收后的中转占用与界面是否还能更新。8 MiB 是上游实现值，不作 Blender 默认。 |
+| 烘焙取消在第一次计算前 | [取消回归](https://github.com/storytold/texturecraft/blob/49d74b4ef81a6beb263d30ce4526777a29dc33cc/crates/render/src/gpu_bake/gpu_baker.rs#L97-L127)连续三次建立场景再取消，等待已提交工作完成，不靠下一次烘焙来冲刷；分配值回到基线以内。适配器无分配报告时跳过。 | 用自家能取得的分配证据核对取消前后；没有遥测记未测，不能从一张成功导出图推导没有泄漏。 |
+| 大件失败但视口残留上一次成功的高模 | [超限→恢复回归](https://github.com/storytold/texturecraft/blob/49d74b4ef81a6beb263d30ce4526777a29dc33cc/crates/render/tests/headless.rs#L701-L728)先用好件，超限件被拒后画面与纯背景相同，再载入好件能正常画出。 | 固定相机，依次测「好件 A→超限件 B→好件 C」。核对报错、B 没有沿用 A 的预览、C 能恢复；同时保护上次已发表的贴图。 |
+
+这组三项是资源回收、取消和预览身份测试，不替代高低模命中图、法线或 AO 像素验收，也不证明 `.mcmat` 实机互导。
