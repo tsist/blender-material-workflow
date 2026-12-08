@@ -156,3 +156,36 @@ jq '{dependency_counts:.dependencies.counts, file_images:
 ```
 
 即使常量版通过，源码[产出的也是模板加绑定](https://github.com/tsist/blenderctl/blob/f9f8f6de4c4e22fd521c74caa8dc39e4ff841d49/tools/blenderctl/material_workflow.py#L196-L225)，验证是内存中的配方 round-trip。正式接收仍得在第二个工程实际建回材质、验证遮罩可编辑和冷开。如果需要复用现在的纹理化配方，继续保留原生工程与受管配方/输入；不要删遮罩、拆 packed 或交空清单来让候选命令显示成功。
+
+### 智能材质：预设名称不是可复现的材质状态
+
+**证据：正式标签源码与 8 组独立规则回放，2026-12-08。** MaterialCraft v0.5.0 的 [`file.exportMaterial`](https://github.com/storytold/materialcraft/blob/c913d46dd0d04061be13b885212dc366e6a89123/crates/engine/src/material_cmds.rs#L42-L60)拒绝把调用时的 `size/values/inputs/preset` 塞进配方发布调用。从当前图包写出源快照，变体参数另走烹制/贴图导出；这不妨碍图本身保存默认值或预设。[发布前检查](https://github.com/storytold/materialcraft/blob/c913d46dd0d04061be13b885212dc366e6a89123/crates/engine/src/material_bake.rs#L66-L88)以最小尺寸、默认选项检查至少一个输出连通并可算，不证明任意预设或最终指定尺寸已经跑过。
+
+TextureCraft v0.7.1 [首次接收](https://github.com/storytold/texturecraft/blob/f245cab2aa6789dc4fa0f0dc7d236ef9b1b68261/crates/engine/src/link_cmds.rs#L440-L469)从空参数覆盖开始。应用已有图层的 [`material.link.preset`](https://github.com/storytold/texturecraft/blob/f245cab2aa6789dc4fa0f0dc7d236ef9b1b68261/crates/engine/src/link_cmds.rs#L183-L214)只提交预设里且当前图层认识的键；[重算请求](https://github.com/storytold/texturecraft/blob/f245cab2aa6789dc4fa0f0dc7d236ef9b1b68261/crates/engine/src/link_cmds.rs#L619-L638)把这些键叠到当前值。未写入预设的参数沿用旧值。两次点击同一个名字，取决于此前怎么改过。
+
+| 原创规则样例（百分制参数） | 施加稀疏 `Clean={wear:10}` | 施加完整 `Clean={coat:35,wear:10}` |
+| --- | --- | --- |
+| 图默认 `coat=35, wear=20` | 35 / 10 | 35 / 10 |
+| 用过 Dusty：88 / 80 | **88 / 10** | 35 / 10 |
+| 手工把涂层改成 12、磨损改成 50 | 按规则为 12 / 10 | 35 / 10 |
+
+**自研放行。** 把只改一部分的预设标作「叠加」，适合保留现有做旧；把可复现的智能材质样例标作「完整变体」，冻结所有参与生成的参数 ID、类型与解析后的值。接收回执另存源配方 SHA、目标/网格图身份、分辨率和各通道实际输出。先在两个不同历史的图层上使用同名变体，然后逐键比对解析值，并对照重算、冷开和实际贴图；不得只比预设名或只看预览。已交付的预设迁移遇到未知键时独立报告，处理之前不授予「完整变体」身份。
+
+```js
+const base={coat:35,wear:20}, dusty={coat:88,wear:80}, clean={wear:10};
+const apply=(current, patch)=>({
+  ...current, ...Object.fromEntries(Object.entries(patch).filter(([k])=>Object.hasOwn(base,k)))
+});
+const full={...base,...clean};
+const cases=[
+  [base,{},35,20],[base,clean,35,10],[dusty,clean,88,10],
+  [base,full,35,10],[dusty,full,35,10],[{coat:12,wear:50},full,35,10],
+  [apply(dusty,clean),clean,88,10],[base,{...clean,removed:99},35,10]
+];
+for(const [current, patch, coat, wear] of cases){
+  const result=apply(current,patch);
+  if(result.coat!==coat||result.wear!==wear||Object.hasOwn(result,"removed"))throw Error("state mismatch");
+}
+```
+
+回放仅测试参数合并规则，不代表实际运行 MaterialCraft、TextureCraft 或 Blender，也不证明同参数在任意网格上会生成相同像素。
