@@ -332,3 +332,11 @@ console.log("PASS: three group samples, four cache decisions");
 **复验。** 写 A 后写 B，撤销回 A。有两条独立通过路径：直接重做使 B 恢复；另开同一副本，撤销后在第三个位置写 C，B 不再可重做。让 B 的旧重算晚于 C 到达：C 与 B 都在历史第 2 步，回执须按事务身份核对，并用三个不对称像素核对产物；新步骤编号和相同像素直方图都不够。复查实际遮罩、目标通道、未编辑通道，再分别全量重算和冷开。
 
 **离线对照。** B 像素 `[3,9,0]`，C 像素 `[3,0,9]`。直接重做 B、新分支 C 两组通过；拒收同历史序号旧事务 B、冒充 C 的旧像素、错历史序号三组。未执行 Blender 原生撤销或重算。
+
+### 跨撤销块的笔迹：同时验边缘与刷新
+
+**固定 Blender 5.3.0 源码＋离线探针。** [撤销块为 64×64](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/editors/include/ED_paint.hh#L115-L118)，边缘按图像真实尺寸[裁切](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/editors/space_image/image_undo.cc#L85-L102)。[撤销回放](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/editors/space_image/image_undo.cc#L618-L656)恢复需要改的块、标记局部刷新，并将缓冲标为已修改。这是单张图的内部撤销网格，不是 UDIM 或插件烘焙分块。预览更新与实际像素回滚分开检查。
+
+**复验。** 用 67×73 非对称遮罩。跨过 x=63/64、y=63/64 的四点另加右下角 (66,72)，边缘仅 3×9。留相邻未画点 (65,72)；撤销后逐点匹配起始遮罩，重做后逐点匹配新遮罩，同时核对预览，不把底图未变当作遮罩更新的证据。原生再读冷重开发布文件，不能用截图代替。
+
+**离线证据。** 5 个目标像素正确变化的正例通过；拒绝少回一块、遮罩已恢复但预览未刷新、边角没重做、相邻像素串改、同直方图错位 5 个反例。这是合成检查，未运行 Blender 画笔、撤销或重做。
