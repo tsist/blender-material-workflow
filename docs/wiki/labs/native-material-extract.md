@@ -455,3 +455,104 @@ jq '.dependencies | {counts, rough:[.items[]|select(.raw_path|strings|endswith("
 ```
 
 **放行条件。** 对完发布哈希，还要拿快照里的精确 `raw_path`、`resolved_path`、`status` 与清单逐条对应。工作目录有同名文件、同目录有大小写近似文件，都不能为工程真正引用的文件作证。此例 `ok=true` 和 `open=pass` 四组都一样；快照的整体覆盖仍是 `partial`。这是 Linux 上外部贴图的结构读取与修复复验，不是原生 Append、贴图像素渲染或整个依赖闭包的验收。
+
+### 接收验收：把图像一路对到实际插口
+
+**应用。** 交付包有 `roughness.png` 和 `coat_roughness.png`，不等于二者各司其职。沿重建材质的活动 `Material Output.Surface` 往回检查 Principled 插口、这条线实际引用的 Image、色彩空间、UV 和发布清单。Blender 的[基材粗糙度与涂层粗糙度](https://docs.blender.org/manual/en/latest/render/shader_nodes/shader/principled.html#coat)分属两个插口，不能互换。
+
+**真实快照回读，2026-12-08。** 工具箱纯贴图重建的九张图均接到预期路由：底色为 sRGB；八张数据图为 Non-Color；Normal 通过同一个 `TANGENT/UVMap` Normal Map 节点到 Normal 与 Coat Normal；IOR 经两个 Math 节点到 IOR。包中的 Height 没有作为重建节点输入。对旧的三个原生冷开作业做同一检查，三份都是 23 条连接、12 个工程级 Image；这个计数包括非该重建材质的图。
+
+| 冷开作业 | 材质连接和图像属性 | 实际 Roughness 匹配发布 SHA | 该路径在清单中 |
+|---|---|---|---|
+| 正例 `b85bc837197b41329878acaf5794c7c9` | 通过 | 是 | 是 |
+| 错图后重算清单 `a5a9637f59c74c068f29f66ec8e76a8a` | 通过 | 否 | 是 |
+| 实际贴图正确、清单漏记 `f1d32ddd98f54c7997088f448939db9b` | 通过 | 是 | 否 |
+
+**验收脚本反例。** 另在正例报告的内存副本中，实现六个改动：只交换目标插口、只交换节点引用的图像、静音连线、错色彩空间、换法线基底、将输出设为不活动。各组均仍是 23 条连接和 12 个图像，六类都被对应断言检出。反例是改报告验证判定，不是改 Blender 工程。该快照验证一个已知重建图的走线，不覆盖被绑到错误材质槽、其他输出引擎、多套 UV、数学节点运算精度或最终渲染；这些是分开的验收。
+
+<details>
+<summary>复跑：三份真实快照与六个报告反例</summary>
+
+执行 `python probe.py control/project-snapshot.json rehash/project-snapshot.json underdeclared/project-snapshot.json`，按三个作业的实际目录替换参数。脚本读取快照和接收件旁的 `resources.json` 与图像，不写工程。
+
+```python
+import copy,json,pathlib,sys
+expected={
+ 'alpha':('Principled BSDF','Alpha'),
+ 'base_color':('Principled BSDF','Base Color'),
+ 'coat_roughness':('Principled BSDF','Coat Roughness'),
+ 'coat_weight':('Principled BSDF','Coat Weight'),
+ 'ior':('Math','Value'),
+ 'metallic':('Principled BSDF','Metallic'),
+ 'normal':('Normal Map','Color'),
+ 'roughness':('Principled BSDF','Roughness'),
+ 'transmission':('Principled BSDF','Transmission Weight')}
+trunk=[
+ ('Principled BSDF','BSDF','Material Output','Surface'),
+ ('Normal Map','Normal','Principled BSDF','Normal'),
+ ('Normal Map','Normal','Principled BSDF','Coat Normal'),
+ ('Math','Value','Math.001','Value'),
+ ('Math.001','Value','Principled BSDF','IOR')]
+def graph(s):
+    return next(m for m in s['datablocks'] if m['type']=='Material' and m['name'].endswith('_Reconstructed'))['nodes']
+def key(l):
+    return tuple(l[k] for k in ('from_node','from_socket','to_node','to_socket'))
+def check(s):
+    g=graph(s); n={x['name']:x for x in g['nodes']}
+    images={(x['name'],x['library']):x for x in s['datablocks'] if x['type']=='Image'}
+    deps={(d['owner']['name'],d['owner']['library']):d for d in s['dependencies']['items'] if d['kind']=='image'}
+    links={key(l) for l in g['links'] if not l['muted']}
+    problems=[]
+    for k,(m,i) in expected.items():
+        src='Baked '+k
+        assert n[src]['type']=='ShaderNodeTexImage'
+        ref=n[src]['properties']['image']; ri=(ref['name'],ref['library'])
+        img=images[ri]; dep=deps[ri]
+        if pathlib.PurePosixPath(dep['raw_path']).name!=k+'.png': problems.append('image:'+k)
+        if dep['status']!='exists': problems.append('path:'+k)
+        if img['resource_settings']['colorspace']!=('sRGB' if k=='base_color' else 'Non-Color'): problems.append('colorspace:'+k)
+        if (src,'Color',m,i) not in links: problems.append('socket:'+k)
+        if ('UV Map','UV',src,'Vector') not in links: problems.append('uv:'+k)
+    if not n['Material Output']['properties']['is_active_output']:
+        problems.append('inactive-output')
+    for e in trunk:
+        if e not in links: problems.append('link:'+e[3])
+    if n['UV Map']['properties']['uv_map']!='UVMap' or n['Normal Map']['properties']['uv_map']!='UVMap' or n['Normal Map']['properties']['space']!='TANGENT':
+        problems.append('uv-basis')
+    return problems
+def run(label,s,want):
+    problems=check(s)
+    assert set(problems)==set(want),(label,problems,want)
+    print(json.dumps(dict(case=label,errors=problems,links=len(graph(s)['links']),images=sum(x['type']=='Image' for x in s['datablocks']))))
+def load(p):
+    return json.loads(pathlib.Path(p).read_text())
+base,rehash,underdeclared=map(load,sys.argv[1:])
+for label,s in [('real-control',base),('real-rehashed',rehash),('real-underdeclared',underdeclared)]:
+    run(label,s,[])
+    base_dir=pathlib.Path(s['file']).parent
+    dep=next(d for d in s['dependencies']['items'] if (d.get('raw_path') or '').endswith('/roughness.png') and d['status']=='exists')
+    actual=pathlib.Path(dep['resolved_path'])
+    assert actual.is_relative_to(base_dir)
+    import hashlib
+    digest=hashlib.sha256(actual.read_bytes()).hexdigest()
+    frozen='6eee95eae117e65466ba1f70cb00d02d2c1c7889473aa95008547a4d99ea9aba'
+    r=json.loads((base_dir/'resources.json').read_text())
+    declared=any(x['file']==str(actual) for x in r)
+    assert (digest==frozen,declared)=={'real-control':(True,True),'real-rehashed':(False,True),'real-underdeclared':(True,False)}[label]
+    print(json.dumps(dict(case=label,frozen_hash_match=digest==frozen,declared_path=declared,hash=digest)))
+
+for mode,want in [('swap-targets',['socket:roughness','socket:coat_roughness']),('swap-images',['image:roughness','image:coat_roughness']),('mute',['socket:roughness']),('wrong-color',['colorspace:roughness']),('wrong-basis',['uv-basis']),('no-active-output',['inactive-output'])]:
+    s=copy.deepcopy(base); g=graph(s); n={x['name']:x for x in g['nodes']}
+    if mode=='swap-targets':
+        a,b=(next(l for l in g['links'] if l['to_socket']==k) for k in ['Roughness','Coat Roughness'])
+        a['to_socket'],b['to_socket']=b['to_socket'],a['to_socket']
+    if mode=='swap-images':
+        a,b=(n[x]['properties'] for x in ['Baked roughness','Baked coat_roughness'])
+        a['image'],b['image']=b['image'],a['image']
+    if mode=='mute': next(l for l in g['links'] if l['to_socket']=='Roughness')['muted']=True
+    if mode=='wrong-color': next(x for x in s['datablocks'] if x['type']=='Image' and x['name']=='roughness.png')['resource_settings']['colorspace']='sRGB'
+    if mode=='wrong-basis': n['Normal Map']['properties']['space']='OBJECT'
+    if mode=='no-active-output': n['Material Output']['properties']['is_active_output']=False
+    run('edited-report-'+mode,s,want)
+```
+</details>
