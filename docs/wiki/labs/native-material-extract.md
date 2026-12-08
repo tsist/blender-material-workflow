@@ -556,3 +556,31 @@ for mode,want in [('swap-targets',['socket:roughness','socket:coat_roughness']),
     run('edited-report-'+mode,s,want)
 ```
 </details>
+
+### 接收验收：材质槽与具体面分开核对
+
+**结论。** 有正确的节点树，还得证明它绑在目标对象的正确槽位，并且那一槽只覆盖预定的面。三条证据分开出：材质节点、对象槽的 `OBJECT/DATA` 绑定、每个面的槽号。
+
+**真实文件与报告，2026-12-08。** 工具箱重建件 SHA `2ea2275980bac49dc9abf2e07ab402dda006643cc97f61bffb3be8219abce7a1`。R41 分面作业 `0f82eec61a064d1982ccfdd1f661b065` 冻结了槽 1 的 32 个面；其余 590 个面留给槽 0。Blender 5.3.0 / blenderctl 0.64.0 的三份接收端冷开快照（上表）均无此对象的修改器，把 622 个面按冻结列表组装为小端 int32 数组后，算出完全相同的 `material_index` SHA。把面 222 换成面 0 后，目标仍有 32 个面，哈希却不同；这是离线反例，未改工程。
+
+```bash
+python - "$BATCH_REPORT" "$PROJECT_SNAPSHOT" <<'PY'
+import hashlib, json, struct, sys
+batch, snap = [json.load(open(p, encoding='utf-8')) for p in sys.argv[1:]]
+row = next(x for x in batch['assignments'] if x['request']['target']['object']=='CarryToolbox' and x['request']['target']['material_slot']==1)
+wanted = set(row['request']['faces'])
+mesh = next(x['mesh'] for x in snap['datablocks'] if x['type']=='Mesh' and x['name']=='CarryToolbox.Mesh' and x['library'] is None)
+count = mesh['counts']['polygons']
+assert count == 622 and len(wanted) == 32 and wanted <= set(range(count))
+def digest(faces):
+    return hashlib.sha256(struct.pack(f'<{count}i', *(int(i in faces) for i in range(count)))).hexdigest()
+wrong = wanted - {222} | {0}
+assert len(wrong) == len(wanted) and digest(wrong) != digest(wanted)
+assert digest(wanted) == mesh['hashes']['material_index']
+print(digest(wanted), digest(wrong))
+PY
+```
+
+正例 `7eac70be4da364911bce8ed43ff928133ba6f6e4fb0f6ae5a76a8df29029a08b`；等数量错面 `e4697fc0e490deeb160458adfb173aabcf64378b61617384b006f9bc8018662f`。读取依赖 [固定 CLI 的 Mesh 摘要实现](https://github.com/tsist/blenderctl/blob/4046c7a/tools/blenderctl/inspection.py#L117-L154)，复跑前核对字节序和多边形索引；有修改器或面次序变化，另外验最终求值域。
+
+**第 2 条证据的边界。** 三份通用快照的 Mesh 材质项都是 `[null, null]`，不能据此判定对象槽为空；快照也没给出对象槽的编号到材质的映射。同 SHA 的生成作业 `37f72b5ba0764de8af30dd58e9e9384c` 在自身保存重开后从槽 1 读取到 `Painted Steel Weathering Study_Reconstructed` 并验证贴图（[worker 实现](https://github.com/tsist/blenderctl/blob/4046c7a/tools/blenderctl/material_procedural.py#L348-L362)）。这是作者端证据，不是独立接收端的槽位读回。固定版 [`node inspect` 报告](https://github.com/tsist/blenderctl/blob/4046c7a/tools/blenderctl/nodes.py#L307-L320)提供所缺的 `material_bindings`；本轮在同 SHA 副本实调，Linux 作业 `e9e562b531fc4e529500ea237520cce3` 在启动 Blender 前返回 `UNSUPPORTED`（`Transactions currently require Windows`）。正式接收仍须从可用的只读入口回读槽 0/1 各自的材质和来源；不得用槽数、面数或图像哈希代替。
