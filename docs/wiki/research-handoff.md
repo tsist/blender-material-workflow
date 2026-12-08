@@ -30,6 +30,7 @@
 - **核心解析器**：`python3 -B tools/blenderctl/cli.py asset --help` 只列 `preview / plan / prepare / index`；直接请求 `find-assets / use-asset / place-collection` 均报 `INVALID_REQUEST`、返回码 2。
 - **真正的注册分派**：固定树内 `tools/blenderctl` 为当前目录，运行 `python3 -B -c 'import sys; from launcher import main; raise SystemExit(main(sys.argv[1:]))' "$BLENDER" 5.3.0 asset use-asset --help`；`BLENDER` 用当前已核验的 5.3.0 二进制绝对路径。资产查找、放置、复用与升级的这六条注册动作都在入口检查返回 `NOT_FOUND`、返回码 3。未启动 Blender，也没有写工程。不要把直接执行没有 CLI 入口的 `launcher.py` 所得空输出和返回码 0 当成通过。
 - **正式发行包也缺文件**：[v1.0.0 源码 ZIP](https://github.com/tsist/blenderctl/releases/tag/v1.0.0) 下载回读，SHA-256 为 `570a0399a1284d26ad908d83a36e170883309dfb1415a67de18bece379cdf962`，1,136 个条目 CRC 无错。该 ZIP 同样没有这两个入口文件；解压后逐项执行上述分派，六条均返回 `NOT_FOUND`（rc 3）。单纯升级到该发行版不能解锁此项。
+- **发布校验不等于功能可用**：v1.0.0 标签提交为 `225d8f602f1d750332abb7ff6e2671d4631207f1`，和上方主线快照是两个版本。下载包内 [官方验证器](https://github.com/tsist/blenderctl/blob/225d8f602f1d750332abb7ff6e2671d4631207f1/scripts/verify_release.py#L43-L88) 与标签 blob 一致。Linux 跑 `python3 -B scripts/verify_release.py` 为通过（436 个运行时文件、1,136 个发行文件）；再运行 `python3 -B scripts/build_release.py --output "$NEW_DIR"`，生成的源码 ZIP 与官网下载件逐字节一致。用同一个 launcher 验 `asset libraries --help` 返回 0，六条缺件动作返回 3。发布门卫覆盖清单、哈希、语法与技能链接，不核对注册动作的实现是否随包。接收方给这两项分别留回执：① ZIP 与发布校验；② 交付所需动作从解压包真实分派。帮助能显示仅证明能到入口，还需另跑最小材质接收件。
 - **下次测试**：先在固定发行的文件树核齐入口，再看帮助和平台支持；动作确实能调度后，才用两份带冻结来源 SHA 的同名材质测试接收、单份编辑及移走源库后的冷开。集合转本地属于另一路，不能代替独立 Material Append。研究验收仍约 93%。
 
 ### 接收方先按用途签收，不用一个「通过」代替五项
