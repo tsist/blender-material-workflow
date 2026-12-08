@@ -683,3 +683,12 @@ print("accept: nine dependencies physically inside the package")
 两件 `CarryToolbox` 均回读 622 个面，槽 0/1 分别 590/32；按面序列化的 SHA-256 都为 `7eac70be4da364911bce8ed43ff928133ba6f6e4fb0f6ae5a76a8df29029a08b`。输入哈希不变，作业目录无新工程。外链版 `2ea22759…` 被拒为 `UNSUPPORTED`（`2db0fc4708cb4128b89ae90cfdc28571`），错误 SHA 返回 `CONFLICT`（`4f96f75554c344eba437440ce3a23687`）；两组均无 node 报告。
 
 这批证明独立接收端能从**自包含的已保存项目**回读对象绑定与实际面槽，不证明已执行 Append、两份材质独立编辑或画笔；报告里的图像角色不是像素校验。CLI 仍是 PR 候选，没有改生产安装。适用边界见[固定候选文档](https://github.com/tsist/blenderctl/blob/1eb030063d4bb5925be3101984d6f044f994f247/docs/LINUX-INSPECTION.md#L17-L28)。
+
+
+## 两份 Append 先对起始像素，再改单份
+
+**固定源码＋离线探针，2026-12-08。** Blender 5.3.0 的 [Image 复制回调](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/blenkernel/intern/image.cc#L145-L160)新建运行时，复制已打包和自动保存的记录，并不复制当前像素缓存。[官方 Image API 示例](https://docs.blender.org/api/5.2/bpy.types.Image.html)展示了直接复制已改动的生成图时，副本可能只保留改动前的内容。这个负例适用于 `Image.copy()`，不代表从已冻结文件普通 Append 会丢图，也不能把 `Image.copy()` 当 Append 的验收替代。
+
+**复验。** 从固定 SHA 的发布文件独立读取实际遮罩的 Non-Color 通道，记录图像角色、通道、编码及固定 UV 对应的非对称像素。A、B 走两次普通 Append，编辑前都要匹配源图的解码数据；然后只改 A，冷重开核对 A 的目标位置及范围外像素、B 的原值和源文件 SHA。节点组的独立编辑另验。若容器被重新编码，把解码数据与文件 SHA 分开记录；不同 Image ID 或相同直方图都不能代替按位置比值。
+
+**离线证据。** 固定四点 `[17,93,166,235]`，只把 A 第二点改为 `141`。1 个正例通过，6 个反例被拒：起始值旧、重开丢编辑、B 随 A 变化、编辑前同直方图错位、编辑后同直方图错位、范围外串改。尚未执行原生 Append 或画笔；不计入原生验收。
