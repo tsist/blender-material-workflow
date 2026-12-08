@@ -654,3 +654,12 @@ print("accept: nine dependencies physically inside the package")
 **固定源码。** Blender 的 [既有 Image 查找](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/blenkernel/intern/image.cc#L1249-L1292)匹配解析后的文件路径与所属库，不用材质通道或色彩角色作键。[材质插件固定重建](https://github.com/tsist/blender-material-workflow/blob/41e5130083d7d4ff960e245697a8f8b2c542c5ec/procedural_bake.py#L879-L893)显式使用 `check_existing=False`，再逐图写 `color_space`。接收端做去重时，文件哈希可用于确认字节，但不能代替 Image 的使用角色；不是说当前重建代码会串色。
 
 **复验。** 用同一灰阶 PNG 作为两处合成测试输入（Base Color 设 sRGB、Roughness 设 Non-Color）。先后交换加载顺序再冷开，核对实际节点指向及两个固定像素。样本 64/192 的线性数据约 0.250980/0.752941，sRGB 解码约 0.051269/0.527115。离线测试正确分离、后写数据角色覆盖、后写色彩角色覆盖、通道对调四组，错点数分别 0/2/2/4。此为去重负例，不是资产贴图布局建议；未运行 Blender 导入、着色或冷开。
+
+
+## 重开要认接收端实际加载的色彩配置
+
+**固定 Blender 5.3.0 源码。** [候选顺序](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/imbuf/intern/colormanagement.cc#L397-L445)先看启动时 `BLENDER_OCIO` 或 `OCIO`，再看项目、Blender 内置、fallback。显式存在但为空的 `BLENDER_OCIO` 会压住 `OCIO` 候选；[加载器](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/imbuf/intern/colormanagement.cc#L469-L528)会跳过不可用或失效的候选，再用后续配置。工程打开、图像存在与加载了原色彩配置是三件事。
+
+**复验。** 自定义色彩配置跟随项目相对路径交接，按[官方项目说明](https://docs.blender.org/manual/en/latest/projects/project_ocio_config.html)重载才应用。独立进程读回实际配置来源和版本/摘要，连同被引用的 LUT 对照；同名角色和 `config.ocio` 单文件未变，都不能替代依赖内容。对同一个非对称样点，分别读颜色线性转换及 Non-Color 数据；读取时记录有效配置，显示变换与原始通道另测。不要为了验收更改全局配置。
+
+**离线对照。** 模拟 6 种候选：项目正确与显式空覆盖变量压住 `OCIO` 两种命中预期；非空环境覆盖两种、项目失效回退、同配置文本但 LUT 被换四种拒收。候选演算未执行 Blender 重开或 OCIO 实际转换。
