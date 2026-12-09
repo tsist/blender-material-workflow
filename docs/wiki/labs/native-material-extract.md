@@ -181,6 +181,8 @@ B 两份 Roughness PNG 文件 SHA 均为 `a80b510d28eb5a72e00fd661acdf334a95b8e9
 
 **证据：Blender 5.3 固定源码与合成回执，不是原生 Append 实测。** [弱引用查找](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/blenkernel/intern/blendfile_link_append.cc#L1317-L1329)按源库路径和 ID 名称匹配，不比对版本或文件哈希。[依赖检查](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/blenkernel/intern/blendfile_link_append.cc#L1377-L1415)会向上撤销不满足依赖条件的复用候选；[最终分支](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/blenkernel/intern/blendfile_link_append.cc#L1428-L1437)仍可能选已匹配的本地 ID。由此把「打开的是新版源库」和「新槽实际接入的是新版图像」作为两个独立检查。
 
+**来源回执在每次导入时取。** Blender 5.3 的[固定回归用例](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/tests/python/bl_blendfile_liblink.py#L437-L483)对同一 Object 做普通追加 → 复用追加 → 普通追加，Mesh 数为 1 → 1 → 2；最后一步将源路径／ID 的弱引用留在新 Mesh，先前 Mesh 的弱引用被清除。两份数据都可本地编辑，旧弱引用消失不等于旧数据没导入。接收时逐笔记录真实源 SHA、源资产 ID 和实际接入的目标；后续依靠这些回执、绑定及像素来判定，不要求冷重开时旧副本仍带同一弱引用。上游案例覆盖 Mesh，不替代 Material、嵌套组或 Image 的原生测试；2026-12-09 核读，未执行。
+
 用原创小样制作 v1/v2：Material、节点组、packed 遮罩名称全部相同，v2 只改一个非对称遮罩像素，分别固定两版源库 SHA 和解码基准。隔离接收工程先追加 v1 到旧槽，再把临时发布路径指向 v2，并将 v2 追加到新槽。分别运行两组（关闭复用／开启复用），每组从同一个仅有 v1 的冷开接收件起步。检查实际打开的 SHA；按新槽 → 根节点 → 嵌套组 → 遮罩输入取解码像素；移动发布库后冷开再检查。新槽要看到 v2，旧槽仍要看到 v1，源文件保持不变。对生产分发优先采用不可变的版本路径；开启复用时同样验活跃绑定，不把路径、材质名或自定义版本标签当作验收凭证。
 
 以下探针交给 Node.js，核对回执判定。合成的 A/B/C 代表不同源库摘要；真实采集使用 SHA-256 和按绑定读取的贴图数据。结果：1 个正例通过，6 个注入反例全部检出。受管原生接收入口可用后补真实热态、冷开和像素证据。
