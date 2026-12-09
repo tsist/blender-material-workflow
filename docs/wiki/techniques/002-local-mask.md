@@ -348,6 +348,8 @@ console.log("PASS: three group samples, four cache decisions");
 
 **新增验收。** 隔离副本中保留同名、同尺寸的两份不同底图状态。在两个非相邻撤销块写笔迹；中间插一次实际重建底图缓冲的操作，再插一次材质参数改动，交叉撤销和重做。每个停点读笔迹两块和未画到的第三块，并核对材质参数。第三块必须回到对应底图，不能漏留另一版本的像素。只做同一缓冲里的连续笔迹是对照组，不能代替这组测试。本轮核了上游修复和祖先关系，未跑工具箱原生笔刷。
 
+**整图像素才是最终判据。** 上游[逐步回归用例](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/tests/python/sculpt_paint/texture_paint_undo_test.py#L198-L223)保存打包、切换图源、重建底图和每笔后的完整像素，沿全部历史逐步撤销、再逐步重做；[读回](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/tests/python/sculpt_paint/texture_paint_undo_test.py#L29-L33)是实际浮点像素，不是缩略图。工具箱测试可借用这套序列：三点用于定位，最终用完整像素摘要判定每一步；同图名、同预览甚至端点正确，都不能跳过中间步骤。上游用例不验证本插件的加减遮罩组合、全量重算或冷重开，均另验。2026-12-09 核读用例，未执行。
+
 ### 一次保存多个遮罩，逐张核验后再提交
 
 **固定 Blender 5.3.0 源码＋离线探针。** [Save All Images](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/editors/space_image/image_ops.cc#L2544-L2573)逐张处理图像：已打包图走内存打包；可写外图走各自的保存。外图失败会记录结果，但后续图仍可继续处理；[操作入口](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/editors/space_image/image_ops.cc#L2596-L2600)返回 `OPERATOR_FINISHED`，不把逐张结果当返回值。操作结束不代表加、减两张遮罩一起提交，也不会回滚已写完的图。
