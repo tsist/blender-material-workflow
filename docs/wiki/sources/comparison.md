@@ -59,3 +59,7 @@
 [MaterialX 1.39.4 规范：复合图接口](https://github.com/AcademySoftwareFoundation/MaterialX/blob/v1.39.4/documents/Specification/MaterialX.Specification.md#L1186-L1200)让图外数据通过具名接口进图，图内用 `interfacename` 绑定；引用多输出图须指明输出。在[贴图路径规则](https://github.com/AcademySoftwareFoundation/MaterialX/blob/v1.39.4/documents/Specification/MaterialX.Specification.md#L523-L554)中，`fileprefix` 只施于 `filename`，近层可以覆盖外层。因此接收时记录实际输出名、数据类型、解析后的资源位置与摘要；两个同为 `float` 的输出不能只凭类型判断是粗糙度还是磨损。
 
 本项目用这套办法设计材质交换验收，作者侧配方仍单独保存层次、手工笔迹、撤销与素材来源。2026-12-09 离线路由探针通过明确输出与内层路径的正例，拒绝五例：省略多输出名称、接到同型错输出、丢失内层路径、把文件声明成普通字符串、同路径换成不同内容。仅按规范做对照，未运行 MaterialX SDK，也未验证 Blender 导入或笔迹可回编。
+
+**Blender 5.3 的 USD 交接：要查实际选用了哪套着色网络。** 固定源码中，[USD 写入器](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/io/usd/intern/usd_writer_material.cc#L1742-L1758)在启用选项且构建含 MaterialX 时能同时写 Preview Surface 和 MaterialX；[读入器](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/io/usd/intern/usd_reader_material.cc#L450-L484)创建材质可先有名字，只有识别到 Preview Surface 且启用转换才建立对应节点，识别[明确检查着色器 ID](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/io/usd/intern/usd_reader_material.cc#L287-L306)。所以同名材质出现、能显示，甚至有 Principled 节点，都不证明回读了 MaterialX。
+
+最小测试用同名材质故意让 Preview Roughness 为 0.2、MaterialX 为 0.8。分别明示要验哪一路，收件端同时留实际路由与输入证据。2026-12-09 合成回执探针两正例通过，拒绝回落、碰巧同值但走错路、缺路由证据与读值不符四例。这里没有实机导入 USD，也未把 MaterialX 纳入现行 Blender 制作路线。
