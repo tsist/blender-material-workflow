@@ -13,9 +13,11 @@
 
 [机位、贴图 SHA 和显示值回执](evidence/chest-closeup-receipt.json)
 
-![相同取景宽的两只工具箱锁扣柔光近景](images/two-latches-matched-span.jpg)
+![相同取景宽的两只工具箱锁扣柔光近景](images/two-latches-matched-span.png)
 
-![深箱四组 512² 原生近景，每行左节点版、右纯贴图版](images/chest-native-closeups.jpg)
+![深箱四组 512² 原生近景，每行左节点版、右纯贴图版 1/2](images/chest-native-closeups-part-1.png)
+
+![深箱四组 512² 原生近景，每行左节点版、右纯贴图版 2/2](images/chest-native-closeups-part-2.png)
 
 ## 独立制作交接：固定观察条件，不固定制作者的答案
 

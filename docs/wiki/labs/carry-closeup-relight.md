@@ -16,7 +16,7 @@
 
 [机位、图像和贴图 SHA 回执](evidence/real-closeup-receipt.json) · [遮罩见证统计](evidence/closeup-signal-receipt.json) · [换光固定区域显示值](evidence/closeup-lighting-sample.json)。
 
-![三组真实近景，每组左节点版、右纯贴图版](images/carry-toolbox-real-closeups.jpg)
+![三组真实近景，每组左节点版、右纯贴图版](images/carry-toolbox-real-closeups.png)
 
 后续实测见[锁扣近景 UV 定位](latch-uv-witness.md)：单独核对积灰、水迹和照明。
 

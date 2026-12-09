@@ -29,7 +29,7 @@ blenderctl --jobs-dir "$audit_jobs" model inspect "$moved_blend" \
 | 搬迁冷开 | 作者版仅复制一个 .blend 和空资源清单，三张内嵌图摘要匹配，无外部路径；重建版的九张外部图全部解析到新目录且摘要匹配 |
 | 绑定读回 | 664 个面仍用槽 0；两版保留原 UV 的坐标以及诱饵编辑／渲染默认状态；重建版 UV Map 与 Tangent Normal Map 均显式写入 `UVMap` |
 
-![两箱作者版和纯贴图版的实际 Cycles 柔光小图](images/recipe-rebind.jpg)
+![两箱作者版和纯贴图版的实际 Cycles 柔光小图](images/recipe-rebind.png)
 
 ## 反例
 

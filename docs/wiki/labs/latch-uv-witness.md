@@ -18,6 +18,6 @@
 
 [原图机位、SHA 与逐区域数值](evidence/latch-witness-receipt.json)
 
-![左原始渲染，中积灰投影，右水迹投影。橙色只为标示遮罩；截图中的框按编号对应表中实测区域。](images/latch-witness-projection.jpg)
+![左原始渲染，中积灰投影，右水迹投影。橙色只为标示遮罩；截图中的框按编号对应表中实测区域。](images/latch-witness-projection.png)
 
 后续正负例：[锁扣局部粗糙度与八层上限](latch-roughness-pair.md)。

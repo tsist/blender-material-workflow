@@ -76,6 +76,10 @@ def audit(paths):
         if path.is_symlink():
             errors.append(str(relative) + ': symlinks are not distributable')
             continue
+        if path.suffix.lower() == '.png' and relative.parts[:2] == ('_ui_kit', 'icons'):
+            if path.read_bytes()[:8] != b'\x89PNG\r\n\x1a\n':
+                errors.append(str(relative) + ': invalid png icon')
+            continue
         if is_wiki_image(path, relative):
             if not validate_wiki_png(path):
                 errors.append(str(relative) + ': invalid Wiki evidence PNG')

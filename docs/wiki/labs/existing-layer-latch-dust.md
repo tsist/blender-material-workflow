@@ -21,7 +21,7 @@ blenderctl --jobs-dir "$isolated_jobs" material procedural-run "$whitebox" \
 - 512² 柔光下，节点与重建的锁扣窗口分别有 4,719／4,729 像素变化至少 5/255，最大 38；掠射为 4,509／4,514，最大 29。远处对照窗口各最大 1/255。比较的是每像素最大 RGB 通道差，不作为光度或质量评分。
 - 三组均在作业内保存重开并完成纯贴图重建。柔光和掠射都读得到局部变化，原图也可见棕色斑仍偏圆、偏整，尚未做成自然的缝隙积灰。
 
-![同机位和同八层，原生节点与纯贴图的开关对照](images/existing-layer-latch-dust.jpg)
+![同机位和同八层，原生节点与纯贴图的开关对照](images/existing-layer-latch-dust.png)
 
 ## 放行
 

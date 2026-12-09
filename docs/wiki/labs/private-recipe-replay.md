@@ -23,7 +23,7 @@ blenderctl --jobs-dir "$isolated_jobs" material procedural-run "$receiver" \
 - 只改遮罩文件、保持清单旧 SHA，绑定器报错且未创建输出目录。
 - Linux 的实际 `asset prepare` 试跑报 `UNSUPPORTED: Transactions currently require Windows`，未产生已标记的候选。该配方不算 Asset Browser 里的可拖入资产；没有改正式 Catalog、索引或发行许可。
 
-![两种真实接收箱体，上为节点材质，下为纯贴图重建](images/private-recipe-replay.jpg)
+![两种真实接收箱体，上为节点材质，下为纯贴图重建](images/private-recipe-replay.png)
 
 ## 放行
 
