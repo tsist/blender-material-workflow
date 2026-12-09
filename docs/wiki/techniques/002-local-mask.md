@@ -341,6 +341,13 @@ console.log("PASS: three group samples, four cache decisions");
 
 **离线证据。** 5 个目标像素正确变化的正例通过；拒绝少回一块、遮罩已恢复但预览未刷新、边角没重做、相邻像素串改、同直方图错位 5 个反例。这是合成检查，未运行 Blender 画笔、撤销或重做。
 
+
+### 整图重置后，撤销不能只补旧块
+
+**上游已修复，固定版本已核源码。** Blender [#163757](https://projects.blender.org/blender/blender/issues/163757) 记录过真像素回滚错误，不只是视口没刷新。[修复提交](https://github.com/blender/blender/commit/f8f0f0429fc31079d445e3d8cce0af34a6203049)是本项目 Blender 5.3.0 构建的祖先；[固定源码](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/editors/space_image/image_undo.cc#L618-L648)按整图缓冲版本决定哪些块可复用，必要时恢复全部块并回写版本。图名、Image 身份与宽高相同，不代表底图缓冲还是当前历史步骤的底图。
+
+**新增验收。** 隔离副本中保留同名、同尺寸的两份不同底图状态。在两个非相邻撤销块写笔迹；中间插一次实际重建底图缓冲的操作，再插一次材质参数改动，交叉撤销和重做。每个停点读笔迹两块和未画到的第三块，并核对材质参数。第三块必须回到对应底图，不能漏留另一版本的像素。只做同一缓冲里的连续笔迹是对照组，不能代替这组测试。本轮核了上游修复和祖先关系，未跑工具箱原生笔刷。
+
 ### 一次保存多个遮罩，逐张核验后再提交
 
 **固定 Blender 5.3.0 源码＋离线探针。** [Save All Images](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/editors/space_image/image_ops.cc#L2544-L2573)逐张处理图像：已打包图走内存打包；可写外图走各自的保存。外图失败会记录结果，但后续图仍可继续处理；[操作入口](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/editors/space_image/image_ops.cc#L2596-L2600)返回 `OPERATOR_FINISHED`，不把逐张结果当返回值。操作结束不代表加、减两张遮罩一起提交，也不会回滚已写完的图。
