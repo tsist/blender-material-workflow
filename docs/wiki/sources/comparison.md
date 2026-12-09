@@ -53,3 +53,9 @@
 **TextureCraft #1041｜未合并候选，2026-12-08。** [固定接缝通道](https://github.com/storytold/texturecraft/blob/d268c8a6974070009c1ba600e39698b3687ecf9e/crates/render/src/shaders/seam_crossing.wgsl#L24-L75)在合成后先收集供体，再写入扩边像素。ORM 的 AO 用供体的未乘烘焙值乘以目标像素的烘焙值；切线法线和 Coat Normal 保留岛边扩展，不能一律跨缝拷贝。[固定索引](https://github.com/storytold/texturecraft/blob/d268c8a6974070009c1ba600e39698b3687ecf9e/crates/render/src/gpu_composite/resident_crossings.rs#L51-L59)按供体及目标两端的分块索引。只改供体时，即使目标在远处 tile，也要更新。这条 GPU 预览路径未见于 v0.7.2 固定发行的对应文件；[候选说明](https://github.com/storytold/texturecraft/pull/1041)注明不改导出、烘焙或无界面渲染。
 
 **验收｜离线数值。** 供体 AO 0.5、供体烘焙 0.75、目标烘焙 0.25：目标应得 0.125，直接拷贝供体已乘值会错成 0.375。设置不同来源与目标法线，拒绝法线跨缝误抄。只改供体块、只重画目标块、两端同时刷新，分别核对同一远端配对被选中一次。全分辨率再比全量；缩小预览单独验，块首采样替代真实供体时允许出现已定义的差异，不记为正式贴图一致。与已有双槽烘焙的扩边争抢检查不同，这里验的是同纹理集内的显示传播与通道配方。未运行上游 GPU 或 Blender。
+
+### MaterialX：可移交的着色接口，不是可编辑笔迹工程
+
+[MaterialX 1.39.4 规范：复合图接口](https://github.com/AcademySoftwareFoundation/MaterialX/blob/v1.39.4/documents/Specification/MaterialX.Specification.md#L1186-L1200)让图外数据通过具名接口进图，图内用 `interfacename` 绑定；引用多输出图须指明输出。在[贴图路径规则](https://github.com/AcademySoftwareFoundation/MaterialX/blob/v1.39.4/documents/Specification/MaterialX.Specification.md#L523-L554)中，`fileprefix` 只施于 `filename`，近层可以覆盖外层。因此接收时记录实际输出名、数据类型、解析后的资源位置与摘要；两个同为 `float` 的输出不能只凭类型判断是粗糙度还是磨损。
+
+本项目用这套办法设计材质交换验收，作者侧配方仍单独保存层次、手工笔迹、撤销与素材来源。2026-12-09 离线路由探针通过明确输出与内层路径的正例，拒绝五例：省略多输出名称、接到同型错输出、丢失内层路径、把文件声明成普通字符串、同路径换成不同内容。仅按规范做对照，未运行 MaterialX SDK，也未验证 Blender 导入或笔迹可回编。
