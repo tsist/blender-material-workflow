@@ -356,3 +356,10 @@ console.log("PASS: three group samples, four cache decisions");
 **可借鉴的验收。** 在接收工具箱预置同名但不同内容的图；加载含生成器、手绘及内部 Height 锚点的遮罩。核接收件原图不变、遮罩读入库图正确摘要、读取端指向新锚点、目标纹理尺寸正确且非对称笔迹未错位。再给外部锚点做负例：导入失败后原遮罩、资源表和撤销历史都不变。新 UV 的贴合另做实测。[上游用例](https://github.com/storytold/texturecraft/blob/49d74b4ef81a6beb263d30ce4526777a29dc33cc/crates/engine/tests/it/user_smart_mask.rs#L139-L212)覆盖同名资源、内部锚点和外部锚点拒收；本轮只读源码与测试，未执行 TextureCraft，也未新增 Blender 动作。
 
 **迁移到本插件的做法。** 当前 [配方校验](https://github.com/tsist/blender-material-workflow/blob/0f39fcf0c62ee71f8264e807b52d18722ed20388/procedural_contract.py#L484-L494)只认全配方内的唯一信号 ID，[信号引用](https://github.com/tsist/blender-material-workflow/blob/0f39fcf0c62ee71f8264e807b52d18722ed20388/procedural_contract.py#L522-L539)必须能解析，[遮罩入口](https://github.com/tsist/blender-material-workflow/blob/0f39fcf0c62ee71f8264e807b52d18722ed20388/procedural_contract.py#L728-L739)要求 VALUE，[外图](https://github.com/tsist/blender-material-workflow/blob/0f39fcf0c62ee71f8264e807b52d18722ed20388/procedural_contract.py#L915-L936)要匹配声明的路径与 SHA。这不是分组导入器。首版可移植预设从遮罩根向上收齐实际用到的信号与图像，导入时分配新 ID 并按同一映射重写整条引用。先隔离校验，再替换目标遮罩。遇到边界外引用就标出缺项，不能按接收工程的同名信号自动补齐。离线小图通过完整依赖，拒绝缺 Height（即使接收工程同名）、缺图像和成环；未执行插件导入。
+
+### 画笔停手与现场交接分开验
+
+[Material PR #3 的现场交接快照入口](https://github.com/tsist/blender-material-workflow/blob/0f39fcf0c62ee71f8264e807b52d18722ed20388/handoff.py#L49-L76)只接收 Object Mode。它遍历整个工程的图片，跳过渲染和合成结果；任何普通图片有未保存像素都会拒绝，包括与工单无关的图片。UDIM 和序列不走这个静态入口。通过预检后才建快照目录。
+
+- 原生验收分两次取证：先留加减笔、撤销和重算的现场证据；再在隔离副本保存目标图并返回 Object Mode，核对写入内容后交接。目标图无误但仍报未保存时，先查同一副本内其他图，只保存或移除允许改动的副本项。交接成功只代表收到了保存后的静态状态，不能追认笔迹历史。
+- 2026-12-09 源码镜像探针：一般干净项目、脏渲染结果两正例通过；仍在绘制模式、目标图未保存、无关图未保存、干净 UDIM 四个反例均拒绝。测试仅复现源码的模式和图像预筛，不包含实际插件快照、笔刷或 Blender 保存。
