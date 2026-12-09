@@ -348,3 +348,9 @@ console.log("PASS: three group samples, four cache decisions");
 **复验。** 在工作副本固定本批加遮罩 A、减遮罩 E、重算输出各自的图像身份和预期像素摘要。逐张验保存报告，再从同一交接目录冷重开，核对三者全部命中本批；内嵌遮罩要求实际像素回读，外部遮罩验证实际写入文件。一张失败就保留上一版完整交付件，不把新 A 和旧 E 发布在一起。此规则针对一次工作批次，允许本来未修改的图沿用原摘要。
 
 **离线证据。** 同批三项匹配且无写入错误的正例通过；仅 A 新、仅 E 新、两张新但重算结果旧、缺内嵌 E、回执报错五项拒绝。未在 Blender 触发写入失败或验证重开。
+
+### 智能遮罩迁移时重绑内部锚点
+
+**TextureCraft v0.7.2 固定源码，2026-12-09。** [`.tcmask` 应用](https://github.com/storytold/texturecraft/blob/49d74b4ef81a6beb263d30ce4526777a29dc33cc/crates/engine/src/smart_masks.rs#L250-L285)一次替换目标层遮罩。同名但内容不同的图先保留接收件原图，再给入库图分配不冲突的名字并重绑读取端。[遮罩复制](https://github.com/storytold/texturecraft/blob/49d74b4ef81a6beb263d30ce4526777a29dc33cc/crates/engine/src/smart_masks.rs#L300-L321)为效果分配新 ID，手绘像素适配目标分辨率，内部锚点跟到新 ID；跨出遮罩的锚点拒绝迁移。它提供的是可撤销的配方替换和像素适配，不是把旧笔迹按新模型形体投射。
+
+**可借鉴的验收。** 在接收工具箱预置同名但不同内容的图；加载含生成器、手绘及内部 Height 锚点的遮罩。核接收件原图不变、遮罩读入库图正确摘要、读取端指向新锚点、目标纹理尺寸正确且非对称笔迹未错位。再给外部锚点做负例：导入失败后原遮罩、资源表和撤销历史都不变。新 UV 的贴合另做实测。[上游用例](https://github.com/storytold/texturecraft/blob/49d74b4ef81a6beb263d30ce4526777a29dc33cc/crates/engine/tests/it/user_smart_mask.rs#L139-L212)覆盖同名资源、内部锚点和外部锚点拒收；本轮只读源码与测试，未执行 TextureCraft，也未新增 Blender 动作。
