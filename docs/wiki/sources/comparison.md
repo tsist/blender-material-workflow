@@ -69,3 +69,9 @@
 [TextureCraft v0.7.2 固定路线图](https://github.com/storytold/texturecraft/blob/49d74b4ef81a6beb263d30ce4526777a29dc33cc/ROADMAP.md#L136-L142)记录一组真实上游 Linux 源码构建试验：TextureCraft 主线 `3c026860` 与 MaterialCraft CLI 0.4.1 `998d9d8f`，通过选择图发布 v3、供入网格辅助图并按接收纹理集尺寸重算；同叫 0.4.1 的 `f9174cb` 在更早的 `--graph-path` 工序失败。这个结果不能挪给当前 v0.7.2/v0.5.0 发行包。
 
 跑[上游集成测试](https://github.com/storytold/texturecraft/blob/49d74b4ef81a6beb263d30ce4526777a29dc33cc/crates/engine/tests/it/materialcraft_link.rs#L370-L385)必须钉两侧实际二进制并提供 `MATERIALCRAFT_CLI`；缺变量会提前返回，测试汇总仍可显示通过。要求留实际发布、载入、输入与重算的回执。[可移植样例断言](https://github.com/storytold/texturecraft/blob/49d74b4ef81a6beb263d30ce4526777a29dc33cc/crates/engine/tests/it/materialcraft_link.rs#L458-L479)可用作最低标准：识别选定图而不是默认图，粗糙度约 0.2、金属度约 0.35，恢复的源包字节与导入包一致，重算到 128 像素。v3 是图与资源的 ZIP；[MaterialX 是可选烘焙输出](https://github.com/storytold/texturecraft/blob/49d74b4ef81a6beb263d30ce4526777a29dc33cc/ROADMAP.md#L140-L142)，不要把旧路线提案当成现行容器。这一轮核读源码和上游记录，未复跑发行包。
+
+### 智能材质缩略图：包缓存与内部贴图缓存分开验
+
+[TextureCraft #405](https://github.com/storytold/texturecraft/pull/405) 是未合并候选。[球体预览](https://github.com/storytold/texturecraft/blob/1e5fa4a9ca3750ff22bc663af9e59383eac0f053/crates/engine/src/orb_preview.rs#L195-L215)每次从 .tcmat 渲染前清空已解码图像，避免两个不同包里都叫 `tex.png` 的图互串；[外层缩略图缓存](https://github.com/storytold/texturecraft/blob/1e5fa4a9ca3750ff22bc663af9e59383eac0f053/crates/ui-egui/src/thumbs.rs#L95-L109)用时间戳和文件长度识别改动。这是两处独立缓存；候选不为 .mcmat 出图。
+
+验收用三次：A 红、B 绿，包内图都叫 `tex.png`；然后恢复相同时间戳、保留相同字节数，用蓝色 A2 替换 A。2026-12-09 合成探针：用包内容身份和图内容身份得到红／绿／蓝；两层仅用旧式弱键得到红／红／红；仅隔离内部缓存、外层仍按时间和大小得到红／绿／红。最后一例是对元数据键的反例设计，不是已复现的 TextureCraft 缺陷。未运行上游测试或 Blender。
