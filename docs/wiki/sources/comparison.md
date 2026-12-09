@@ -63,3 +63,9 @@
 **Blender 5.3 的 USD 交接：要查实际选用了哪套着色网络。** 固定源码中，[USD 写入器](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/io/usd/intern/usd_writer_material.cc#L1742-L1758)在启用选项且构建含 MaterialX 时能同时写 Preview Surface 和 MaterialX；[读入器](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/io/usd/intern/usd_reader_material.cc#L450-L484)创建材质可先有名字，只有识别到 Preview Surface 且启用转换才建立对应节点，识别[明确检查着色器 ID](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/io/usd/intern/usd_reader_material.cc#L287-L306)。所以同名材质出现、能显示，甚至有 Principled 节点，都不证明回读了 MaterialX。
 
 最小测试用同名材质故意让 Preview Roughness 为 0.2、MaterialX 为 0.8。分别明示要验哪一路，收件端同时留实际路由与输入证据。2026-12-09 合成回执探针两正例通过，拒绝回落、碰巧同值但走错路、缺路由证据与读值不符四例。这里没有实机导入 USD，也未把 MaterialX 纳入现行 Blender 制作路线。
+
+### .mcmat v3：把源码构建、发行包和真实执行分开记
+
+[TextureCraft v0.7.2 固定路线图](https://github.com/storytold/texturecraft/blob/49d74b4ef81a6beb263d30ce4526777a29dc33cc/ROADMAP.md#L136-L142)记录一组真实上游 Linux 源码构建试验：TextureCraft 主线 `3c026860` 与 MaterialCraft CLI 0.4.1 `998d9d8f`，通过选择图发布 v3、供入网格辅助图并按接收纹理集尺寸重算；同叫 0.4.1 的 `f9174cb` 在更早的 `--graph-path` 工序失败。这个结果不能挪给当前 v0.7.2/v0.5.0 发行包。
+
+跑[上游集成测试](https://github.com/storytold/texturecraft/blob/49d74b4ef81a6beb263d30ce4526777a29dc33cc/crates/engine/tests/it/materialcraft_link.rs#L370-L385)必须钉两侧实际二进制并提供 `MATERIALCRAFT_CLI`；缺变量会提前返回，测试汇总仍可显示通过。要求留实际发布、载入、输入与重算的回执。[可移植样例断言](https://github.com/storytold/texturecraft/blob/49d74b4ef81a6beb263d30ce4526777a29dc33cc/crates/engine/tests/it/materialcraft_link.rs#L458-L479)可用作最低标准：识别选定图而不是默认图，粗糙度约 0.2、金属度约 0.35，恢复的源包字节与导入包一致，重算到 128 像素。v3 是图与资源的 ZIP；[MaterialX 是可选烘焙输出](https://github.com/storytold/texturecraft/blob/49d74b4ef81a6beb263d30ce4526777a29dc33cc/ROADMAP.md#L140-L142)，不要把旧路线提案当成现行容器。这一轮核读源码和上游记录，未复跑发行包。
