@@ -698,3 +698,11 @@ print("accept: nine dependencies physically inside the package")
 **Linux 实测，2026-12-08。** 用同一 [blenderctl PR #14 固定候选](https://github.com/tsist/blenderctl/tree/1eb030063d4bb5925be3101984d6f044f994f247) 分别冷开工具箱同项目原件副本（`4cc9a9da…`，作业 `2564a7ed35d543b88c3e630223a0bd22`）和局部遮罩改版（`bef11f70…`，作业 `5b99cf35544540f4966f8ef6b04c3f10`），两份输入 SHA 均未变化。材质槽 1 名称变成独立副本 `.001`，图像登记从 6 条增到 9 条；完整几何对象报告和节点区摘要相同。原始与求值 `UVMap` 都是同一 2,544 个面角，坐标摘要 `fe86b25a60cc6c31d19bf06f11bdcee4d10da48156e30e82845b7ffb23870632`。
 
 **分开验。** 另读这对工程早先导出的 128×128 PNG：按 PNG 的 IHDR 与行过滤直接还原 **16 位 RGBA 样本**：Roughness 和 Coat Roughness 在同一组 **193 个像素**有变化，Alpha 均未变。只读高 8 位会分别报 185 和 182，漏掉 8 和 11 个低位变化；这解释了较早的报告差异，8 位预览不能作为贴图像素验收。两个报告可固定几何和 UV 并证实改绑，但 [Image 报告字段](https://github.com/tsist/blenderctl/blob/1eb030063d4bb5925be3101984d6f044f994f247/tools/blenderctl/nodes.py#L308-L321)没有解码像素；本次 PNG 对照不是从新冷开工程读内嵌图，也未重新烘焙。下次 Append 要分别留槽位/面角报告和同一接收件的像素证据，不用这组同项目分叉代替。
+
+## Append 先确认二级库依赖是否本地化
+
+**固定 Blender 5.3.0 源码＋离线探针。** [Asset Browser 的两种 Append](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/editors/asset/intern/asset_import.cc#L77-L101)都请求递归；Reuse 另外允许复用本地数据。[Python 库加载入口](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/python/intern/bpy_library_load.cc#L298-L307)的递归默认关闭；[非递归 Append](https://github.com/blender/blender/blob/02f0899d78e374b63e7181d9061e1f7ab03419cc/source/blender/blenkernel/intern/blendfile_link_append.cc#L1352-L1374)会保留其他库的依赖链接，仅供库覆盖使用的引用也可保留链接。因此回执要记实际入口和递归／复用方式；材质本体本地化不代表二级库里的节点组和 Image 都可编辑。Image 本地化也不等于外部 PNG 已入包。
+
+**复验。** 做一个小的间接依赖样件：主库只有工具箱材质，实际激活链指向二级库的节点组与图像。接收后递归记录这些数据块的实际库归属、可编辑状态与图像内容；移开主库、二级库和未交接外图后重开，再改 A 的局部参数及像素，确认 B 不变。支持范围只接受完整本地、可编辑且能独立重开的链；明确设计为只读的 Pack 走另一张签收单。
+
+**离线证据。** 1 条完整链通过，5 条拒收：非递归留链接节点组、Image 仍指向二级库、递归后仍漏外部 PNG、Pack 可开但只读、间接覆盖仍留链接。本轮未执行 Blender Append；不把这条源码证据写成 Linux 受管动作已可用。
