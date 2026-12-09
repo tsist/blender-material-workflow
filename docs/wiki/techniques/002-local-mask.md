@@ -363,3 +363,9 @@ console.log("PASS: three group samples, four cache decisions");
 
 - 原生验收分两次取证：先留加减笔、撤销和重算的现场证据；再在隔离副本保存目标图并返回 Object Mode，核对写入内容后交接。目标图无误但仍报未保存时，先查同一副本内其他图，只保存或移除允许改动的副本项。交接成功只代表收到了保存后的静态状态，不能追认笔迹历史。
 - 2026-12-09 源码镜像探针：一般干净项目、脏渲染结果两正例通过；仍在绘制模式、目标图未保存、无关图未保存、干净 UDIM 四个反例均拒绝。测试仅复现源码的模式和图像预筛，不包含实际插件快照、笔刷或 Blender 保存。
+
+### 路由记录要能解释笔迹落在哪张图
+
+[Blender 5.3 Texture Slots](https://docs.blender.org/manual/en/5.3/sculpt_paint/texture_paint/tool_settings/texture_slots.html)有两条入口：Material 取所选材质绘制槽；Single Image 取明确选择的 Canvas 和当前活动 UV。只截 Image Editor 或记材质槽号都不够。记录实际模式；Material 另记面材质槽和材质的笔刷槽，Single Image 另记 Canvas 和活动 UV；两条都记录目标 Image 数据块身份。
+
+验收用同一面、同一点和两套故意错开的 UV。同名或同尺寸的对照图不代替目标图。确认目标图仅预期像素变化，另一张图及错 UV 位置保持原值。2026-12-09 合成判定：两条正确路由通过；错绘制槽、错活动 UV、参数正确但像素落到对照 UV、串改旁图、缺实际模式证据五例拒绝。此处坐标是测试数据，不代表已跑 Blender 原生笔刷。
