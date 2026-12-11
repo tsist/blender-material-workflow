@@ -70,11 +70,11 @@ class _Layout:
 
 addon.register()
 try:
-    assert addon.bl_info['version'] == (0, 8, 0)
-    assert tomllib.loads((ROOT/'blender_manifest.toml').read_text())['version'] == '0.8.0'
+    manifest_version = tomllib.loads((ROOT / 'blender_manifest.toml').read_text(encoding='utf-8'))['version']
+    assert '.'.join(map(str, addon.bl_info['version'])) == manifest_version
     assert hasattr(bpy.types.Scene, 'mwp_ui_work_dir')
-    assert bpy.types.MWP_PT_procedural.bl_category == 'Material Workflow'
-    passed('whole-addon registration and both version metadata 0.8.0')
+    assert bpy.types.MW_PT_panel.bl_category == ui.get_theme('material').tab_label
+    passed('whole-addon workbench registration and matching extension version', version=manifest_version)
     scene = bpy.context.scene; obj = bpy.data.objects['Cube']
     bpy.context.view_layer.objects.active=obj; bpy.ops.object.select_all(action='DESELECT');obj.select_set(True)
     scene.render.engine='BLENDER_EEVEE'; scene.cycles.samples=11
@@ -94,7 +94,7 @@ try:
     assert timber['parameters']['coordinate']['scale']==[.125,.25,1.5]
     assert before['scene']==bpy.context.scene.name and before['engine']==scene.render.engine and bpy.data.filepath==''
     passed('actual create operator builds public wood recipe on current UV/slot', material=author.name, receipt=scene.mwp_ui_last_report)
-    layout=_Layout();ui.MWP_PT_panel.draw(type('DrawContext',(),{'layout':layout})(),bpy.context)
+    layout=_Layout();ui.MWP_PT_panel.draw_contents(layout, bpy.context)
     assert ('prop','mwp_ui_grain_axis') in layout.calls
     assert ('prop','mwp_ui_timber_scale') in layout.calls
 
@@ -139,7 +139,7 @@ try:
     passed('JSON template load creates fresh identity, binds current target/UV/context and preserves source', new_id=current[core.KEY])
 
     scene.mwp_ui_show_controls=True;scene.mwp_ui_control_scope='SIGNAL';scene.mwp_ui_control_filter='satin_roughness'
-    layout=_Layout();ui.MWP_PT_panel.draw(type('DrawContext',(),{'layout':layout})(),bpy.context)
+    layout=_Layout();ui.MWP_PT_panel.draw_contents(layout, bpy.context)
     assert ('prop','default_value') in layout.calls
     passed('background panel draw RNA references resolve with filtered live controls; visual layout not asserted')
 
@@ -183,7 +183,7 @@ try:
     fields={s['id']:s for s in actual['signals']}
     assert fields['localized_weathering']['inputs']['a']=='top_rim_region'
     assert 'rolled_seam_exposure' not in fields and core._snapshot(current)==protected
-    layout=_Layout();ui.MWP_PT_panel.draw(type('DrawContext',(),{'layout':layout})(),bpy.context)
+    layout=_Layout();ui.MWP_PT_panel.draw_contents(layout, bpy.context)
     assert ('prop','mwp_ui_metal_region') in layout.calls
     passed('actual create honors metal region selector and preserves earlier rejected manual graph')
     result={'status':'pass','blender':bpy.app.version_string,'build':bpy.app.build_hash.decode(),
@@ -196,7 +196,7 @@ finally:
     addon.unregister()
     assert not hasattr(bpy.types.Scene,'mwp_ui_work_dir')
     assert not hasattr(bpy.types.Scene,'mwp_ui_timber_scale')
-    assert not hasattr(bpy.types,'MWP_PT_procedural')
+    assert not hasattr(bpy.types,'MW_PT_panel')
     passed('whole-addon unregister removes procedural operators/panel/RNA properties')
 
 result['checks']=checks
