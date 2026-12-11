@@ -215,4 +215,3 @@ if __name__ == '__main__':
     finally:
         (destination / 'report.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
         print('OPTICS_REPORT', destination / 'report.json', flush=True)
-

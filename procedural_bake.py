@@ -283,33 +283,41 @@ def _uv_check(mesh, uv_name, slots, *, allow_degenerate=False):
     if len(triangles) > 200000:
         _fail('bake_uv', 'UV validation is bounded to 200000 target triangles')
     grid = max(1,min(128,int(math.sqrt(len(triangles)))))
-    buckets, tested, overlap, tests = {}, set(), None, 0
+    buckets, bounds = {}, []
+    tests = visits = references = 0
     for index,t in enumerate(triangles):
-        lo = [max(0,min(grid-1,int(min(p[k] for p in t)*grid))) for k in (0,1)]
-        hi = [max(0,min(grid-1,int(max(p[k] for p in t)*grid))) for k in (0,1)]
+        xmin, xmax = min(p[0] for p in t), max(p[0] for p in t)
+        ymin, ymax = min(p[1] for p in t), max(p[1] for p in t)
+        lo = [max(0, min(grid - 1, int(v * grid))) for v in (xmin, ymin)]
+        hi = [max(0, min(grid - 1, int(v * grid))) for v in (xmax, ymax)]
+        references += (hi[0] - lo[0] + 1) * (hi[1] - lo[1] + 1)
+        if references > 3000000:
+            _fail('bake_uv', 'UV overlap validation exceeded bounded grid storage')
+        bounds.append((xmin, ymin, xmax, ymax, lo[0], lo[1]))
         for x in range(lo[0],hi[0]+1):
             for y in range(lo[1],hi[1]+1):
                 bucket = buckets.setdefault((x,y),[])
+                visits += len(bucket)
+                if visits > 30000000:
+                    _fail('bake_uv', 'UV overlap validation exceeded bounded grid visits')
                 for other in bucket:
-                    pair = (other,index)
-                    if pair in tested:
+                    left, bottom, right, top, other_x, other_y = bounds[other]
+                    # Disjoint intervals and touching boxes have zero intersection area.
+                    if right <= xmin or xmax <= left or top <= ymin or ymax <= bottom:
                         continue
-                    tested.add(pair)
+                    # Rectangular cell ranges meet first at their larger lower bounds.
+                    # Test a pair only there, without retaining millions of pair tuples.
+                    if x != max(lo[0], other_x) or y != max(lo[1], other_y):
+                        continue
                     tests += 1
                     if tests > 3000000:
                         _fail('bake_uv', 'UV overlap validation exceeded bounded pair budget')
                     if _intersection_area(t,triangles[other]) > 1e-10:
-                        overlap = pair
-                        break
-                if overlap:
-                    break
+                        _fail('bake_uv_overlap', 'Positive-area target UV overlap: triangle pair '+str((other,index)))
                 bucket.append(index)
-            if overlap:
-                break
-        if overlap:
-            _fail('bake_uv_overlap', 'Positive-area target UV overlap: triangle pair '+str(overlap))
     return {'layer':uv_name, 'triangles':len(triangles), 'degenerate_triangles':degenerate,
             'positive_area_overlap':False, 'tested_pairs':tests,
+            'grid_visits':visits, 'grid_references':references,
             'degenerate_policy':'Bevel-generated zero-area strips only' if allow_degenerate else 'reject',
             'scope':'target-material faces only; non-target slots use separate discard images'}
 
@@ -437,6 +445,158 @@ def _write_report(path, report):
         json.dump(report,stream,indent=2,ensure_ascii=False,allow_nan=False)
 
 
+def _subdivision_source(obj, scene):
+    """Only accept a reproducible fixed subdivision stack."""
+    supported = {'BEVEL', 'WEIGHTED_NORMAL', 'TRIANGULATE', 'SUBSURF'}
+    for modifier in obj.modifiers:
+        if modifier.type not in supported or modifier.show_render != modifier.show_viewport:
+            _fail('bake_modifier', 'Unsupported or viewport/render-mismatched modifier: '+modifier.name)
+        if modifier.type == 'SUBSURF' and modifier.levels != modifier.render_levels:
+            _fail('bake_modifier', 'Subdivision viewport/render levels differ: '+modifier.name)
+    active = [modifier for modifier in obj.modifiers if modifier.show_viewport]
+    active_subdivisions = [modifier for modifier in active if modifier.type == 'SUBSURF']
+    if active_subdivisions and (
+            any(getattr(modifier, 'use_adaptive_subdivision', False) for modifier in active_subdivisions)
+            or getattr(getattr(obj, 'cycles', None), 'use_adaptive_subdivision', False)):
+        _fail('bake_modifier', 'Adaptive subdivision cannot be evaluated as a fixed bake mesh')
+    subdivided = [modifier for modifier in active_subdivisions if modifier.levels]
+    if not subdivided:
+        return None
+    subdivision = subdivided[0]
+    if active != [subdivision] or scene.render.use_simplify:
+        _fail('bake_modifier', 'Subdivision bake needs one fixed active Subdivision Surface modifier '
+              'without Simplify or a mixed active stack')
+    # The first level creates one quad per polygon side, then each face
+    # produces four children. Bound the isolated mesh before allocation.
+    if sum(face.loop_total for face in obj.data.polygons) * 4 ** (subdivision.levels - 1) * 2 > 200000:
+        _fail('bake_modifier', 'Evaluated subdivision would exceed the 200000 triangle bake budget')
+    return subdivision
+
+
+def _subdivision_coordinates(tree, active_uv_matches, seen=None):
+    """Reject coordinates that cannot reliably survive an evaluated mesh copy."""
+    if seen is None:
+        seen = set()
+    if tree in seen:
+        return
+    seen.add(tree)
+    for node in tree.nodes:
+        kind = node.bl_idname
+        if kind == 'ShaderNodeGroup':
+            _subdivision_coordinates(node.node_tree, active_uv_matches, seen)
+        elif kind == 'ShaderNodeTexCoord':
+            if node.outputs['Generated'].is_linked or (node.outputs['Object'].is_linked and node.object is not None):
+                _fail('bake_context', 'Evaluated subdivision requires explicit UV or self Object coordinates: '+node.name)
+            if node.outputs['UV'].is_linked and not active_uv_matches:
+                _fail('bake_context', 'Subdivision bake would change the shader active render UV: '+node.name)
+        elif kind == 'ShaderNodeTangent' and node.direction_type == 'RADIAL':
+            _fail('bake_context', 'Evaluated subdivision does not preserve radial ORCO tangents: '+node.name)
+        elif kind == 'ShaderNodeAttribute' and node.attribute_name.strip().casefold() in {'orco', 'generated'}:
+            _fail('bake_context', 'Evaluated subdivision does not preserve ORCO attributes: '+node.name)
+        elif kind == 'ShaderNodeUVMap' and not node.uv_map and not active_uv_matches:
+            _fail('bake_context', 'Subdivision bake would change the shader active render UV: '+node.name)
+        elif kind.startswith('ShaderNodeTex'):
+            vector = node.inputs.get('Vector')
+            if vector is not None and vector.enabled and not vector.is_linked:
+                if kind == 'ShaderNodeTexImage' and active_uv_matches:
+                    continue
+                _fail('bake_context', 'Evaluated subdivision requires explicit texture coordinates: '+node.name)
+
+
+def _edge_corners(mesh):
+    """Read actual geometric edge incidences ordered by vertex index."""
+    incidences = {}
+    for face in mesh.polygons:
+        loops = list(face.loop_indices)
+        for corner, following in zip(loops, loops[1:] + loops[:1]):
+            loop, other = mesh.loops[corner], mesh.loops[following]
+            ends = (corner, following) if loop.vertex_index < other.vertex_index else (following, corner)
+            rows = incidences.setdefault(loop.edge_index, [])
+            if len(rows) >= 2 or (rows and rows[0][0] == face.index):
+                _fail('bake_modifier', 'Subdivision bake cannot establish UV fan continuity at a non-manifold edge')
+            rows.append((face.index, *ends))
+    return incidences
+
+
+def _continuous_cage_faces(mesh, uv_layer):
+    coordinates = mesh.uv_layers[uv_layer].uv
+    continuity = {}
+    for edge, sides in _edge_corners(mesh).items():
+        if len(sides) != 2:
+            continue
+        first, second = sides
+        pair = tuple(sorted((first[0], second[0])))
+        if pair in continuity:
+            _fail('bake_modifier', 'Subdivision bake cannot distinguish multiple cage edges shared by the same faces')
+        continuity[pair] = not mesh.edges[edge].use_seam and all(
+            tuple(coordinates[i].vector) == tuple(coordinates[j].vector) for i,j in zip(first[1:], second[1:]))
+    return continuity
+
+
+def _canonical_subdivision_uv(mesh, cage, continuity, origin_name, uv_layer, levels):
+    """Repair only proven continuous UV fans on the isolated evaluated mesh."""
+    import numpy as np
+
+    provenance = mesh.attributes.get(origin_name)
+    if provenance is None or provenance.domain != 'FACE' or provenance.data_type != 'INT':
+        _fail('bake_modifier', 'Subdivision did not propagate face lineage to the evaluated mesh')
+    lineage = np.empty(len(mesh.polygons), dtype=np.int32)
+    provenance.data.foreach_get('value', lineage)
+    lineage -= 1
+    if not len(lineage) or (lineage < 0).any() or (lineage >= len(cage.polygons)).any():
+        _fail('bake_modifier', 'Evaluated subdivision has invalid cage face lineage')
+    expected = np.array([face.loop_total * 4 ** (levels - 1) for face in cage.polygons])
+    if not np.array_equal(np.bincount(lineage, minlength=len(expected)), expected):
+        _fail('bake_modifier', 'Evaluated subdivision face lineage does not match the declared level')
+    if (any(face.loop_total != 4 or face.material_index != cage.polygons[origin].material_index
+            for face,origin in zip(mesh.polygons, lineage.tolist()))
+            or tuple(mesh.materials) != tuple(cage.materials)):
+        _fail('bake_modifier', 'Evaluated subdivision changed source face material slots')
+    mesh.attributes.remove(provenance)
+    uv = mesh.uv_layers.get(uv_layer)
+    if uv is None:
+        _fail('bake_uv', 'Evaluated subdivision lost the requested UV layer')
+    coordinates = np.empty((len(uv.uv), 2), dtype=np.float32)
+    uv.uv.foreach_get('vector', coordinates.ravel())
+    if not np.isfinite(coordinates).all():
+        _fail('bake_uv', 'Evaluated subdivision has non-finite UV coordinates')
+    parents = list(range(len(coordinates)))
+
+    def root(corner):
+        while parents[corner] != corner:
+            parents[corner] = parents[parents[corner]]
+            corner = parents[corner]
+        return corner
+
+    max_shift = 4e-7
+    for edge,sides in _edge_corners(mesh).items():
+        if len(sides) != 2 or mesh.edges[edge].use_seam:
+            continue
+        first,second = sides
+        a,b = int(lineage[first[0]]), int(lineage[second[0]])
+        if a != b and not continuity.get(tuple(sorted((a,b))), False):
+            continue
+        for i,j in zip(first[1:], second[1:]):
+            if np.max(np.abs(coordinates[i]-coordinates[j])) > max_shift:
+                _fail('bake_uv', 'Evaluated UV discontinuity exceeds the proven shared-edge precision bound')
+            first_root, second_root = root(i), root(j)
+            parents[max(first_root,second_root)] = min(first_root,second_root)
+    canonical = coordinates[[root(index) for index in range(len(coordinates))]]
+    shifts = np.abs(canonical-coordinates)
+    maximum = float(shifts.max(initial=0))
+    if maximum > max_shift:
+        _fail('bake_uv', 'Evaluated UV fan canonicalization exceeds the shared-edge precision bound')
+    changed = int(np.count_nonzero(np.any(shifts != 0, axis=1)))
+    if changed:
+        uv.uv.foreach_set('vector', canonical.ravel())
+        mesh.update()
+    return {'policy':'same evaluated edge and vertex; exact cage UV continuity or common cage face',
+            'cage_faces':len(expected), 'continuous_cage_edges':sum(continuity.values()),
+            'protected_cage_discontinuities':len(continuity)-sum(continuity.values()),
+            'evaluated_faces_with_verified_lineage':len(lineage),
+            'changed_loop_count':changed, 'maximum_axis_shift_uv':maximum, 'bound_uv':max_shift}
+
+
 def bake_channels(obj, material, output_dir, settings, uv_layer='UVMap'):
     """Bake a static target's specified material faces; return a complete report.
 
@@ -455,10 +615,7 @@ def bake_channels(obj, material, output_dir, settings, uv_layer='UVMap'):
         _fail('bake_source', 'A local static Object-mode mesh without constraints is required')
     if obj.name not in bpy.context.view_layer.objects or obj.instance_type != 'NONE' or obj.data.shape_keys:
         _fail('bake_source', 'Target must belong to the current layer, without instances or shape keys')
-    supported_modifiers = {'BEVEL', 'WEIGHTED_NORMAL', 'TRIANGULATE'}
-    for mod in obj.modifiers:
-        if mod.type not in supported_modifiers or mod.show_render != mod.show_viewport:
-            _fail('bake_modifier', 'Unsupported or viewport/render-mismatched modifier: '+mod.name)
+    subdivision = _subdivision_source(obj, bpy.context.scene)
     reroutes, shader, output, bump_meta, coat_follows = _material_contract(material)
     slots = {i for i,s in enumerate(obj.material_slots) if s.material == material}
     used = {p.material_index for p in obj.data.polygons}
@@ -466,6 +623,9 @@ def bake_channels(obj, material, output_dir, settings, uv_layer='UVMap'):
     if not slots:
         _fail('bake_source', 'Material is not used by any target polygon')
     uv_source = _uv_check(obj.data,uv_layer,slots)
+    if subdivision is not None:
+        _subdivision_coordinates(material.node_tree, obj.data.uv_layers[uv_layer].active_render)
+        cage_continuity = _continuous_cage_faces(obj.data, uv_layer)
     constants = {channel:_constant(node.inputs[0]) for channel,node in reroutes.items() if channel != 'normal'}
     for channel,value in list(constants.items()):
         if channel!='base_color' and isinstance(value,list):
@@ -520,7 +680,7 @@ def bake_channels(obj, material, output_dir, settings, uv_layer='UVMap'):
                        'isolated target; AO must use Only Local',
                        'UV overlap rejected inside target faces; cross-slot overlap writes separate discard images',
                        'normal uses final Cycles shading including total height; height file remains an auxiliary channel']}
-    scene = mesh = duplicate = temp_material = discard_material = discard_image = None
+    scene = mesh = applied_mesh = duplicate = temp_material = discard_material = discard_image = None
     pending_images = []
     failure = None
     try:
@@ -557,6 +717,10 @@ def bake_channels(obj, material, output_dir, settings, uv_layer='UVMap'):
         uv = mesh.uv_layers[uv_layer]
         mesh.uv_layers.active = uv
         uv.active_render = True
+        if subdivision is not None:
+            origin = mesh.attributes.new('MWP Bake Face Origin '+run_id[:12], 'INT', 'FACE')
+            origin_name = origin.name
+            origin.data.foreach_set('value', array('i', range(1,len(mesh.polygons)+1)))
         layer = scene.view_layers[0]
         layer.objects.active = duplicate
         duplicate.select_set(True,view_layer=layer)
@@ -564,12 +728,28 @@ def bake_channels(obj, material, output_dir, settings, uv_layer='UVMap'):
                                        selected_objects=[duplicate],selected_editable_objects=[duplicate]):
             graph = bpy.context.evaluated_depsgraph_get()
             evaluated = duplicate.evaluated_get(graph)
+            if subdivision is not None:
+                applied_mesh = bpy.data.meshes.new_from_object(evaluated, preserve_all_data_layers=True, depsgraph=graph)
+                report['subdivision'] = {'levels':subdivision.levels, 'render_levels':subdivision.render_levels,
+                    'subdivision_type':subdivision.subdivision_type, 'uv_smooth':subdivision.uv_smooth,
+                    'lineage_and_uv_fans':_canonical_subdivision_uv(applied_mesh, mesh, cage_continuity, origin_name,
+                                                                  uv_layer, subdivision.levels)}
+                duplicate.modifiers.clear()
+                duplicate.data = applied_mesh
+                applied_mesh.uv_layers.active = applied_mesh.uv_layers[uv_layer]
+                applied_mesh.uv_layers[uv_layer].active_render = True
+                layer.update()
+                graph = bpy.context.evaluated_depsgraph_get()
+                evaluated = duplicate.evaluated_get(graph)
             evaluated_mesh = evaluated.to_mesh(preserve_all_data_layers=True,depsgraph=graph)
             try:
                 report['uv_evaluated'] = _uv_check(evaluated_mesh,uv_layer,slots,
                     allow_degenerate=any(m.type=='BEVEL' for m in duplicate.modifiers))
                 report['evaluated_geometry'] = {'vertices':len(evaluated_mesh.vertices),
                     'polygons':len(evaluated_mesh.polygons),'modifiers':[m.type for m in duplicate.modifiers]}
+                if subdivision is not None:
+                    report['evaluated_geometry']['modifiers'] = ['SUBSURF']
+                    report['evaluated_geometry']['bake_input'] = 'isolated evaluated mesh copy'
             finally:
                 evaluated.to_mesh_clear()
             nodes = temp_material.node_tree.nodes
@@ -644,6 +824,7 @@ def bake_channels(obj, material, output_dir, settings, uv_layer='UVMap'):
             except ReferenceError:
                 pass
         if duplicate is not None:bpy.data.objects.remove(duplicate,do_unlink=True)
+        if applied_mesh is not None:bpy.data.meshes.remove(applied_mesh)
         if mesh is not None:bpy.data.meshes.remove(mesh)
         for mat in (temp_material,discard_material):
             if mat is not None:bpy.data.materials.remove(mat)
