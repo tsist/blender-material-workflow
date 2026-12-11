@@ -147,3 +147,19 @@ class LayerChannels(unittest.TestCase):
         incoming["layers"][1].update(affects=["metallic"], channels={})
         with self.assertRaisesRegex(contract.WorkflowError, "Removing edited layer channel"):
             core._merge_live_controls(incoming, baseline, live, controls)
+
+
+    def test_returning_to_legacy_routing_protects_an_edited_explicit_constant(self):
+        doc = recipe()
+        doc["layers"][1]["affects"] = ["roughness"]
+        baseline = contract.normalize_manifest(doc)
+        live = deepcopy(baseline)
+        live["layers"][1]["values"]["roughness"] = .18
+        incoming = deepcopy(baseline)
+        del incoming["layers"][1]["affects"]
+        controls = {"L/GripPolish/roughness": ["layers", 1, "values", "roughness"]}
+        merged = core._merge_live_controls(incoming, baseline, live, controls)
+        self.assertAlmostEqual(merged["layers"][1]["values"]["roughness"], .18)
+        incoming["layers"][1]["channels"]["roughness"] = "Grip"
+        with self.assertRaisesRegex(contract.WorkflowError, "Removing edited layer channel"):
+            core._merge_live_controls(incoming, baseline, live, controls)

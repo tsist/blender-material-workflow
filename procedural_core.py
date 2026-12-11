@@ -493,7 +493,8 @@ def _merge_live_controls(incoming, baseline, live, controls):
             raise WorkflowError('managed_conflict', 'Removing or reordering edited control: ' + name)
         if len(path) == 4 and path[0] == 'layers' and path[2] == 'values':
             layer = manifest['layers'][path[1]]
-            if 'affects' in layer and (path[3] not in layer_channels(layer) or path[3] in layer['channels']):
+            was_explicit = 'affects' in baseline['layers'][path[1]]
+            if (was_explicit or 'affects' in layer) and (path[3] not in layer_channels(layer) or path[3] in layer['channels']):
                 raise WorkflowError('managed_conflict', 'Removing edited layer channel control: ' + name)
         if not _same_control(requested, base_value) and not _same_control(requested, live_value):
             raise WorkflowError('managed_conflict', 'Manual parameter overlaps incoming recipe: ' + name)
