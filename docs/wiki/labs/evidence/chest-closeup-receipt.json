@@ -1,0 +1,478 @@
+{
+  "job": "94b5249be78345238c4763ed3872ba18",
+  "inputs": {
+    "world_points": {
+      "latch": [
+        0.17584,
+        -0.2,
+        0.23
+      ],
+      "corner": [
+        0.306,
+        -0.142,
+        0.122
+      ]
+    },
+    "bbox_min": [
+      -0.314,
+      -0.2,
+      0
+    ],
+    "bbox_max": [
+      0.314,
+      0.18,
+      0.336
+    ],
+    "carry_width_BU": 0.12262646108865738,
+    "chest_full_width_BU": 0.8196782469749451,
+    "chest_zoom": 6.684350503944887
+  },
+  "source_sha256": "cb77e42d09321236f8a9ef61322b4b109a77d345e8af911fd7ff40d2605a7369",
+  "all_maps": {
+    "base_color.png": {
+      "decoded_pixel_format": "rgba64be",
+      "sha256": "3253399dac3518ef3b88d59c6cea1226a501353c653e8f7ea0bbb834100fd2a5",
+      "r34_byte_match": true,
+      "depth": "16",
+      "color_space": "sRGB"
+    },
+    "metallic.png": {
+      "decoded_pixel_format": "rgba64be",
+      "sha256": "7fb76c635ba068b019625618476e5d4165445854917f1c44170c5007e354f81c",
+      "r34_byte_match": true,
+      "depth": "16",
+      "color_space": "Non-Color"
+    },
+    "roughness.png": {
+      "decoded_pixel_format": "rgba64be",
+      "sha256": "304cf69dbb938a9cb957f1daf4e955089e1e0dc29d5e71ca6dbd08ba45f47953",
+      "r34_byte_match": true,
+      "depth": "16",
+      "color_space": "Non-Color"
+    },
+    "normal.png": {
+      "decoded_pixel_format": "rgba64be",
+      "sha256": "c60ed66d601969a5ac7a41879026f1ac3cb938517aafae3bdc6ca0268e2d5eb4",
+      "r34_byte_match": true,
+      "depth": "16",
+      "color_space": "Non-Color"
+    },
+    "height.exr": {
+      "decoded_pixel_format": "gbrapf32le",
+      "sha256": "606988abcb0414b3b0f953d86b370f25c06c7630535b0fc4903536d6a71d169d",
+      "r34_byte_match": true,
+      "depth": "32",
+      "color_space": "Non-Color"
+    },
+    "coat_weight.png": {
+      "decoded_pixel_format": "rgba64be",
+      "sha256": "e9033573de097a0670c051990c4ce620787cd75c1c67aa70b1b97d5a8cde79d5",
+      "r34_byte_match": true,
+      "depth": "16",
+      "color_space": "Non-Color"
+    },
+    "coat_roughness.png": {
+      "decoded_pixel_format": "rgba64be",
+      "sha256": "665eedea96c05ffbf818cfc096c1dc925eaf1aca817131c5dece3e64ffd76d37",
+      "r34_byte_match": true,
+      "depth": "16",
+      "color_space": "Non-Color"
+    },
+    "ior.png": {
+      "decoded_pixel_format": "rgba64be",
+      "sha256": "70cbba6762015ed60f5aaede0075c2a25b84b7fa549aebb9309dd0ae0c0a9ecf",
+      "r34_byte_match": true,
+      "depth": "16",
+      "color_space": "Non-Color"
+    },
+    "transmission.png": {
+      "decoded_pixel_format": "rgba64be",
+      "sha256": "0fb44dcd20592ab60d1721a9f81042f6a58724f34033201cd95733963f3ef34b",
+      "r34_byte_match": true,
+      "depth": "16",
+      "color_space": "Non-Color"
+    },
+    "alpha.png": {
+      "decoded_pixel_format": "rgba64be",
+      "sha256": "564f33d61a7f25d3c50f435fc39b860058c7b5d9a558f27aded2f85c65e52e42",
+      "r34_byte_match": true,
+      "depth": "16",
+      "color_space": "Non-Color"
+    }
+  },
+  "views": {
+    "latch_soft": {
+      "ortho_scale_BU": 0.12262646108865738,
+      "camera_matrix": [
+        [
+          0.7071067690849304,
+          -0.24184483289718628,
+          0.6644630432128906,
+          1.7850371599197388
+        ],
+        [
+          0.7071068286895752,
+          0.24184460937976837,
+          -0.6644630432128906,
+          -1.7991971969604492
+        ],
+        [
+          1.2785159242412192e-07,
+          0.9396926760673523,
+          0.34202006459236145,
+          0.8903047442436218
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "focus_bbox_xyz": [
+        0.78,
+        0.0,
+        0.6845238095238095
+      ],
+      "centered_world_target": [
+        0.17584000527858734,
+        -0.1899999976158142,
+        0.06199999898672104
+      ],
+      "engine": "CYCLES CPU",
+      "author_sha256": "283caf3e11d1c90625cd524c9a987a452c01e49f6d40887087fd0ff7552d1e4b",
+      "reconstructed_sha256": "504fce2569aa10d7d6bca3e652d11f99cda0481e8d70be22f53b2aa7378ff05a",
+      "display_rgb8_diff": {
+        "mean_abs": 0.06778335571289062,
+        "p95_abs": 1.0,
+        "p99_abs": 1.0,
+        "max_abs": 9,
+        "pixels_any_channel_gt2": 1064,
+        "pixels_any_channel_gt20": 0,
+        "peak_xy_channel": [
+          317,
+          173,
+          0
+        ]
+      },
+      "latch_rois": {
+        "latch_face": {
+          "xyxy": [
+            218,
+            180,
+            301,
+            295
+          ],
+          "mean_abs": 0.0068796926837785925,
+          "p95_abs": 0.0
+        },
+        "painted_lid_edge": {
+          "xyxy": [
+            8,
+            3,
+            190,
+            65
+          ],
+          "mean_abs": 0.06309819213045019,
+          "p95_abs": 1.0
+        },
+        "below_left_of_latch": {
+          "xyxy": [
+            120,
+            265,
+            188,
+            420
+          ],
+          "mean_abs": 0.15512333965844402,
+          "p95_abs": 1.0
+        }
+      }
+    },
+    "latch_raking": {
+      "ortho_scale_BU": 0.12262646108865738,
+      "camera_matrix": [
+        [
+          0.7071067690849304,
+          -0.24184483289718628,
+          0.6644630432128906,
+          1.7850371599197388
+        ],
+        [
+          0.7071068286895752,
+          0.24184460937976837,
+          -0.6644630432128906,
+          -1.7991971969604492
+        ],
+        [
+          1.2785159242412192e-07,
+          0.9396926760673523,
+          0.34202006459236145,
+          0.8903047442436218
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "focus_bbox_xyz": [
+        0.78,
+        0.0,
+        0.6845238095238095
+      ],
+      "centered_world_target": [
+        0.17584000527858734,
+        -0.1899999976158142,
+        0.06199999898672104
+      ],
+      "engine": "CYCLES CPU",
+      "author_sha256": "79b9c529a512086e2e0ebfa0862faad2eb82b6fd9e061ebb3da9acd4816b33ed",
+      "reconstructed_sha256": "4253236fef9434e11cd339eba6a95de65b378223c87977f58b98f539e314df28",
+      "display_rgb8_diff": {
+        "mean_abs": 0.07047271728515625,
+        "p95_abs": 1.0,
+        "p99_abs": 1.0,
+        "max_abs": 43,
+        "pixels_any_channel_gt2": 1172,
+        "pixels_any_channel_gt20": 9,
+        "peak_xy_channel": [
+          317,
+          173,
+          2
+        ]
+      },
+      "latch_rois": {
+        "latch_face": {
+          "xyxy": [
+            218,
+            180,
+            301,
+            295
+          ],
+          "mean_abs": 0.007717827833071416,
+          "p95_abs": 0.0
+        },
+        "painted_lid_edge": {
+          "xyxy": [
+            8,
+            3,
+            190,
+            65
+          ],
+          "mean_abs": 0.04451731064634291,
+          "p95_abs": 0.0
+        },
+        "below_left_of_latch": {
+          "xyxy": [
+            120,
+            265,
+            188,
+            420
+          ],
+          "mean_abs": 0.11122707147375079,
+          "p95_abs": 1.0
+        }
+      }
+    },
+    "corner_soft": {
+      "ortho_scale_BU": 0.12262646108865738,
+      "camera_matrix": [
+        [
+          0.7071067690849304,
+          -0.24184483289718628,
+          0.6644630432128906,
+          1.9151971340179443
+        ],
+        [
+          0.7071068286895752,
+          0.24184460937976837,
+          -0.6644630432128906,
+          -1.741197109222412
+        ],
+        [
+          1.2785159242412192e-07,
+          0.9396926760673523,
+          0.34202006459236145,
+          0.7823047637939453
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "focus_bbox_xyz": [
+        0.9872611464968153,
+        0.15263157894736848,
+        0.3630952380952381
+      ],
+      "centered_world_target": [
+        0.3060000240802765,
+        -0.13199999928474426,
+        -0.04600000008940697
+      ],
+      "engine": "CYCLES CPU",
+      "author_sha256": "151df50f710dd37af7d6eaf3ae1b899b8265c1a64d048b23d88ee8a3654e415b",
+      "reconstructed_sha256": "1d92909677be73108d601c53ed6245a6ad0aca868d9f69e1ee3ca63a16f211e9",
+      "display_rgb8_diff": {
+        "mean_abs": 0.046376546223958336,
+        "p95_abs": 0.0,
+        "p99_abs": 1.0,
+        "max_abs": 5,
+        "pixels_any_channel_gt2": 146,
+        "pixels_any_channel_gt20": 0,
+        "peak_xy_channel": [
+          94,
+          49,
+          2
+        ]
+      },
+      "corner_rois": {
+        "inner_edge_chip": {
+          "xyxy": [
+            86,
+            100,
+            108,
+            452
+          ],
+          "mean_abs": 0.21758780991735538,
+          "p95_abs": 1.0,
+          "median_luma_display_codes_author": 94.07359999999998,
+          "median_luma_display_codes_reconstructed": 94.07359999999998
+        },
+        "adjacent_vertical_track": {
+          "xyxy": [
+            304,
+            125,
+            330,
+            418
+          ],
+          "mean_abs": 0.19160759604445612,
+          "p95_abs": 1.0,
+          "median_luma_display_codes_author": 93.5486,
+          "median_luma_display_codes_reconstructed": 93.62079999999999
+        },
+        "same_panel_control": {
+          "xyxy": [
+            370,
+            125,
+            396,
+            418
+          ],
+          "mean_abs": 0.002625360987135731,
+          "p95_abs": 0.0,
+          "median_luma_display_codes_author": 96.86099999999999,
+          "median_luma_display_codes_reconstructed": 96.86099999999999
+        }
+      }
+    },
+    "corner_raking": {
+      "ortho_scale_BU": 0.12262646108865738,
+      "camera_matrix": [
+        [
+          0.7071067690849304,
+          -0.24184483289718628,
+          0.6644630432128906,
+          1.9151971340179443
+        ],
+        [
+          0.7071068286895752,
+          0.24184460937976837,
+          -0.6644630432128906,
+          -1.741197109222412
+        ],
+        [
+          1.2785159242412192e-07,
+          0.9396926760673523,
+          0.34202006459236145,
+          0.7823047637939453
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "focus_bbox_xyz": [
+        0.9872611464968153,
+        0.15263157894736848,
+        0.3630952380952381
+      ],
+      "centered_world_target": [
+        0.3060000240802765,
+        -0.13199999928474426,
+        -0.04600000008940697
+      ],
+      "engine": "CYCLES CPU",
+      "author_sha256": "58e3ad03ada9a00edcd0636b6125cba735b6bf86de3864d934b7c66c9112f081",
+      "reconstructed_sha256": "42701bf3097b58774a0c7a542d01978e643722231ae6216afe0fd7f5c95b4dd6",
+      "display_rgb8_diff": {
+        "mean_abs": 0.026070912679036457,
+        "p95_abs": 0.0,
+        "p99_abs": 1.0,
+        "max_abs": 8,
+        "pixels_any_channel_gt2": 87,
+        "pixels_any_channel_gt20": 0,
+        "peak_xy_channel": [
+          26,
+          221,
+          1
+        ]
+      },
+      "corner_rois": {
+        "inner_edge_chip": {
+          "xyxy": [
+            86,
+            100,
+            108,
+            452
+          ],
+          "mean_abs": 0.12771177685950413,
+          "p95_abs": 1.0,
+          "median_luma_display_codes_author": 27.4528,
+          "median_luma_display_codes_reconstructed": 27.4528
+        },
+        "adjacent_vertical_track": {
+          "xyxy": [
+            304,
+            125,
+            330,
+            418
+          ],
+          "mean_abs": 0.09311280301041393,
+          "p95_abs": 1.0,
+          "median_luma_display_codes_author": 28.665399999999998,
+          "median_luma_display_codes_reconstructed": 28.7336
+        },
+        "same_panel_control": {
+          "xyxy": [
+            370,
+            125,
+            396,
+            418
+          ],
+          "mean_abs": 0.0016627286251859631,
+          "p95_abs": 0.0,
+          "median_luma_display_codes_author": 30.389799999999994,
+          "median_luma_display_codes_reconstructed": 30.389799999999994
+        }
+      }
+    }
+  },
+  "saved_readback_checks": {
+    "author_non_target_preservation": "pass",
+    "author_saved_reopen": "pass",
+    "author_render_decode": "pass",
+    "bake_non_target_preservation": "pass",
+    "rebuild_non_target_preservation": "pass",
+    "reconstructed_saved_reopen": "pass",
+    "disk_only_reconstruction": "pass",
+    "reconstructed_render_decode": "pass",
+    "source_and_resource_sha_unchanged": "pass"
+  },
+  "carry_reference_run": "0980652eee2943c8823bce172933c727",
+  "carry_reference_frame_sha256": "ce98a8fdf9091a0370ad6c368a861f2505301c311cb22d5b6513f86ca83ee46a"
+}

@@ -1,0 +1,49 @@
+{
+  "data": {
+    "author": {
+      "raking": {
+        "roi_xyxy": [
+          208,
+          150,
+          265,
+          450
+        ],
+        "median_display_luma_byte": 30.39,
+        "column_median_p95_minus_p05_byte": 0.787
+      },
+      "soft": {
+        "roi_xyxy": [
+          208,
+          150,
+          265,
+          450
+        ],
+        "median_display_luma_byte": 96.214,
+        "column_median_p95_minus_p05_byte": 1.517
+      }
+    },
+    "reconstructed": {
+      "raking": {
+        "roi_xyxy": [
+          208,
+          150,
+          265,
+          450
+        ],
+        "median_display_luma_byte": 30.39,
+        "column_median_p95_minus_p05_byte": 0.787
+      },
+      "soft": {
+        "roi_xyxy": [
+          208,
+          150,
+          265,
+          450
+        ],
+        "median_display_luma_byte": 96.214,
+        "column_median_p95_minus_p05_byte": 1.517
+      }
+    }
+  },
+  "scope": "exploratory fixed image ROI on the dark-side flat area; display luminance proxy includes all signals, not scene-linear or isolated runoff amplitude"
+}

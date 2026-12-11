@@ -1,0 +1,87 @@
+{
+  "durability": "no atomic publish or fsync guarantee tested",
+  "fresh_destination_retry": {
+    "exit_status": 0,
+    "per_file_sha256": {
+      "MAT_PaintedSteel_v001.blend": "41cd706859328016b4d5304f0579fe28d921867401ec3bd726d75d9281891207",
+      "README.md": "73e0b103edc93316512fc1ab12d8f60f78a60e84de991734f617f8e0a0f7cd00",
+      "verified.json": "3140e5e16e75cf71d36035a3b8f1794b155d9c5effcdfeca8878b62679a5c15f"
+    }
+  },
+  "kill_after_verified_closed_files": {
+    "MAT_PaintedSteel_v001.blend": "41cd706859328016b4d5304f0579fe28d921867401ec3bd726d75d9281891207"
+  },
+  "killed_exit_status": -9,
+  "partial_success_json": false,
+  "private_bundle_sha256": "3d0bd7c376fea0dd4226c14df1d00fedc99b3317d2a5e5983653710399e95867",
+  "races": [
+    {
+      "loser_status": 1,
+      "verified_file_count": 6,
+      "winner": "recipe"
+    },
+    {
+      "loser_status": 1,
+      "verified_file_count": 3,
+      "winner": "native"
+    },
+    {
+      "loser_status": 1,
+      "verified_file_count": 3,
+      "winner": "native"
+    },
+    {
+      "loser_status": 1,
+      "verified_file_count": 6,
+      "winner": "recipe"
+    },
+    {
+      "loser_status": 1,
+      "verified_file_count": 3,
+      "winner": "native"
+    },
+    {
+      "loser_status": 1,
+      "verified_file_count": 3,
+      "winner": "native"
+    },
+    {
+      "loser_status": 1,
+      "verified_file_count": 3,
+      "winner": "native"
+    },
+    {
+      "loser_status": 1,
+      "verified_file_count": 3,
+      "winner": "native"
+    },
+    {
+      "loser_status": 1,
+      "verified_file_count": 3,
+      "winner": "native"
+    },
+    {
+      "loser_status": 1,
+      "verified_file_count": 6,
+      "winner": "recipe"
+    },
+    {
+      "loser_status": 1,
+      "verified_file_count": 6,
+      "winner": "recipe"
+    },
+    {
+      "loser_status": 1,
+      "verified_file_count": 6,
+      "winner": "recipe"
+    }
+  ],
+  "same_destination_retry": {
+    "exit_status": 1,
+    "no_success_json": true,
+    "partial_unchanged": true
+  },
+  "scope": "isolated Linux host; R50 selector, no Blender or production",
+  "selector_sha256": "5db3b0f81a68a33de1b82df5a5e6c8541fe7c77d07f988e1550fd15976f19e7a",
+  "source_unchanged": true
+}

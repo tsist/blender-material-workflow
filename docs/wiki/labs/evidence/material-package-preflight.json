@@ -1,0 +1,48 @@
+{
+  "schema": "R50 package preflight report",
+  "evidence_level": "local deterministic build and host-only replay",
+  "trusted_fixture_candidate_sha256": "3d0bd7c376fea0dd4226c14df1d00fedc99b3317d2a5e5983653710399e95867",
+  "release": "0.1.0-research.1",
+  "tests": [
+    "test_bit_reproducible_from_separately_sorted_sources",
+    "test_existing_destination_never_overwritten",
+    "test_missing_asset_file_no_output",
+    "test_native_inspection_has_no_recipe_or_sample",
+    "test_old_recipe_payload_replaced_no_output",
+    "test_public_permission_is_not_inferred_from_repo_code_license",
+    "test_public_role_not_accepted_as_private_claim",
+    "test_recipe_binding_from_moved_copy_both_objects",
+    "test_unlisted_payload_no_output",
+    "test_wrong_outer_digest_no_output",
+    "test_wrong_release_no_output",
+    "test_wrong_usage_no_output"
+  ],
+  "target_requests": [
+    "CarryToolbox / UVMap / 0",
+    "ChestToolbox / UVMap / 0"
+  ],
+  "semantics": "recipe rebinds; native inspect only; no redistribution grant",
+  "code_route_review": {
+    "git_source": "225d8f602f1d750332abb7ff6e2671d4631207f1",
+    "version": "1.0.0",
+    "source_blobs": {
+      "protocol": "e86c050f70258d2bf7a7d39cbb7ac5001794161a",
+      "cli": "9ce09b1fbbe8c9672efb5c29ea16c8ff445af658",
+      "link_contract": "afb49cd60968ff0a2f1b89f9806287a8bcb87798",
+      "assets": "3d0021286201fb8e2a23435974cb4daae4a8f00f"
+    },
+    "conclusion": {
+      "material_native_brush_undo": "No such operation in inspected registered material commands",
+      "project_link_allowed": [
+        "Object",
+        "Collection"
+      ],
+      "asset_prepare": "extraction source-side, not independent material Append into recipient"
+    },
+    "status": "remote source reviewed; not installed; no Blender invoked for this package test"
+  },
+  "source_predecessors": [
+    "R43 private recipe package",
+    "R44 exact extract"
+  ]
+}

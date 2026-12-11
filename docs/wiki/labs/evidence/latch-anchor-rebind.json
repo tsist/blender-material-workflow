@@ -1,0 +1,394 @@
+{
+  "source_controls": {
+    "carry": {
+      "job": "54f2a0a272ee4dbea26e90ae06732aa5",
+      "source_sha256": "537214fbf4c462c2dc3e20f0eac16c94307eef46afed929cd36818319d8efaa5"
+    },
+    "chest": {
+      "job": "d098cd58cfef44f99699886d7b4042e6",
+      "source_sha256": "cb77e42d09321236f8a9ef61322b4b109a77d345e8af911fd7ff40d2605a7369"
+    }
+  },
+  "maps": {
+    "carry": {
+      "byte_identical": [
+        "alpha",
+        "coat_roughness",
+        "coat_weight",
+        "height",
+        "ior",
+        "metallic",
+        "normal",
+        "transmission"
+      ],
+      "changed": [
+        "base_color",
+        "roughness"
+      ]
+    },
+    "chest": {
+      "byte_identical": [
+        "alpha",
+        "coat_roughness",
+        "coat_weight",
+        "height",
+        "ior",
+        "metallic",
+        "normal",
+        "transmission"
+      ],
+      "changed": [
+        "base_color",
+        "roughness"
+      ]
+    }
+  },
+  "frames": {
+    "carry/author/latch_soft": {
+      "farther_than_roi_plus_12px": {
+        "pixels": 247228,
+        "peak": 1,
+        "mean_abs": 0.00186,
+        "ge3": 0,
+        "ge5": 0
+      },
+      "full": {
+        "pixels": 262144,
+        "peak": 29,
+        "mean_abs": 0.17014,
+        "ge3": 2991,
+        "ge5": 2667
+      },
+      "expected_projected_prism_bbox": [
+        140,
+        302,
+        257,
+        386
+      ],
+      "inside": {
+        "pixels": 9828,
+        "peak": 29,
+        "mean_abs": 4.45777,
+        "ge3": 2991,
+        "ge5": 2667
+      }
+    },
+    "carry/reconstructed/latch_soft": {
+      "farther_than_roi_plus_12px": {
+        "pixels": 247228,
+        "peak": 1,
+        "mean_abs": 0.00199,
+        "ge3": 0,
+        "ge5": 0
+      },
+      "full": {
+        "pixels": 262144,
+        "peak": 28,
+        "mean_abs": 0.17097,
+        "ge3": 3016,
+        "ge5": 2686
+      },
+      "expected_projected_prism_bbox": [
+        140,
+        302,
+        257,
+        386
+      ],
+      "inside": {
+        "pixels": 9828,
+        "peak": 28,
+        "mean_abs": 4.46968,
+        "ge3": 3016,
+        "ge5": 2686
+      }
+    },
+    "chest/author/latch_soft": {
+      "farther_than_roi_plus_12px": {
+        "pixels": 247228,
+        "peak": 1,
+        "mean_abs": 0.00217,
+        "ge3": 0,
+        "ge5": 0
+      },
+      "full": {
+        "pixels": 262144,
+        "peak": 27,
+        "mean_abs": 0.1762,
+        "ge3": 3006,
+        "ge5": 2719
+      },
+      "expected_projected_prism_bbox": [
+        205,
+        296,
+        322,
+        380
+      ],
+      "inside": {
+        "pixels": 9828,
+        "peak": 27,
+        "mean_abs": 4.60053,
+        "ge3": 3006,
+        "ge5": 2719
+      }
+    },
+    "chest/author/latch_raking": {
+      "farther_than_roi_plus_12px": {
+        "pixels": 247228,
+        "peak": 1,
+        "mean_abs": 0.00263,
+        "ge3": 0,
+        "ge5": 0
+      },
+      "full": {
+        "pixels": 262144,
+        "peak": 21,
+        "mean_abs": 0.13218,
+        "ge3": 2809,
+        "ge5": 2453
+      },
+      "expected_projected_prism_bbox": [
+        205,
+        296,
+        322,
+        380
+      ],
+      "inside": {
+        "pixels": 9828,
+        "peak": 21,
+        "mean_abs": 3.41768,
+        "ge3": 2809,
+        "ge5": 2453
+      }
+    },
+    "chest/author/corner_soft": {
+      "farther_than_roi_plus_12px": {
+        "pixels": 262144,
+        "peak": 1,
+        "mean_abs": 0.00032,
+        "ge3": 0,
+        "ge5": 0
+      },
+      "full": {
+        "pixels": 262144,
+        "peak": 1,
+        "mean_abs": 0.00032,
+        "ge3": 0,
+        "ge5": 0
+      }
+    },
+    "chest/author/corner_raking": {
+      "farther_than_roi_plus_12px": {
+        "pixels": 262144,
+        "peak": 1,
+        "mean_abs": 0.00018,
+        "ge3": 0,
+        "ge5": 0
+      },
+      "full": {
+        "pixels": 262144,
+        "peak": 1,
+        "mean_abs": 0.00018,
+        "ge3": 0,
+        "ge5": 0
+      }
+    },
+    "chest/reconstructed/latch_soft": {
+      "farther_than_roi_plus_12px": {
+        "pixels": 247228,
+        "peak": 1,
+        "mean_abs": 0.00202,
+        "ge3": 0,
+        "ge5": 0
+      },
+      "full": {
+        "pixels": 262144,
+        "peak": 27,
+        "mean_abs": 0.17654,
+        "ge3": 3069,
+        "ge5": 2735
+      },
+      "expected_projected_prism_bbox": [
+        205,
+        296,
+        322,
+        380
+      ],
+      "inside": {
+        "pixels": 9828,
+        "peak": 27,
+        "mean_abs": 4.61508,
+        "ge3": 3069,
+        "ge5": 2735
+      }
+    },
+    "chest/reconstructed/latch_raking": {
+      "farther_than_roi_plus_12px": {
+        "pixels": 247228,
+        "peak": 1,
+        "mean_abs": 0.00266,
+        "ge3": 0,
+        "ge5": 0
+      },
+      "full": {
+        "pixels": 262144,
+        "peak": 21,
+        "mean_abs": 0.13218,
+        "ge3": 2833,
+        "ge5": 2467
+      },
+      "expected_projected_prism_bbox": [
+        205,
+        296,
+        322,
+        380
+      ],
+      "inside": {
+        "pixels": 9828,
+        "peak": 21,
+        "mean_abs": 3.41534,
+        "ge3": 2833,
+        "ge5": 2467
+      }
+    },
+    "chest/reconstructed/corner_soft": {
+      "farther_than_roi_plus_12px": {
+        "pixels": 262144,
+        "peak": 1,
+        "mean_abs": 0.00034,
+        "ge3": 0,
+        "ge5": 0
+      },
+      "full": {
+        "pixels": 262144,
+        "peak": 1,
+        "mean_abs": 0.00034,
+        "ge3": 0,
+        "ge5": 0
+      }
+    },
+    "chest/reconstructed/corner_raking": {
+      "farther_than_roi_plus_12px": {
+        "pixels": 262144,
+        "peak": 1,
+        "mean_abs": 0.00017,
+        "ge3": 0,
+        "ge5": 0
+      },
+      "full": {
+        "pixels": 262144,
+        "peak": 1,
+        "mean_abs": 0.00017,
+        "ge3": 0,
+        "ge5": 0
+      }
+    }
+  },
+  "uncompared_new_frames": [
+    "carry-author-runoff_raking.png",
+    "carry-author-runoff_soft.png",
+    "carry-reconstructed-runoff_raking.png",
+    "carry-reconstructed-runoff_soft.png"
+  ],
+  "anchors": {
+    "carry_executed": [
+      [
+        [
+          -0.1624400019645691,
+          -0.1379999965429306,
+          0.12099999934434891
+        ],
+        [
+          -0.11643999814987183,
+          -0.10999999940395355,
+          0.17499999701976776
+        ]
+      ],
+      [
+        [
+          0.11643999814987183,
+          -0.1379999965429306,
+          0.12099999934434891
+        ],
+        [
+          0.1624400019645691,
+          -0.10999999940395355,
+          0.17499999701976776
+        ]
+      ]
+    ],
+    "chest_executed": [
+      [
+        [
+          -0.19884000000000002,
+          -0.2,
+          0.203
+        ],
+        [
+          -0.15284000000000003,
+          -0.172,
+          0.257
+        ]
+      ],
+      [
+        [
+          0.15284000000000003,
+          -0.2,
+          0.203
+        ],
+        [
+          0.19884000000000002,
+          -0.172,
+          0.257
+        ]
+      ]
+    ],
+    "mask_requires_images": false
+  },
+  "parameters": "OBJECT bounds + forward normal, tapered X/Z, noise and MAXIMUM with baseline dust. No UV-image input. Source centers from camera receipts.",
+  "stale_negative": {
+    "job": "266a27b3d31f42929e7fbef261122d8d",
+    "bands": [
+      {
+        "xyxy": [
+          112,
+          275,
+          133,
+          293
+        ],
+        "chest_wall_at_stale_Carry_anchor": {
+          "pixels": 378,
+          "peak": 18,
+          "mean_abs": 1.85185,
+          "ge3": 71,
+          "ge5": 50
+        }
+      },
+      {
+        "xyxy": [
+          235,
+          317,
+          256,
+          335
+        ],
+        "chest_wall_at_stale_Carry_anchor": {
+          "pixels": 378,
+          "peak": 27,
+          "mean_abs": 2.79894,
+          "ge3": 81,
+          "ge5": 65
+        }
+      }
+    ],
+    "far": {
+      "pixels": 259916,
+      "peak": 1,
+      "mean_abs": 0.00436,
+      "ge3": 0,
+      "ge5": 0
+    },
+    "scope": "Chest preview only (no bake) with Carry numeric anchors, versus R34 exact native preview. Projected on Chest main box front Y=-.173. Two bands on panel do not align with hardware."
+  },
+  "blender": "5.3.0 (02f0899d78e3)",
+  "cli": "0.64.0 (4046c7a8677514e45b2490a12133b9e587ec279f)",
+  "plugin": "0f39fcf0c62ee71f8264e807b52d18722ed20388"
+}

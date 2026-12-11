@@ -1,0 +1,104 @@
+{
+  "alpha_sentinels": [
+    32,
+    96,
+    160,
+    224
+  ],
+  "box_mip": "1/4",
+  "fixture_sha256": "37c3577d143071b42dd46e9d942b157837eb25c6340112171d7faecaa987b14e",
+  "image": {
+    "alpha_extrema": [
+      0,
+      255
+    ],
+    "height": 1024,
+    "sha256": "19c705f7e207384ca1ab01e0665601c051ca33c5848c03ce4fffad625b416b53",
+    "width": 1024
+  },
+  "intentional_failures": {
+    "cutoff_omitted": {
+      "MatCutoff75": [
+        "cutoff"
+      ]
+    },
+    "factor_halved": {
+      "MatCutoff25": [
+        "factor_alpha"
+      ]
+    },
+    "wrong_uv": {
+      "MatCutoffDefault": [
+        "uv"
+      ]
+    }
+  },
+  "materials": {
+    "MatBlend": {
+      "cutoff": null,
+      "cutoff_explicit": false,
+      "factor_alpha": 1,
+      "image": 3,
+      "mode": "BLEND",
+      "texture": 3,
+      "uv": 0
+    },
+    "MatCutoff25": {
+      "cutoff": 0.25,
+      "cutoff_explicit": true,
+      "factor_alpha": 1,
+      "image": 3,
+      "mode": "MASK",
+      "texture": 3,
+      "uv": 0
+    },
+    "MatCutoff75": {
+      "cutoff": 0.75,
+      "cutoff_explicit": true,
+      "factor_alpha": 1,
+      "image": 3,
+      "mode": "MASK",
+      "texture": 3,
+      "uv": 0
+    },
+    "MatCutoffDefault": {
+      "cutoff": 0.5,
+      "cutoff_explicit": false,
+      "factor_alpha": 1,
+      "image": 3,
+      "mode": "MASK",
+      "texture": 3,
+      "uv": 0
+    },
+    "MatOpaque": {
+      "cutoff": null,
+      "cutoff_explicit": false,
+      "factor_alpha": 1,
+      "image": 3,
+      "mode": "OPAQUE",
+      "texture": 3,
+      "uv": 0
+    }
+  },
+  "scope": "GLB payload and CPU arithmetic; no renderer or Blender export",
+  "visible": [
+    [
+      false,
+      true,
+      true,
+      true
+    ],
+    [
+      false,
+      false,
+      true,
+      true
+    ],
+    [
+      false,
+      false,
+      false,
+      true
+    ]
+  ]
+}

@@ -1,0 +1,259 @@
+{
+  "jobs": {
+    "r46_zero": "77b6130b67ce44979b9535f57d1863fb",
+    "r46_broad": "13786b083d734a1892ab12453ad0796e",
+    "r47_seam": "d3dea54018734b63b0bb31989d336e27"
+  },
+  "geometry": {
+    "broad_r46": {
+      "nonzero": 1088,
+      "weighted_mean_distance_from_seam_bu": 0.013399550932177994,
+      "max_distance_from_seam_bu": 0.0238296746857566,
+      "weighted_signal_sum": 334.63067063401235,
+      "peak": 0.8170748455024033
+    },
+    "seam_r47": {
+      "nonzero": 237,
+      "weighted_mean_distance_from_seam_bu": 0.0031192116824173173,
+      "max_distance_from_seam_bu": 0.007224599552056024,
+      "weighted_signal_sum": 22.1293354695964,
+      "peak": 0.37793545433737696
+    },
+    "seam_mask_sha256": "80dfd8695b35cec0e1360f8d2156161e927422853ff5f6f16408c3c6eb912ca1"
+  },
+  "maps": {
+    "base_color": {
+      "changed_texels": 358,
+      "other_face_changes": 0,
+      "max_mask_distance_px": 1.4142135623730951,
+      "max_rgba16_delta": 5699
+    },
+    "roughness": {
+      "changed_texels": 351,
+      "other_face_changes": 0,
+      "max_mask_distance_px": 1.4142135623730951,
+      "max_rgba16_delta": 7761
+    }
+  },
+  "same_camera_and_lighting_slots": true,
+  "map_channels_identical": [
+    "alpha",
+    "coat_roughness",
+    "coat_weight",
+    "height",
+    "ior",
+    "metallic",
+    "normal",
+    "transmission"
+  ],
+  "views": {
+    "author_latch_soft": {
+      "seam_support_new": {
+        "px": 1045,
+        "mean": 6.589473684210526,
+        "p95": 14.0,
+        "peak": 17,
+        "ge5": 667
+      },
+      "seam_support_broad": {
+        "px": 1045,
+        "mean": 3.4373205741626793,
+        "p95": 16.0,
+        "peak": 23,
+        "ge5": 265
+      },
+      "face_new": {
+        "px": 21526,
+        "mean": 0.40569543807488617,
+        "p95": 2.0,
+        "peak": 17,
+        "ge5": 667
+      },
+      "face_broad": {
+        "px": 21526,
+        "mean": 4.793737805444579,
+        "p95": 29.0,
+        "peak": 38,
+        "ge5": 5051
+      },
+      "front_more_than_12px_from_mask_new": {
+        "px": 18084,
+        "mean": 0.02117894271178943,
+        "p95": 0.0,
+        "peak": 1,
+        "ge5": 0
+      },
+      "front_more_than_12px_from_mask_broad": {
+        "px": 18084,
+        "mean": 4.733742534837425,
+        "p95": 30.0,
+        "peak": 38,
+        "ge5": 4041
+      },
+      "clean_control_new": {
+        "px": 4158,
+        "mean": 0.0,
+        "p95": 0.0,
+        "peak": 0,
+        "ge5": 0
+      },
+      "old_support_count": 5617
+    },
+    "author_latch_raking": {
+      "seam_support_new": {
+        "px": 1045,
+        "mean": 4.904306220095694,
+        "p95": 11.0,
+        "peak": 14,
+        "ge5": 506
+      },
+      "seam_support_broad": {
+        "px": 1045,
+        "mean": 2.594258373205742,
+        "p95": 13.0,
+        "peak": 17,
+        "ge5": 221
+      },
+      "face_new": {
+        "px": 21526,
+        "mean": 0.321611074979095,
+        "p95": 1.0,
+        "peak": 14,
+        "ge5": 506
+      },
+      "face_broad": {
+        "px": 21526,
+        "mean": 3.7320914243240733,
+        "p95": 23.0,
+        "peak": 29,
+        "ge5": 4720
+      },
+      "front_more_than_12px_from_mask_new": {
+        "px": 18084,
+        "mean": 0.030579517805795178,
+        "p95": 0.0,
+        "peak": 1,
+        "ge5": 0
+      },
+      "front_more_than_12px_from_mask_broad": {
+        "px": 18084,
+        "mean": 3.6846383543463834,
+        "p95": 23.0,
+        "peak": 29,
+        "ge5": 3812
+      },
+      "clean_control_new": {
+        "px": 4158,
+        "mean": 0.0,
+        "p95": 0.0,
+        "peak": 0,
+        "ge5": 0
+      },
+      "old_support_count": 5617
+    },
+    "reconstructed_latch_soft": {
+      "seam_support_new": {
+        "px": 1045,
+        "mean": 6.422966507177033,
+        "p95": 13.0,
+        "peak": 16,
+        "ge5": 666
+      },
+      "seam_support_broad": {
+        "px": 1045,
+        "mean": 3.463157894736842,
+        "p95": 16.0,
+        "peak": 23,
+        "ge5": 267
+      },
+      "face_new": {
+        "px": 21526,
+        "mean": 0.40295456657065876,
+        "p95": 2.0,
+        "peak": 16,
+        "ge5": 669
+      },
+      "face_broad": {
+        "px": 21526,
+        "mean": 4.784632537396637,
+        "p95": 29.0,
+        "peak": 38,
+        "ge5": 5064
+      },
+      "front_more_than_12px_from_mask_new": {
+        "px": 18084,
+        "mean": 0.0203494802034948,
+        "p95": 0.0,
+        "peak": 1,
+        "ge5": 0
+      },
+      "front_more_than_12px_from_mask_broad": {
+        "px": 18084,
+        "mean": 4.721466489714665,
+        "p95": 29.0,
+        "peak": 38,
+        "ge5": 4047
+      },
+      "clean_control_new": {
+        "px": 4158,
+        "mean": 0.0,
+        "p95": 0.0,
+        "peak": 0,
+        "ge5": 0
+      },
+      "old_support_count": 5617
+    },
+    "reconstructed_latch_raking": {
+      "seam_support_new": {
+        "px": 1045,
+        "mean": 4.755980861244019,
+        "p95": 10.0,
+        "peak": 13,
+        "ge5": 492
+      },
+      "seam_support_broad": {
+        "px": 1045,
+        "mean": 2.590430622009569,
+        "p95": 13.0,
+        "peak": 17,
+        "ge5": 221
+      },
+      "face_new": {
+        "px": 21526,
+        "mean": 0.32240081761590633,
+        "p95": 2.0,
+        "peak": 13,
+        "ge5": 492
+      },
+      "face_broad": {
+        "px": 21526,
+        "mean": 3.7321378797732976,
+        "p95": 23.0,
+        "peak": 29,
+        "ge5": 4727
+      },
+      "front_more_than_12px_from_mask_new": {
+        "px": 18084,
+        "mean": 0.03124308781243088,
+        "p95": 0.0,
+        "peak": 1,
+        "ge5": 0
+      },
+      "front_more_than_12px_from_mask_broad": {
+        "px": 18084,
+        "mean": 3.683753594337536,
+        "p95": 23.0,
+        "peak": 29,
+        "ge5": 3818
+      },
+      "clean_control_new": {
+        "px": 4158,
+        "mean": 0.0,
+        "p95": 0.0,
+        "peak": 0,
+        "ge5": 0
+      },
+      "old_support_count": 5617
+    }
+  }
+}

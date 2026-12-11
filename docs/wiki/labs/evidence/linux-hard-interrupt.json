@@ -1,0 +1,45 @@
+{
+  "toolchain": {
+    "blender": "5.3.0 02f0899d78e3",
+    "cli": "0.64.0 4046c7a",
+    "material": "0f39fcf0",
+    "compat_sha256": "ee6b5215046b1d50cd8a8ec263577caad48847743023d26cf011ffb48b5b0c24",
+    "probe_file_sha256": "c8bc8894c8b2145af224bc44a824bb8bed9700b0fc7d6c13dd4acbf4fe4e8c23",
+    "pristine_file_sha256": "b066e21e4b1a6543c86aac7fe67617fc09b0fac60b81186b446f39ac53e790af"
+  },
+  "interrupted": {
+    "job_id": "5646fd6912854b9ab80732fdb6f369e1",
+    "state": "failed",
+    "cli_exit_code": 5,
+    "worker_exit": -9,
+    "error": "WORKER_FAILED",
+    "first_channel": "roughness",
+    "first_sha256": "e6ab98d98ec5e80a0473363df4cb17e7bc5bb447be63f3527bd70a39f68065d4",
+    "remaining_pngs": 1,
+    "partial_report": false,
+    "complete_bake_report": false,
+    "reconstruction": false,
+    "author": true
+  },
+  "retry": {
+    "job_id": "100929ffdf344ccd9265c3c8e6f6f322",
+    "state": "succeeded",
+    "channels": {
+      "roughness": "e6ab98d98ec5e80a0473363df4cb17e7bc5bb447be63f3527bd70a39f68065d4",
+      "base_color": "e9fe028a3e6a9b6a3b4d97921f9d9faff157821827f88f5ce42d3df2d8ae2a3c",
+      "metallic": "7609f5f045af440a0fcd3c64b42895af255d81d80174e9a0f1e6a3e6751b2ea1",
+      "alpha": "d644acfd0ec0256a2a385541203650d0cac91cea1b3cd8f48b55d813039e3981",
+      "transmission": "fe1aa2bcee9772be4bcc03f0e959c8ee082d9239a8f0f8d940d87af9ed76209d",
+      "ior": "9a773418c080c5869f095daba1251b8abc8d4f181366d057b8b30aa87a077295",
+      "coat_weight": "30735a28a2bb043e20591228a2df19b87ddc5ba8f7db9b3deffa10313f4f3d73",
+      "coat_roughness": "f67e3cf26fd0fbbf0d9e55452ff9c83c55e6644cd3daa2f6e31ea6ca7520168a",
+      "height": "d2e105d70b698fd27bf5f2e8b50df8cfdd31926c2a1300c5314b0c0e2bb5edce"
+    },
+    "size": 128,
+    "png_bit_depth": 16,
+    "height_exr_bit_depth": 32,
+    "reconstruction_save_reopen": "pass"
+  },
+  "source_sha256": "537214fbf4c462c2dc3e20f0eac16c94307eef46afed929cd36818319d8efaa5",
+  "resource_sha256": "4262b8175c15c452029f842d332fab02a92da363bee19c36d8aa40d4a1b4a4a7"
+}

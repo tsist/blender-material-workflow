@@ -1,0 +1,126 @@
+{
+  "cli": "0.64.0 4046c7a",
+  "material": "0f39fcf0",
+  "mesh_prep": "0.63.1 R3",
+  "blender": "5.3.0 02f0899d78e3",
+  "recipe_equal_except_target_and_image_path": true,
+  "renamed_image_sha256": "4262b8175c15c452029f842d332fab02a92da363bee19c36d8aa40d4a1b4a4a7",
+  "helper_sha": {
+    "carry": {
+      "rimPressure": "04a9578986c5e73cbf1923b5552ffb0d64a0ab555e64fc53397884fd88521227",
+      "shelter": "27486f637663a1c9090e51ceacf51b3764c31cb98583194e7f3db78b60a15c5a"
+    },
+    "chest": {
+      "rimPressure": "c60939b5e76d77628fde48e276c0978688341b05036a267d178447ac7d50cba1",
+      "shelter": "5409e24f029acdef53f14f7e2710c8cd2e134193d3b5c31e689a355b7d4d228c"
+    },
+    "chest_decoy": {
+      "rimPressure": "c60939b5e76d77628fde48e276c0978688341b05036a267d178447ac7d50cba1",
+      "shelter": "5409e24f029acdef53f14f7e2710c8cd2e134193d3b5c31e689a355b7d4d228c"
+    }
+  },
+  "export_sha": {
+    "carry": {
+      "base_color": "d0442dded21148d57b7fe3a32ad8e229d0943b7c8e960f824aa1b8951ea243ba",
+      "roughness": "435845a5b228aedf50dcf2e4dae693561f8d1be4293fd49984863d241d5e6a71",
+      "normal": "beafb9166a633cec5d99ee7860acd4867148925104038ab14e239a9b55806b26",
+      "metallic": "85cfd6ebfe43fa8694c6c448f50dd5ba9a12a110e95526dda3f30e70d1cea73d",
+      "alpha": "ebbbe6bdc54de96ac814c70b9c911dedcb01a134613cdf094d1fd125cbe69359",
+      "transmission": "fa7f6061c872ffb0e4803394b1a1a92207caebd2542ac324cb508ab7b3c204d5",
+      "ior": "0b0a0fc03238b70f943c90df0beaa8a52ae317ddb84a140c4c17281ff68e6ef2",
+      "coat_weight": "40373fab2b59e770d5e66aa3a203acb56147128a59410eb3cf57e8bccb25c2e3",
+      "coat_roughness": "50a184d362140294ef37c9ffb57619ba061536962f004bbe55ad40d0db18ca78"
+    },
+    "chest": {
+      "base_color": "59003ab2948b061320a29312e0ee9a48f77b63f2baccb725c7833e0b68a26131",
+      "roughness": "9318b07916e346b28f4a36fa8aaf6c737aa99042330e41c5164011af7e411370",
+      "normal": "e6a1ef96c4356d7895c04f4b28c58dfff45cceb503d6367d6f3e3c30278e37a5",
+      "metallic": "d8d3be397e240f8b4243e4b434e6c06a4de79f73d6cabc503da26e963447083f",
+      "alpha": "91aaeeacb79a4cca3c1634d2aa57bedc255c5009722b41f63c17a17fc8a9f10c",
+      "transmission": "cb3511a09b09157fd448e5420c878e20165a15f22a1f74cdee5cfde799f156f5",
+      "ior": "a5839b37c86e40d2061d39221a1178e99f1ce00fb6d251046aed10e26dbd60dc",
+      "coat_weight": "ff9f060d1fa090aaacf93ba79334b519ed49c534161d0307ee904e47a450d0b4",
+      "coat_roughness": "1a7e0709aa4205a23e342a220389d93fa33d0b24c485a256eae1a35c958af600"
+    },
+    "chest_decoy": {
+      "base_color": "59003ab2948b061320a29312e0ee9a48f77b63f2baccb725c7833e0b68a26131",
+      "roughness": "9318b07916e346b28f4a36fa8aaf6c737aa99042330e41c5164011af7e411370",
+      "normal": "e6a1ef96c4356d7895c04f4b28c58dfff45cceb503d6367d6f3e3c30278e37a5",
+      "metallic": "d8d3be397e240f8b4243e4b434e6c06a4de79f73d6cabc503da26e963447083f",
+      "alpha": "91aaeeacb79a4cca3c1634d2aa57bedc255c5009722b41f63c17a17fc8a9f10c",
+      "transmission": "cb3511a09b09157fd448e5420c878e20165a15f22a1f74cdee5cfde799f156f5",
+      "ior": "a5839b37c86e40d2061d39221a1178e99f1ce00fb6d251046aed10e26dbd60dc",
+      "coat_weight": "ff9f060d1fa090aaacf93ba79334b519ed49c534161d0307ee904e47a450d0b4",
+      "coat_roughness": "1a7e0709aa4205a23e342a220389d93fa33d0b24c485a256eae1a35c958af600"
+    }
+  },
+  "runtime_job_ids": {
+    "carry": "8829cd2892c743dbb20f5f231f7175d5",
+    "chest": "2f9510f8df7d4a709d07d5aec6ba7775",
+    "chest_decoy": "597dff7f847e4a2e963750a4ec0c1b78",
+    "author_only_cold": "320dd7c84941405bb30ccdc2858d6494",
+    "reconstruction_cold": "4fa26b0d4b4945de96857a82cf8dacf4"
+  },
+  "cold": {
+    "author_packed_sha": {
+      "4262b8175c15c452029f842d332fab02a92da363bee19c36d8aa40d4a1b4a4a7.png": "4262b8175c15c452029f842d332fab02a92da363bee19c36d8aa40d4a1b4a4a7",
+      "rimPressure.png": "c60939b5e76d77628fde48e276c0978688341b05036a267d178447ac7d50cba1",
+      "shelter.png": "5409e24f029acdef53f14f7e2710c8cd2e134193d3b5c31e689a355b7d4d228c"
+    },
+    "reconstructed_relative_maps": 9,
+    "active_uv": [
+      {
+        "name": "UVMap",
+        "active": false,
+        "active_render": false,
+        "degenerate_triangles": 0,
+        "sha256": "c1f21eb133cee9f1fb1d73b0e24627c1b94c5fe798fb2d756a3ef9b8908d4b4d"
+      },
+      {
+        "name": "DecoyActiveUV",
+        "active": true,
+        "active_render": true,
+        "degenerate_triangles": 1384,
+        "sha256": "2400112ff061d9cc14868a52bf3daa4e6814672ba4ef2f235eae82154bdc1a22"
+      }
+    ],
+    "explicit_reconstruction_uv": {
+      "ShaderNodeUVMap": "UVMap",
+      "ShaderNodeNormalMap": "UVMap"
+    },
+    "slot0_faces": 664,
+    "slot_index_sha256": "d8d7fd075803b6883699e3b3f8b30636859f50fb3cd083dfd3a74f36a18ae730"
+  },
+  "negative_controls": {
+    "missinguv": {
+      "job_id": "2406f4dc6a5847d284437693d84bab7c",
+      "code": "NOT_FOUND",
+      "matched": "Target UV layer missing",
+      "author_saved": false
+    },
+    "badhash": {
+      "job_id": "5a372db6c65842c8bc9a0b0403f34223",
+      "code": "CONFLICT",
+      "matched": "hash changed",
+      "author_saved": false
+    },
+    "unusedslot": {
+      "job_id": "9bcc3adecd4647478913d362681e5e4c",
+      "code": "INVALID_REQUEST",
+      "matched": "cannot leave empty gaps",
+      "author_saved": false
+    },
+    "decoy-negative": {
+      "job_id": "fe4eed5b018349c9ba9e23105d53edfc",
+      "code": "INVALID_REQUEST",
+      "matched": "UV layer has no non-degenerate polygon area",
+      "author_saved": false
+    },
+    "contiguous-unused": {
+      "job_id": "cecf3006c6c342e2911be7f78800e361",
+      "code": "INVALID_REQUEST",
+      "matched": "Material is not used by any target polygon",
+      "author_saved": true
+    }
+  }
+}

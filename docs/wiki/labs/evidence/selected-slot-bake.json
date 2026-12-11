@@ -1,0 +1,138 @@
+{
+  "toolchain": {
+    "blender": "5.3.0 02f0899d78e3",
+    "cli": "0.64.0 4046c7a",
+    "material": "0f39fcf0",
+    "research_guard_patch_sha256": "493841f5fba2b4522ad6aa0f6f1014160647c5606ff51bfe3e45072324dd491e"
+  },
+  "source_faces": 622,
+  "target_face_count": 32,
+  "control_face_count": 590,
+  "explicit_target_faces": [
+    222,
+    223,
+    230,
+    231,
+    271,
+    282,
+    283,
+    291,
+    553,
+    554,
+    555,
+    556,
+    557,
+    563,
+    564,
+    566,
+    567,
+    581,
+    583,
+    584,
+    586,
+    588,
+    590,
+    593,
+    594,
+    596,
+    603,
+    608,
+    614,
+    616,
+    620,
+    621
+  ],
+  "face_index_sha256": "7eac70be4da364911bce8ed43ff928133ba6f6e4fb0f6ae5a76a8df29029a08b",
+  "readback_binding_slots": {
+    "author": [
+      {
+        "material": "ControlSeat witness",
+        "link": "OBJECT"
+      },
+      {
+        "material": "Painted Steel Weathering Study",
+        "link": "OBJECT"
+      }
+    ],
+    "reconstructed": [
+      {
+        "material": "ControlSeat witness",
+        "link": "OBJECT"
+      },
+      {
+        "material": "Painted Steel Weathering Study_Reconstructed",
+        "link": "OBJECT"
+      }
+    ]
+  },
+  "moved_rebuilt_map_count": 9,
+  "atlas_size": 256,
+  "padding_px": 0,
+  "interior_rule": "homogeneous 3x3 texel-center UV selection, no mixed/edge samples",
+  "populations": {
+    "target": {
+      "interior_texels": 10552,
+      "all_faces_nonzero_roughness": 10552,
+      "slot1_nonzero_roughness": 10552,
+      "slot1_nonzero_alpha": 10552,
+      "equal_rgba_texels": 10552,
+      "max_target_ref_abs_roughness": 0
+    },
+    "control": {
+      "interior_texels": 10614,
+      "all_faces_nonzero_roughness": 10614,
+      "slot1_nonzero_roughness": 0,
+      "slot1_nonzero_alpha": 0,
+      "equal_rgba_texels": 0,
+      "max_target_ref_abs_roughness": 47841
+    },
+    "empty": {
+      "interior_texels": 34010,
+      "all_faces_nonzero_roughness": 3682,
+      "slot1_nonzero_roughness": 932,
+      "slot1_nonzero_alpha": 932,
+      "equal_rgba_texels": 31258,
+      "max_target_ref_abs_roughness": 47809
+    }
+  },
+  "subtexel_raster_footprint": {
+    "centers_outside_target_triangles_with_alpha": 1703,
+    "centers_in_control_triangles_with_alpha_before_erosion": 70,
+    "centers_in_atlas_empty_with_alpha_before_erosion": 1633,
+    "max_edge_distance_px": 0.699299875305688,
+    "outside_half_texel_diagonal": 0
+  },
+  "margin4_px": {
+    "target": {
+      "interior_texels": 10552,
+      "nonzero_alpha": 10552,
+      "nonzero_roughness": 10552,
+      "equal_to_zero_margin": 10552
+    },
+    "control": {
+      "interior_texels": 10614,
+      "nonzero_alpha": 92,
+      "nonzero_roughness": 92,
+      "equal_to_zero_margin": 10522
+    },
+    "empty": {
+      "interior_texels": 34010,
+      "nonzero_alpha": 11161,
+      "nonzero_roughness": 11161,
+      "equal_to_zero_margin": 23781
+    }
+  },
+  "margin4_job_id": "6cb16ce8416841bf81db05052dcf256d",
+  "roughness_sha256": {
+    "all_faces": "e7f3ce7f140a529c2ff0879b6962c5899ef99bcdd0d3ea5aa38efc6509315301",
+    "slot1": "6eee95eae117e65466ba1f70cb00d02d2c1c7889473aa95008547a4d99ea9aba"
+  },
+  "job_ids": {
+    "batch": "0f82eec61a064d1982ccfdd1f661b065",
+    "all_faces": "be6c3ae40e5a4c7582e3d94f36b1b912",
+    "slot1": "0f90d42f82f2485b9c6bf22777d0cdca",
+    "cold_author": "7e247bd6bb9e4f9895d28a8f76e748e2",
+    "cold_rebuilt": "cbee1c4b1add473cb0ba3bec8b202d9b"
+  },
+  "scope": "separate packed/declared assets, non-overlapping UV, one selected occupied slot, zero bleed margin"
+}

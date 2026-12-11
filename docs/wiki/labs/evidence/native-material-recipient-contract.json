@@ -1,0 +1,46 @@
+{
+  "schema": "material-recipient-contract/1",
+  "evidence_grade": "source_verified",
+  "runtime_receipt": null,
+  "blender_commit": "02f0899d78e374b63e7181d9061e1f7ab03419cc",
+  "material_workflow_commit": "0f39fcf0c62ee71f8264e807b52d18722ed20388",
+  "blenderctl_commit": "225d8f602f1d750332abb7ff6e2671d4631207f1",
+  "fixture": {
+    "sha256": "41cd706859328016b4d5304f0579fe28d921867401ec3bd726d75d9281891207",
+    "asset_id": "d71733b5-3f46-4e5e-9c16-cacaace159f3",
+    "mwp_id": "SteelWeatherStudy",
+    "asset_mark": true,
+    "fake_user": true,
+    "packed_image_count": 3
+  },
+  "arm_modes": [
+    "explicit_append_twice",
+    "explicit_append_reuse_control"
+  ],
+  "checkpoints": [
+    "before_edit",
+    "after_edit",
+    "cold_open_source_absent"
+  ],
+  "independence_checks": [
+    "material",
+    "nested_node_group",
+    "packed_image"
+  ],
+  "record_separately": [
+    "asset_mark",
+    "fake_user",
+    "asset_id",
+    "mwp_id"
+  ],
+  "guard_expectations": {
+    "mwp_id": "managed_conflict",
+    "asset_id": "DUPLICATE_ASSET_ID"
+  },
+  "acceptance": "An A-only local edit leaves B and the source unchanged. Distinct datablocks do not clear duplicate managed identity.",
+  "limitations": [
+    "No receiver experiment",
+    "No supported Material recipient command established",
+    "No native brush or undo test"
+  ]
+}

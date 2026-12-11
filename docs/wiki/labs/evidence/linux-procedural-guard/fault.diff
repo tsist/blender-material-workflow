@@ -1,0 +1,11 @@
+--- pristine
++++ fault
+@@ -810,6 +810,8 @@
+                               if channel=='ior' else {'kind':'signed_float','zero':0.,'distance':bump_meta['distance']}
+                               if channel=='height' else {'kind':'srgb_color'} if channel=='base_color' else {'kind':'unit_data'}))
+                 report['channels'][channel] = entry
++                if len(report['channels']) == 1:
++                    raise RuntimeError('WM_RESEARCH_FAULT_AFTER_FIRST_VERIFIED_MAP')
+         report['status']='complete'
+         report['delivery'].update(complete=True,disk_decode_verified=True)
+     except Exception as error:
