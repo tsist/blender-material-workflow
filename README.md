@@ -33,3 +33,5 @@ python scripts/build_release.py --output dist --verify
 ```
 
 The earlier submodule-based 0.7.1 proposal was withdrawn after clarification. Current repositories preserve their original execution and dependency structure.
+
+The [procedural PBR API guide](docs/PROCEDURAL_PBR.md) documents the original 2.0 recipe and its companion CLI. Run the [procedural regression suite](tests/procedural_TESTS.md) against this checkout to exercise contracts, node construction, channel baking and project reopen.

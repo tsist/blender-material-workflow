@@ -19,6 +19,8 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m unittest discover -s tests -p "test_*.py" -v
+      - run: python -B tests/procedural_runner.py --cases contract --output "${{ runner.temp }}/material-procedural-contract"
+      - run: python -B tests/procedural_signals.py --host --output "${{ runner.temp }}/material-procedural-signals"
       - run: python scripts/check_release.py
       - run: python scripts/check_skills.py
       - run: python scripts/build_release.py --output dist
