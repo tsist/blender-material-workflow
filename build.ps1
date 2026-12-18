@@ -8,7 +8,7 @@ if ([Environment]::OSVersion.Platform -ne "Win32NT" -or ![Environment]::Is64BitP
 if ($env:CARGO_TARGET_DIR -or $env:CARGO_BUILD_TARGET) {
     throw "Clear CARGO_TARGET_DIR and CARGO_BUILD_TARGET for the default x86_64 MSVC layout."
 }
-$cargo = (Get-Command cargo.exe -CommandType Application -ErrorAction Stop).Source
+$cargo = Get-Command cargo.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1 -ExpandProperty Source
 $lock = if ($Offline) { "--frozen" } else { "--locked" }
 $root = Join-Path $PSScriptRoot 'tools/surface_workflow'
 $crates = [ordered]@{ 'native'='core'; 'exchange'='exchange'; 'portable'='portable'; 'rebind/native'='rebind' }
