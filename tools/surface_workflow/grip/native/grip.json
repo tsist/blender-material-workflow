@@ -1,0 +1,26 @@
+{
+  "schema": "surface.mask.draft1",
+  "id": "mask.grip",
+  "name": "提手抛光",
+  "version": 1,
+  "writes": ["roughness"],
+  "inputs": {
+    "contact":{"type":"face_set","domain":"target","required":true},
+    "coverage":{"type":"scalar_field","unit":"ratio","domain":"target","required":true},
+    "guard":{"type":"anchor","value":"binary_exclusion","domain":"target","order":"upstream","required":true}
+  },
+  "parameters": {
+    "strength":{"type":"float","unit":"ratio","range":[0,1],"default":1},
+    "falloff":{"type":"float","unit":"mm","range":[0,20],"default":3}
+  },
+  "local": {"add":{"initial":0},"erase":{"initial":0},"inherit_pixels":false},
+  "order": [
+    {"id":"inner","op":"inward_falloff","from":["contact","falloff"]},
+    {"id":"seed","op":"multiply","from":["inner","coverage"]},
+    {"id":"added","op":"max","from":["seed","add"]},
+    {"id":"trim","op":"subtract_coverage","from":["added","erase"]},
+    {"id":"weight","op":"scale_clip_guard","from":["trim","strength","contact","guard"]}
+  ],
+  "output":"weight",
+  "consumer":"mix_lower_with_target_roughness"
+}

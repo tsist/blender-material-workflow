@@ -1,0 +1,19 @@
+{
+  "op": "layers.prepare",
+  "paths": {},
+  "recipe": {
+    "schema": "surface.layers.v1", "id": "demo", "revision": 1,
+    "uv": "CoatingUV", "registration": "tile-b.r2",
+    "images": [], "unbound": [],
+    "layers": [
+      {
+        "id": "base", "kind": "base", "enabled": true, "strength": 1,
+        "inputs": [
+          {"port":"base.base_color","channel":"base_color","source":{"kind":"constant","value":[0.04,0.18,0.5]}},
+          {"port":"base.roughness","channel":"roughness","source":{"kind":"constant","value":0.34}},
+          {"port":"base.metallic","channel":"metallic","source":{"kind":"constant","value":0}}
+        ]
+      }
+    ]
+  }
+}

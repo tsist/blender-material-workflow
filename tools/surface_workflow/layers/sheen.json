@@ -1,0 +1,32 @@
+{
+  "op": "layers.prepare",
+  "paths": {},
+  "recipe": {
+    "schema": "surface.layers.v1", "id": "velvet", "revision": 1,
+    "uv": "Weave", "registration": "cloth.01",
+    "images": [], "unbound": [],
+    "layers": [
+      {
+        "id": "base", "kind": "base", "enabled": true, "strength": 1,
+        "inputs": [
+          {"port":"base.base_color","channel":"base_color","source":{"kind":"constant","value":[0.062,0.006,0.017]}},
+          {"port":"base.roughness","channel":"roughness","source":{"kind":"constant","value":0.62}},
+          {"port":"base.metallic","channel":"metallic","source":{"kind":"constant","value":0}},
+          {"port":"base.coat_weight","channel":"coat_weight","source":{"kind":"constant","value":0.095}},
+          {"port":"base.sheen_weight","channel":"sheen_weight","source":{"kind":"constant","value":0}},
+          {"port":"base.sheen_roughness","channel":"sheen_roughness","source":{"kind":"constant","value":0.5}},
+          {"port":"base.sheen_tint","channel":"sheen_tint","source":{"kind":"constant","value":[1,1,1]}}
+        ]
+      },
+      {
+        "id": "nap", "kind": "over", "enabled": true, "strength": 0.85,
+        "inputs": [
+          {"port":"nap.coverage","channel":"coverage","source":{"kind":"checker","scale":6,"low":0.1,"high":1}},
+          {"port":"nap.sheen_weight","channel":"sheen_weight","source":{"kind":"constant","value":0.92}},
+          {"port":"nap.sheen_roughness","channel":"sheen_roughness","source":{"kind":"constant","value":0.36}},
+          {"port":"nap.sheen_tint","channel":"sheen_tint","source":{"kind":"constant","value":[0.84,0.23,0.08]}}
+        ]
+      }
+    ]
+  }
+}

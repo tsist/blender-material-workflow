@@ -1,0 +1,40 @@
+{
+  "schema": "surface.recipe.v1",
+  "op": "draft",
+  "source": "C:/SurfaceDemo/sample/white.blend",
+  "expected_sha256": "<white_sha256>",
+  "targets": [
+    {
+      "object": "Body",
+      "slot": 0,
+      "uv": "SurfaceUV",
+      "name": "Coat",
+      "recipe": {
+        "id": "coated.body",
+        "registration": "body.v1",
+        "layers": [
+          {
+            "id": "ground",
+            "channels": {
+              "base_color": [
+                0.025,
+                0.107,
+                0.135
+              ],
+              "roughness": 0.42,
+              "metallic": 0.0
+            }
+          },
+          {
+            "id": "polish",
+            "strength": 0.3,
+            "channels": {
+              "roughness": 0.21,
+              "coverage": 0.8
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

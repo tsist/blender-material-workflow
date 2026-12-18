@@ -1,0 +1,187 @@
+{
+  "context": [],
+  "exposure": -0.85,
+  "samples": 16,
+  "scene": "Scene",
+  "schema": "surface.inspection.plan.v1",
+  "views": [
+    {
+      "aim": [
+        0,
+        0,
+        0
+      ],
+      "checks": [
+        {
+          "area": [
+            0.09,
+            0.2,
+            0.44,
+            0.77
+          ],
+          "id": "left",
+          "object": "Wave",
+          "question": "左漆面波峰、条纹和法线随换光的变化能否保留？",
+          "slot": 0
+        },
+        {
+          "area": [
+            0.56,
+            0.2,
+            0.91,
+            0.77
+          ],
+          "id": "right",
+          "object": "Wave",
+          "question": "右漆面色相、高光宽度、纹理方向是否一致？",
+          "slot": 1
+        }
+      ],
+      "engines": [
+        "CYCLES",
+        "BLENDER_EEVEE"
+      ],
+      "eye": [
+        0,
+        -1.7,
+        1.25
+      ],
+      "height": 400,
+      "id": "whole",
+      "lights": [
+        "left",
+        "right"
+      ],
+      "scope": "whole",
+      "span": 1.13,
+      "width": 576
+    },
+    {
+      "aim": [
+        0,
+        0,
+        0
+      ],
+      "checks": [
+        {
+          "area": [
+            0.08,
+            0.26,
+            0.45,
+            0.73
+          ],
+          "id": "back",
+          "object": "Wave",
+          "question": "翻面从背后看右槽，波形、边线、颜色和交界是否偏移？",
+          "slot": 1
+        }
+      ],
+      "engines": [
+        "CYCLES",
+        "BLENDER_EEVEE"
+      ],
+      "eye": [
+        0,
+        1.3,
+        -1.45
+      ],
+      "height": 384,
+      "id": "reverse",
+      "lights": [
+        "right"
+      ],
+      "scope": "whole",
+      "span": 1.15,
+      "width": 480
+    },
+    {
+      "aim": [
+        0,
+        0,
+        0
+      ],
+      "checks": [
+        {
+          "area": [
+            0.39,
+            0.22,
+            0.499,
+            0.8
+          ],
+          "id": "a-seam",
+          "object": "Wave",
+          "question": "交界左侧是否有漏白、法线断裂或污边？",
+          "slot": 0
+        },
+        {
+          "area": [
+            0.501,
+            0.22,
+            0.61,
+            0.8
+          ],
+          "id": "b-seam",
+          "object": "Wave",
+          "question": "交界右侧的纹理和反光是否走样？",
+          "slot": 1
+        }
+      ],
+      "engines": [
+        "CYCLES",
+        "BLENDER_EEVEE"
+      ],
+      "eye": [
+        0,
+        -0.35,
+        0.47
+      ],
+      "height": 352,
+      "id": "joint",
+      "lights": [
+        "left",
+        "right"
+      ],
+      "scope": "detail",
+      "span": 0.29,
+      "width": 448
+    },
+    {
+      "aim": [
+        -0.124,
+        -0.17,
+        0
+      ],
+      "checks": [
+        {
+          "area": [
+            0.33,
+            0.05,
+            0.67,
+            0.95
+          ],
+          "id": "highlight",
+          "object": "Wave",
+          "question": "右光下橙色漆面的窄高光是否出现原版没有的分叉？",
+          "slot": 0
+        }
+      ],
+      "engines": [
+        "CYCLES",
+        "BLENDER_EEVEE"
+      ],
+      "eye": [
+        -0.124,
+        -1.87,
+        1.25
+      ],
+      "height": 320,
+      "id": "ridge",
+      "lights": [
+        "right"
+      ],
+      "scope": "detail",
+      "span": 0.18,
+      "width": 448
+    }
+  ]
+}

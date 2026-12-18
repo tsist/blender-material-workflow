@@ -1,0 +1,210 @@
+{
+  "edit": {
+    "name": "Marine hybrid",
+    "op": "create",
+    "paths": {
+      "mark": "C:/SurfaceDemo/sample/mark.png"
+    },
+    "recipe": {
+      "fields": [
+        {
+          "contrast": 3.2,
+          "detail": 2,
+          "id": "grain",
+          "period_mm": 1.5,
+          "roughness": 0.52,
+          "seed": 701
+        },
+        {
+          "contrast": 3,
+          "detail": 3,
+          "id": "drift",
+          "period_mm": 11,
+          "roughness": 0.67,
+          "seed": 761
+        }
+      ],
+      "id": "marine",
+      "images": [
+        {
+          "bindings": [
+            {
+              "component": "RGB",
+              "port": "ink.base_color"
+            }
+          ],
+          "bits": 8,
+          "id": "mark",
+          "registration": "test",
+          "role": "sRGB",
+          "sha256": "<png_sha256>",
+          "size_px": [
+            128,
+            128
+          ],
+          "uv": "UVMap"
+        }
+      ],
+      "layers": [
+        {
+          "enabled": true,
+          "id": "shell",
+          "inputs": [
+            {
+              "channel": "base_color",
+              "port": "shell.base_color",
+              "source": {
+                "field": "grain",
+                "high": [
+                  0.095,
+                  0.32,
+                  0.31
+                ],
+                "kind": "noise",
+                "low": [
+                  0.012,
+                  0.036,
+                  0.065
+                ]
+              }
+            },
+            {
+              "channel": "roughness",
+              "port": "shell.roughness",
+              "source": {
+                "field": "grain",
+                "high": 0.56,
+                "kind": "noise",
+                "low": 0.27
+              }
+            },
+            {
+              "channel": "metallic",
+              "port": "shell.metallic",
+              "source": {
+                "kind": "constant",
+                "value": 0.36
+              }
+            }
+          ],
+          "kind": "base",
+          "strength": 1
+        },
+        {
+          "enabled": true,
+          "id": "ink",
+          "inputs": [
+            {
+              "channel": "base_color",
+              "port": "ink.base_color",
+              "source": {
+                "component": "RGB",
+                "image": "mark",
+                "kind": "image"
+              }
+            },
+            {
+              "channel": "roughness",
+              "port": "ink.roughness",
+              "source": {
+                "kind": "constant",
+                "value": 0.43
+              }
+            }
+          ],
+          "kind": "over",
+          "strength": 1
+        },
+        {
+          "enabled": true,
+          "id": "dust",
+          "inputs": [
+            {
+              "channel": "base_color",
+              "port": "dust.base_color",
+              "source": {
+                "kind": "constant",
+                "value": [
+                  0.57,
+                  0.33,
+                  0.145
+                ]
+              }
+            },
+            {
+              "channel": "roughness",
+              "port": "dust.roughness",
+              "source": {
+                "kind": "constant",
+                "value": 0.87
+              }
+            },
+            {
+              "channel": "metallic",
+              "port": "dust.metallic",
+              "source": {
+                "kind": "constant",
+                "value": 0
+              }
+            }
+          ],
+          "kind": "over",
+          "strength": 0.86
+        }
+      ],
+      "masks": [
+        {
+          "corrections": [],
+          "end": -0.85,
+          "guard": "Guard",
+          "layer": "ink",
+          "region": "Mark",
+          "start": -1,
+          "up": [
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "corrections": [
+            {
+              "amount": -0.45,
+              "anchor": "Wipe",
+              "id": "wipe"
+            },
+            {
+              "amount": 0.85,
+              "anchor": "Touch",
+              "id": "touch"
+            }
+          ],
+          "end": 0.94,
+          "field": "drift",
+          "guard": "Guard",
+          "layer": "dust",
+          "region": "Coatable",
+          "start": 0.15,
+          "up": [
+            0,
+            0,
+            1
+          ],
+          "variation": 0.72
+        }
+      ],
+      "registration": "test",
+      "revision": 1,
+      "schema": "surface.procedural.recipe.v1",
+      "unbound": [],
+      "uv": "UVMap"
+    }
+  },
+  "expected_material": null,
+  "expected_sha256": "<white_sha256>",
+  "object": "Seal",
+  "op": "plan",
+  "schema": "surface.procedural.v1",
+  "slot": 0,
+  "source": "C:/SurfaceDemo/sample/white.blend"
+}

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Install the four companion skill folders into an explicit destination.
+"""Install the Surface authoring skill into an explicit destination.
 
 No downloads, dependency installations or existing skill replacement. Works
 from the repository or the standalone skill ZIP; --list is read-only.
@@ -12,7 +12,11 @@ import shutil
 import sys
 
 HERE = Path(__file__).resolve().parent
-SOURCE = HERE.parent / 'skills' if (HERE.parent / 'skills/manifest.json').is_file() else HERE / 'skills'
+# The ZIP installer lives beside its skill directory. Only the repository
+# installer in scripts/ may consult the repository's own sibling directory.
+SOURCE = HERE / 'skills'
+if not SOURCE.exists() and HERE.name == 'scripts' and (HERE / 'build_release.py').is_file():
+    SOURCE = HERE.parent / 'skills'
 
 
 def main():
@@ -20,7 +24,13 @@ def main():
     parser.add_argument('--destination', type=Path)
     parser.add_argument('--list', action='store_true')
     args = parser.parse_args()
+    if SOURCE.is_symlink() or SOURCE.is_junction() or not SOURCE.is_dir():
+        raise RuntimeError('Missing or redirected skills directory')
     manifest = json.loads((SOURCE / 'manifest.json').read_text(encoding='utf-8'))
+    if (manifest.get('bundle_version') != '0.8.0'
+            or manifest.get('extension_version') != '0.8.0'
+            or manifest.get('skills') != [{'name': 'blender-material-authoring', 'version': '0.8.0'}]):
+        raise RuntimeError('Unexpected skill manifest for Surface 0.8.0')
     names = [entry['name'] for entry in manifest['skills']]
     if len(set(names)) != len(names) or any(not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', name) for name in names):
         raise RuntimeError('Invalid or duplicate skill directory name')

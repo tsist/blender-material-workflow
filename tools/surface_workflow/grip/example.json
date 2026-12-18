@@ -1,0 +1,9 @@
+{
+  "uv": "FinishUV",
+  "size": [512,512],
+  "bindings": {"contact":"B0.contact","coverage":"B0.coverage","guard":"B0.guard"},
+  "anchor": "coat.protected",
+  "anchors": [{"id":"coat.protected","object":"Case_B","slot":0,"attribute":"B0.guard","order":-1}],
+  "parameters": {"strength":0.5,"falloff":3},
+  "probes": [[279,70],[325,70]]
+}

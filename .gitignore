@@ -13,3 +13,10 @@ test-output/
 *.egg-info/
 .DS_Store
 Thumbs.db
+
+# Surface native builds and local tools
+target/
+*.exe
+*.pdb
+*.dll
+*.zip

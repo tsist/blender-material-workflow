@@ -1,0 +1,78 @@
+{
+  "schema": "surface.procedural.v1",
+  "op": "plan",
+  "source": "C:/SurfaceDemo/example/part.blend",
+  "expected_sha256": "<64 位小写十六进制>",
+  "object": "Part",
+  "slot": 0,
+  "expected_material": null,
+  "edit": {
+    "op": "create",
+    "name": "Grain",
+    "paths": {},
+    "recipe": {
+      "schema": "surface.procedural.recipe.v1",
+      "id": "finish",
+      "revision": 1,
+      "registration": "local",
+      "uv": null,
+      "images": [],
+      "unbound": [],
+      "fields": [
+        {
+          "id": "grain",
+          "period_mm": 1.5,
+          "seed": 701,
+          "detail": 2,
+          "roughness": 0.52,
+          "contrast": 3.2
+        }
+      ],
+      "layers": [
+        {
+          "id": "shell",
+          "kind": "base",
+          "strength": 1,
+          "enabled": true,
+          "inputs": [
+            {
+              "port": "shell.base_color",
+              "channel": "base_color",
+              "source": {
+                "kind": "noise",
+                "field": "grain",
+                "low": [
+                  0.012,
+                  0.036,
+                  0.065
+                ],
+                "high": [
+                  0.095,
+                  0.32,
+                  0.31
+                ]
+              }
+            },
+            {
+              "port": "shell.roughness",
+              "channel": "roughness",
+              "source": {
+                "kind": "constant",
+                "value": 0.42
+              }
+            },
+            {
+              "port": "shell.metallic",
+              "channel": "metallic",
+              "source": {
+                "kind": "constant",
+                "value": 0.36
+              }
+            }
+          ]
+        }
+      ],
+      "masks": []
+    }
+  }
+}

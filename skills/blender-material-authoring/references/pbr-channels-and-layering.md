@@ -12,9 +12,10 @@
 | Roughness | `Non-Color` -> `Roughness` | 按微表面结构独立表达粗糙分布（黑更光滑、白更粗糙）；保持与 BaseColor 独立，避免把彩图明暗直接当粗糙度 |
 | Metallic | `Non-Color` -> `Metallic`（或常量 `0` / `1`） | 清晰区分裸金属（`1`）与漆层、锈蚀、陶土等绝缘体（`0`）；过渡灰值留给明确半覆盖边界 |
 | Normal | `Non-Color` -> `Normal Map` -> `BSDF Normal` | 统一采用切线空间（`TANGENT`）与 OpenGL `+Y`；显式绑定目标 UV 层；优先用真实烘焙产出，接好后用白底开关对照检查高光方向 |
-| Height | `Non-Color` -> `Bump`（或真实几何置换） | 记录中性零位、符号、位深与真实物理幅度（如米制 `height_distance`）；程序化导出为有符号 32 位浮点 EXR；已烘进最终法线的起伏在重建时直接连 Normal，保留 Height 作辅助交付 |
-| Alpha / Opacity | `Non-Color` 标量或真实 RGBA Alpha -> `Alpha` | 白（`1`）不透明、黑（`0`）透明；检查剪切/混合模式、阴影与边缘晕边；玻璃透射改用 `Transmission` |
-| Transmission / IOR | 标量 `Non-Color` 或常量 -> `Transmission` / `IOR` | 玻璃保持 `Alpha = 1`，按真实材料选 `IOR`（常见玻璃约 `1.45–1.52`），用 `Roughness` 区分清玻璃与磨砂玻璃 |
+| Height | Non-Color，随法线只叠加一次 Bump | 核零位、符号、位深、米制幅度和同层法线。已包含该起伏的切线法线不能重复叠加。标准图默认把高度的影响包含在法线中，独立模式见下文 |
+| Alpha / Opacity | Non-Color 标量接 Alpha | 白为不透明，黑为透明。普通层数据图取明确的 R/G/B 分量，若只有 Alpha 需另备灰度。裁切与厚透射分开验证。标准图交接限已支持的不透明范围 |
+| Transmission / IOR | 线性透射权重、独立灰度 IOR | 玻璃保留真实折射与反射。IOR 图显式声明 ior_x3_plus_1。物性输入支持范围与交换能力分别查证 |
+| Sheen | sheen_weight、sheen_roughness 为 Non-Color 标量，sheen_tint 为 sRGB 颜色纹理或线性 RGB 常量 | 三路一同保留。用侧逆光看纤维边缘的着色、强度和展宽，零权重对照后复核掠射角。绒光不会替代真实织纹 |
 | Coat | 标量 `Non-Color` 或常量 -> `Coat Weight` / `Coat Roughness` | 用于清漆、釉面、车漆等清透表层；开启釉层或清漆时，同步核对 `Coat Normal` 连接，确认表层起伏符合工艺意图 |
 | Complex Mask | `Non-Color` -> 指定图层混合权重 | 用图像、几何或程序信号驱动，写清空间成因（受潮、摩擦、积灰、剥落）与物理尺度 |
 | AO | `Non-Color` -> 指定旧化遮罩或目标引擎槽位 | 区分局部几何烘焙与场景遮挡；避免盲目乘进 BaseColor 压黑暗部；高低模投射的局部 AO 适合驱动凹处积灰 |
@@ -27,7 +28,7 @@
 - 每个通道的图像路径与 SHA256（或程序 `signal` ID 与 `seed`，或常量值与单位）。
 - 色彩空间、物理覆盖尺寸、法线空间方向与输出位深。
 
-把清单作为制作依据和交付记录；向 CLI 提交严格 JSON 请求时，按 `material describe --schema` 只映射合同允许的字段。
+把清单作为制作依据和交付记录。实际 Surface 请求严格按 [接图与返修](cli-projection-and-handoff.md) 对应字段编写，未知输入单列。
 
 ## 3. 分层组装的实战经验
 
@@ -37,3 +38,9 @@
 4. **连接优先于常量，改参前先读回实例**。Roughness、Metallic 等插槽接上贴图或程序信号后，面板常量会被覆盖；改贴图结果时走对应缩放/偏移控件（如静态图层的 `adjustments.roughness_scale/bias` 或程序化信号 `remap`）。修改节点组接口默认值后，同步读回实际材质实例确认已生效。
 5. **内外表面与接缝分域管理**。器物外腹、口沿、内腔与底足按各自朝向和 UV 独立分域，内壁接缝与外壁接缝分开定位。检查内腔时布置能看清深处的专用机位与临时诊断补光，发现接缝硬线时用单通道隔离定位到具体是 BaseColor、Roughness 还是 Height 边界再精准修复。
 6. **清扫无用孤立图像引用**。增量替换贴图容易残留未被引用的旧图像数据块；正式交付前核对实际引用闭包，需要干净交付时从受保护源副本重新组装，保持依赖列表精确透明。
+
+## 4. 按槽交换与独立高度
+
+标准图按槽使用独立 16 位 PNG。使用清单指定的 UV、线性插值和扩展边缘。基础色、粗糙度、金属度必需，其余按清单接入。普通法线经强度 1 的法线贴图节点接入 Principled BSDF。AO 单独保留。遇到不支持的物性或节点，保留原生工程，记录交付缺口。
+
+默认展平模式已包含凹凸。仅受支持、可追溯的单一凹凸节点和独立原图可选 `height_mode=separate`。这时按各图分辨率读取 `stage=pre_bump` 法线与高度。用同一 UV，将法线贴图节点输出接到凹凸节点的法向，取高度图红通道减去 `zero` 接高度，距离为 `metres_per_unit`，强度 1，过滤宽度 0.1，不反转。仅把这一层凹凸输出接入 Principled 法向。按[交付检查](acceptance-and-delivery.md)复查换光后高光边缘与接缝。

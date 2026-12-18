@@ -1,0 +1,28 @@
+{
+  "schema": "surface.revision.v1",
+  "white": "C:/SurfaceDemo/sample/white.blend",
+  "white_sha256": "<white_sha256>",
+  "before": {
+    "manifest": "C:/SurfaceDemo/reference/manifest.json",
+    "manifest_sha256": "<A_manifest_sha256>",
+    "author_sha256": "<A_candidate_sha256>"
+  },
+  "after": {
+    "manifest": "C:/SurfaceDemo/revision/manifest.json",
+    "manifest_sha256": "<B_manifest_sha256>",
+    "author_sha256": "<B_candidate_sha256>"
+  },
+  "changes": [
+    {
+      "object": "Wave",
+      "slot": 0,
+      "roles": [
+        "roughness"
+      ],
+      "protect": {
+        "path": "C:/SurfaceDemo/sample/lock.png",
+        "sha256": "<lock_sha256>"
+      }
+    }
+  ]
+}

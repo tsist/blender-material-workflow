@@ -1,5 +1,18 @@
-# Contributing
+# Contributing to Surface
 
-This repository hosts unchanged copies of Material Workflow and companion skills for independent GitHub management. Original code provenance: tsist/blenderctl commit fbb76afa5da7e8577f366738b6ca5e392e6c3853. Current repository separation does not change runtime dependencies or authorize an architecture redesign.
+Keep the original input read-only and use a new job directory. Do not commit Blender scenes, private paths, service keys, generated binaries, caches or local receipts. Use synthetic inputs and document untested scope.
 
-GPL-3.0-or-later attribution is retained. Keep runtime changes explicit, preserve protected inputs and managed-edit contracts, and validate actual affected Blender behavior. Repository packaging checks can run with `python -m unittest discover -s tests -p "test_*.py" -v`, `python scripts/check_skills.py` and repeated `scripts/build_release.py --verify` builds.
+Run the following from PowerShell 7 on Windows x64 with the documented build tools. The Python test suite uses NumPy. The optional skill image checker uses Pillow.
+
+```powershell
+./build.ps1 -Test
+python -B scripts/check_wiki.py
+python -B scripts/build_release.py --output dist
+python -B scripts/build_release.py --output dist --verify
+Push-Location tools
+python -B -m unittest discover -s blenderctl/tests -v
+python -B -m unittest surface_workflow.tests.test_delivery surface_workflow.tests.test_evaluated surface_workflow.tests.test_inspection_pair surface_workflow.tests.test_strokes surface_workflow.exchange.tests.test_bump surface_workflow.exchange.tests.test_sheen
+Pop-Location
+```
+
+Changes to the renderer or host bindings also require a real Blender run. Use [the fixture walkthrough](tools/surface_workflow/README.md#从头跑一次), open the output independently and compare the affected views. Preserve GPL-3.0-or-later notices.

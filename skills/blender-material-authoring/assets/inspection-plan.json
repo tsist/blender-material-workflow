@@ -1,0 +1,209 @@
+{
+  "context": [],
+  "exposure": -0.75,
+  "samples": 16,
+  "scene": "Scene",
+  "schema": "surface.inspection.plan.v1",
+  "views": [
+    {
+      "aim": [
+        0,
+        0,
+        0.017
+      ],
+      "checks": [
+        {
+          "area": [
+            0.18,
+            0.44,
+            0.8,
+            0.84
+          ],
+          "id": "body",
+          "object": "Housing",
+          "question": "机壳、顶面与前缘是否有材质断层？",
+          "slot": 0
+        },
+        {
+          "area": [
+            0.36,
+            0.27,
+            0.66,
+            0.49
+          ],
+          "id": "dial",
+          "object": "Dial",
+          "question": "旋钮的材质与外壳是否可区分，换光后高光是否跟随？",
+          "slot": 0
+        }
+      ],
+      "engines": [
+        "CYCLES",
+        "BLENDER_EEVEE"
+      ],
+      "eye": [
+        0.064,
+        -0.139,
+        0.124
+      ],
+      "height": 600,
+      "id": "main",
+      "lights": [
+        "left",
+        "right"
+      ],
+      "scope": "whole",
+      "span": 0.114,
+      "width": 704
+    },
+    {
+      "aim": [
+        0,
+        0.032,
+        0.01
+      ],
+      "checks": [
+        {
+          "area": [
+            0.22,
+            0.34,
+            0.78,
+            0.67
+          ],
+          "id": "strip",
+          "object": "RearPanel",
+          "question": "后板与外壳之间是否连续，面板边缘是否清晰？",
+          "slot": 0
+        },
+        {
+          "area": [
+            0.27,
+            0.39,
+            0.73,
+            0.61
+          ],
+          "id": "ports",
+          "object": "RearJack",
+          "question": "两孔在两引擎中是否都能读清？",
+          "slot": 0
+        }
+      ],
+      "engines": [
+        "CYCLES",
+        "BLENDER_EEVEE"
+      ],
+      "eye": [
+        -0.029,
+        0.164,
+        0.046
+      ],
+      "height": 384,
+      "id": "rear",
+      "lights": [
+        "left",
+        "right"
+      ],
+      "scope": "detail",
+      "span": 0.044,
+      "width": 640
+    },
+    {
+      "aim": [
+        0,
+        0.001,
+        0.026
+      ],
+      "checks": [
+        {
+          "area": [
+            0.26,
+            0.18,
+            0.75,
+            0.64
+          ],
+          "id": "finish",
+          "object": "Dial",
+          "question": "顶面车削纹或陶釉高光是否清楚？",
+          "slot": 0
+        }
+      ],
+      "engines": [
+        "CYCLES"
+      ],
+      "eye": [
+        0.03,
+        -0.103,
+        0.144
+      ],
+      "height": 540,
+      "id": "close",
+      "lights": [
+        "left"
+      ],
+      "scope": "detail",
+      "span": 0.063,
+      "width": 576
+    },
+    {
+      "aim": [
+        0,
+        0,
+        0.02
+      ],
+      "checks": [
+        {
+          "area": [
+            0.488,
+            0.64,
+            0.512,
+            0.72
+          ],
+          "id": "pointer",
+          "object": "IndexPointer",
+          "question": "顶面指针是否有清晰边界？",
+          "slot": 0
+        },
+        {
+          "area": [
+            0.48,
+            0.846,
+            0.52,
+            0.888
+          ],
+          "id": "ticks",
+          "object": "ScaleTicks",
+          "question": "刻度与外壳能否区分？",
+          "slot": 0
+        },
+        {
+          "area": [
+            0.45,
+            0.796,
+            0.55,
+            0.806
+          ],
+          "id": "seat",
+          "object": "DialSeat",
+          "question": "座圈前缘是否有异常亮斑或断裂？",
+          "slot": 0
+        }
+      ],
+      "engines": [
+        "CYCLES"
+      ],
+      "eye": [
+        0,
+        -1e-05,
+        0.2
+      ],
+      "height": 736,
+      "id": "top",
+      "lights": [
+        "left"
+      ],
+      "scope": "detail",
+      "span": 0.066,
+      "width": 736
+    }
+  ]
+}

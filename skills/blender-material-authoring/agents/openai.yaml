@@ -1,5 +1,4 @@
 interface:
   display_name: "Blender 材质与贴图"
-  short_description: "在定稿白模与 UV 上定参考、分层做材质、烘焙投射贴图并完成三方对照交付"
-  default_prompt: "按 UV 与材质部门流程，先定参考与来源，再用 blenderctl 完成材质组装、烘焙与冷重开对照验收。"
-  default_prompt: "Use $blender-material-authoring for this Blender workflow task."
+  short_description: "用 Surface 制作分层、程序与混合材质，检查局部返修和双引擎重建效果"
+  default_prompt: "请用 $blender-material-authoring 核对实物与网格，选择制作路线，用 Surface 完成可编辑材质并按交付要求对照审看。"

@@ -1,39 +1,36 @@
-# Material Workflow
+# Surface Workflow 0.8.0
 
-Separate GitHub home for the existing Material Workflow Blender extension and its companion agent skills.
+[中文使用说明](README.zh-CN.md) · [Material skill](skills/blender-material-authoring/SKILL.md) · [Technical scope](docs/VERIFICATION.md) · [Craft Wiki](docs/wiki/README.md)
 
-**Extension 0.7.2 · Skills 0.2.0 · GPL-3.0-or-later**
+Author editable Blender materials from registered textures, procedural fields, or a mixture of both. The CLI creates candidates in a separate job directory. It supports mask strokes, revision checks, multi-slot map exchange and paired Cycles / EEVEE review. Artists and agents choose the design, inspect real renders and decide whether to accept a candidate.
 
-[中文说明](README.zh-CN.md) · [Release](https://github.com/tsist/blender-material-workflow/releases/tag/v0.7.2) · [Companion skills](skills/README.md)
+## Choose a package
 
-Blender 5.3.0 adds EEVEE material lighting nodes. Version 0.7.2 recognizes their static surface variants and validates their engine requirement. Blender 5.2.1 retains the existing node contract. Fresh installation and real material previews were tested on Windows.
+| Goal | What to use |
+| --- | --- |
+| Create and revise materials | This repository at [surface-v0.8.0](https://github.com/tsist/blender-material-workflow/releases/tag/surface-v0.8.0). Build the Rust tools below. |
+| Guide an agent | [blender-material-authoring](skills/README.md) or the separate skill ZIP. Its UV handoff card covers layout requirements and returns. |
+| Inspect an existing material from Blender | The optional extension ZIP registers only the read-only `surface_audit` command. The creation workflow runs from the repository. |
 
-This is a repository-management split only. Plugin runtime modules, Blender manifest and all companion skill files are byte-for-byte copies of their previously published source in `tsist/blenderctl` commit `fbb76afa5da7e8577f366738b6ca5e392e6c3853`. No material algorithms, UI behavior, CLI dependency, software version or skill guidance is changed by this split.
+## Windows x64 quick start
 
-The original [blenderctl](https://github.com/tsist/blenderctl) repository retains its existing layout and bundled material core. There is no submodule and no recursive-clone requirement. Background handoff still uses a normal blenderctl checkout containing `tools/blenderctl/cli.py`. This repository alone is not a CLI backend root.
-
-[Agent 工艺 Wiki](docs/wiki/README.md) · 三入口、复验命令与证据等级。
-
-## Downloads
-
-- `material-workflow-0.7.2.zip`: Blender extension installed from Preferences → Extensions → Install from Disk.
-- `blender-skills-0.2.0.zip`: the unchanged complete four-skill suite, keeping all sibling references. Extract and run `python install_skills.py --destination '<actual-absolute-skill-directory>'`; existing skills are refused before copying.
-- `material-workflow-0.7.2-source.zip`: independent repository source and packaging tools.
-- Release manifest and SHA-256 checksums.
-
-The extension ZIP is byte-identical to the previously published blenderctl release asset. The skill source files are unchanged; their complete ZIP is reproduced from the existing companion build. GitHub documentation and separate release tooling describe repository ownership only. Source/skill file hashes are verified against the original Git commit, in addition to normal package audits and repeated builds.
-
-Manifest minimum Blender 5.2.0; historical runtime baseline Windows / Blender 5.2.1 LTS build `9e2066aef7ef`. Existing UVs and static image files are required. No new runtime feature or compatibility guarantee is introduced. See [existing workflow documentation](https://github.com/tsist/blenderctl/blob/main/docs/MATERIAL_WORKFLOW.md).
-
-## Repository checks
+Use PowerShell 7, Python 3.12 or 3.13 on PATH, Rust MSVC with edition 2024 support (tested with 1.100.1), Visual Studio C++ build tools and Windows SDK. Provide Blender 5.3.0 build `02f0899d78e3`. EEVEE needs a working graphics context. The first build uses Cargo's locked dependencies. Use `-Offline` with an existing cache.
 
 ```powershell
-python -m unittest discover -s tests -p "test_*.py" -v
-python scripts/check_skills.py
-python scripts/build_release.py --output dist
-python scripts/build_release.py --output dist --verify
+# From this checkout. Use the absolute path to your trusted Blender build.
+$env:SURFACE_BLENDER = 'C:\Blender53\blender.exe'
+./build.ps1 -Test
+./blenderctl.ps1 discover --product surface --actions --limit 100
+./blenderctl.ps1 surface describe
+./blenderctl.ps1 surface inspect --help
 ```
 
-The earlier submodule-based 0.7.1 proposal was withdrawn after clarification. Current repositories preserve their original execution and dependency structure.
+The default executable location is `runtime/blender/releases/5.3.0/blender-5.3.0-windows-x64/blender.exe` relative to this checkout. Discovery shows the configured path. A Blender operation checks the actual host. Keep generated files in a fresh local directory. See the [complete synthetic example](tools/surface_workflow/README.md#从头跑一次), [inspection guide](tools/surface_workflow/inspection/README.md) and [map exchange](tools/surface_workflow/exchange/ASSEMBLY.md).
 
-The [procedural PBR API guide](docs/PROCEDURAL_PBR.md) documents the original 2.0 recipe and its companion CLI. Run the [procedural regression suite](tests/procedural_TESTS.md) against this checkout to exercise contracts, node construction, channel baking and project reopen.
+## Compatibility
+
+Surface uses a new extension ID, `surface_workflow`, and its own version series. Keep old projects and job records with their matching tools. Earlier Material Workflow source is preserved at [the pre-transition commit](https://github.com/tsist/blender-material-workflow/tree/e33aea80c414f10c4270411995445d612dd472dd) and [earlier releases](https://github.com/tsist/blender-material-workflow/releases/tag/v0.7.2). The archived craft Wiki includes older command examples. Use the current skill and `surface describe` for the supported interface.
+
+This checkout ships a Surface-only launcher and static inspection renderer. Keep it separate from a full blenderctl workspace. UV editing, external image generation, asset publication and general-purpose rendering belong to separate tools. Native materials remain editable without this extension. Standard exchange targets opaque, single-tile, supported static meshes with named UVs. Test target-engine behavior independently.
+
+GPL-3.0-or-later. See [license](LICENSE) and [notices](THIRD_PARTY_NOTICES.md).

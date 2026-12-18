@@ -1,34 +1,33 @@
-name: Independent extension and skills
-on:
-  push:
-  pull_request:
-  workflow_dispatch:
+name: Surface distribution
+on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
-  host:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, ubuntu-latest]
-        python: ['3.12', '3.13']
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: ${{ matrix.python }}
-      - run: python -m unittest discover -s tests -p "test_*.py" -v
-      - run: python -B tests/procedural_runner.py --cases contract --output "${{ runner.temp }}/material-procedural-contract"
-      - run: python -B tests/procedural_signals.py --host --output "${{ runner.temp }}/material-procedural-signals"
-      - run: python scripts/check_release.py
-      - run: python scripts/check_skills.py
-      - run: python scripts/check_wiki.py
-      - run: python scripts/build_release.py --output dist
-      - run: python scripts/build_release.py --output dist --verify
+          python-version: '3.13'
+      - name: Prepare numerical test dependency
+        run: python -m pip install --only-binary=:all: numpy==2.4.1
+      - name: Build native programs and run locked tests
+        run: ./build.ps1 -Test
+      - name: Test the public CLI
+        working-directory: tools
+        run: python -B -m unittest discover -s blenderctl/tests -v
+      - name: Test Surface
+        working-directory: tools
+        run: python -B -m unittest surface_workflow.tests.test_delivery surface_workflow.tests.test_evaluated surface_workflow.tests.test_inspection_pair surface_workflow.tests.test_strokes surface_workflow.exchange.tests.test_bump surface_workflow.exchange.tests.test_sheen
+      - run: ./blenderctl.ps1 discover --product surface --actions --limit 100
+      - run: ./blenderctl.ps1 surface describe
+      - run: python -B scripts/check_wiki.py
+      - run: python -B scripts/build_release.py --output dist
+      - run: python -B scripts/build_release.py --output dist --verify
       - uses: actions/upload-artifact@v4
-        if: matrix.os == 'windows-latest' && matrix.python == '3.13'
         with:
-          name: material-workflow-release-candidates
+          name: surface-audit-and-skill
           path: dist/*
           if-no-files-found: error

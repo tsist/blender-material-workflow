@@ -1,7 +1,7 @@
-# Third-party dependencies and attribution
+# Notices
 
-Material Workflow, its companion skill adaptations and release tooling are GPL-3.0-or-later. The code was split from tsist/blenderctl; existing SPDX declarations and GPL LICENSE files are retained. Copyright © 2026 blenderctl and Material Workflow contributors.
+Surface Workflow, the packaged skill, and the scoped blenderctl integration are distributed under GPL-3.0-or-later. Copyright © 2026 Surface Workflow, Material Workflow and blenderctl contributors. Historical Wiki and project tooling retain their provenance in Git.
 
-Blender and its Python modules are separately installed and licensed by their distribution. Python release/test tools use the standard library. Companion material image decoding optionally uses Pillow, which is not bundled. Background handoff uses the separately distributed GPL blenderctl backend. Image generators, MCP and memory tools are optional host facilities and are not supplied or configured here.
+Blender, its Python distribution and graphics drivers are supplied separately. The Rust sources use serde, serde_json, sha2, png and their transitive dependencies. See the individual Cargo.lock files for versions and checksums. Cargo obtains those packages under their respective licenses. No crate sources or native executables are bundled.
 
-No Blender binaries, user textures, asset libraries, service credentials or private production scenes are distributed. Runtime tests generate their own simple geometry and numerical texture. No additional third-party library implementation is vendored by this split. This scoped source review is not a legal certification of future contributions.
+Python test and optional image tools use separately installed NumPy and Pillow. No private scenes, generated service credentials or external image services are needed for the synthetic example.

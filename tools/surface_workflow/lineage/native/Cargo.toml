@@ -1,0 +1,14 @@
+[package]
+name = "surface-lineage"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = { version = "=1.0.157", features = ["float_roundtrip"] }
+sha2 = "=0.10.9"
+
+[[bin]]
+name = "lineage-probe"
+path = "src/probe.rs"

@@ -1,15 +1,11 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
 """Read-only size, decode and provenance gate for generated assets and previews."""
 import argparse
 import hashlib
 import json
 from pathlib import Path
+from PIL import Image
 
 def inspect(path, purpose, max_edge, max_bytes):
-    try:
-        from PIL import Image
-    except ImportError as exc:
-        raise RuntimeError('Image decoding requires optional Pillow; see skills/requirements-images.txt. No packages were installed.') from exc
     p = Path(path).resolve(strict=True)
     raw = p.read_bytes()
     with Image.open(p) as im:

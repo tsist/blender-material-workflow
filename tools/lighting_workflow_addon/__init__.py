@@ -1,0 +1,1 @@
+"""Natural inspection lighting only."""

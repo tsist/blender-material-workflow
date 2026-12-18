@@ -1,0 +1,26 @@
+{
+  "schema": "surface.intake.draft1",
+  "fixture": "case.A",
+  "provenance": "simulated_layered_input",
+  "rights": "test_only_no_distribution",
+  "root": "A",
+  "sampling": {"uv":"FinishUV","tile":1001,"size_px":[2048,2048],"filter":"linear","extension":"extend","registration":"A.landmarks"},
+  "normal": {"space":"tangent","green":"+Y","basis_uv":"FinishUV","triangulation":"observed"},
+  "height": {"zero":0.5,"metres_per_unit":0.0004,"mode":"bump_once"},
+  "images": [
+    {"id":"pC","file":"paint-color.png","bits":8,"role":"sRGB","routes":{"RGB":"paint.base_color"}},
+    {"id":"pO","file":"paint-orm.png","bits":8,"role":"Non-Color","routes":{"R":"paint.ao","G":"paint.roughness","B":"paint.metallic"}},
+    {"id":"pN","file":"paint-normal.png","bits":8,"role":"Non-Color","routes":{"RGB":"paint.normal"}},
+    {"id":"pH","file":"paint-height.png","bits":16,"role":"Non-Color","routes":{"R":"paint.height"}},
+    {"id":"sC","file":"steel-color.png","bits":8,"role":"sRGB","routes":{"RGB":"steel.base_color"}},
+    {"id":"sO","file":"steel-orm.png","bits":8,"role":"Non-Color","routes":{"R":"steel.ao","G":"steel.roughness","B":"steel.metallic"}},
+    {"id":"sN","file":"steel-normal.png","bits":8,"role":"Non-Color","routes":{"RGB":"steel.normal"}},
+    {"id":"chip","file":"chip.png","bits":8,"role":"Non-Color","routes":{"R":"chip.exposure"}},
+    {"id":"gR","file":"polish-rough.png","bits":8,"role":"Non-Color","routes":{"R":"grip.roughness"}},
+    {"id":"gM","file":"polish-mask.png","bits":8,"role":"Non-Color","routes":{"R":"grip.coverage"}}
+  ],
+  "unbound": [
+    {"file":"depth.exr","label":"depth","missing":["projection","units","meaning"],"allow_material_height":false}
+  ],
+  "policy": {"required_routes":14,"ao":"separate","duplicate_destination":"block","grip_initial_strength":0}
+}

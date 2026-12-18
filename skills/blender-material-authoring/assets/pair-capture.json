@@ -1,0 +1,37 @@
+{
+  "author": {
+    "kind": "batch",
+    "file": "C:/SurfaceDemo/sample/candidate.blend",
+    "receipt": "C:/SurfaceDemo/sample/receipt.json",
+    "expected_sha256": "<author_sha256>",
+    "receipt_sha256": "<batch_receipt_sha256>"
+  },
+  "checklist": "C:/SurfaceDemo/sample/pair-plan.json",
+  "checklist_sha256": "<checklist_sha256>",
+  "domain": "all_mesh_faces",
+  "kind": "pair",
+  "manifest": "C:/SurfaceDemo/receive/manifest.json",
+  "manifest_sha256": "<manifest_sha256>",
+  "op": "capture",
+  "receiver": {
+    "file": "C:/SurfaceDemo/receive/result/assembly.blend",
+    "receipt": "C:/SurfaceDemo/receive/result/receipt.json",
+    "expected_sha256": "<blend_sha256>",
+    "receipt_sha256": "<receipt_file_sha256>"
+  },
+  "schema": "surface.inspection.v1",
+  "targets": [
+    {
+      "object": "Wave",
+      "slot": 0,
+      "uv": "LacquerA"
+    },
+    {
+      "object": "Wave",
+      "slot": 1,
+      "uv": "LacquerB"
+    }
+  ],
+  "white": "C:/SurfaceDemo/receive/white.blend",
+  "white_sha256": "<white_sha256>"
+}
