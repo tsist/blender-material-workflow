@@ -193,7 +193,7 @@ mod tests {
     use super::*;
     fn req(change:Value)->Value {
         json!({"schema":"surface.request.v2","branch":"proof","generation":0,
-            "source":"F:/copy.blend","expected_sha256":"a".repeat(64),
+            "source":if cfg!(target_os="linux") {"/tmp/copy.blend"} else {"F:/copy.blend"},"expected_sha256":"a".repeat(64),
             "object":"Dial","slot":0,"expected_material":"Surface Dial",
             "edit":{"op":"retouch","name":"New","expected_record":"b".repeat(64),
                     "expected_instance":"c".repeat(32),"change":change}})

@@ -53,8 +53,12 @@ pub(crate) fn label(s:&str) -> Result<()> {
 
 pub(crate) fn local(s:&str, ext:&str) -> Result<()> {
     let p = Path::new(s);
-    if !p.is_absolute() || !p.extension().is_some_and(|v|v.eq_ignore_ascii_case(ext))
-        || s.starts_with(['\\','/']) || s.chars().skip(2).any(|x|x==':') {
+    #[cfg(target_os = "linux")]
+    let invalid_root = s.starts_with("//") || s.contains(['\\', '\0'])
+        || p.components().any(|c| c == std::path::Component::ParentDir);
+    #[cfg(not(target_os = "linux"))]
+    let invalid_root = s.starts_with(['\\','/']) || s.chars().skip(2).any(|x|x==':');
+    if !p.is_absolute() || !p.extension().is_some_and(|v|v.eq_ignore_ascii_case(ext)) || invalid_root {
         return Err(format!("expected absolute local {ext} path"));
     }
     Ok(())
