@@ -4,6 +4,8 @@
 
 这是以 Agent 与命令行为主的新版 Blender 材质工具。Rust 处理图层和数据，Blender 保存可编辑的原生节点与制作记录。已拆分的图层和 PBR 通道可以批量接入。也可以用程序化方式做无 UV 表面，或在合适的 UV 上混合两条路线。
 
+Linux x86_64：[编译原生工具，生成分层材质并冷重开核验](scripts/linux_native/README.md)。
+
 ## 从源码开始
 
 使用 Windows x64、PowerShell 7、Python 3.12 或 3.13、支持 2024 版语言的 Rust MSVC 工具链、Visual Studio C++ 生成工具及 Windows SDK。实测 Rust 1.100.1。Blender 使用 5.3.0 构建 `02f0899d78e3`，EEVEE 需要可用的图形环境。

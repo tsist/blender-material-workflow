@@ -9,9 +9,14 @@ pub struct Texture {pub path:String, pub sha256:String}
 
 fn local(name:&str)->Result<&Path> {
     let p=Path::new(name);
-    ensure(p.is_absolute() && !name.starts_with(['\\','/']) && !name[1..].contains('\0')
-           && p.extension().is_some_and(|e|e.eq_ignore_ascii_case("png"))
-           && !name.get(2..).unwrap_or("").contains(':') && !p.components().any(|c|c==std::path::Component::ParentDir),
+    #[cfg(target_os = "linux")]
+    let local_root = !name.starts_with("//") && !name.contains(['\\', '\0'])
+        && fs::canonicalize(p).is_ok_and(|resolved| resolved == p);
+    #[cfg(not(target_os = "linux"))]
+    let local_root = !name.starts_with(['\\','/']) && !name.contains('\0')
+        && !name.get(2..).unwrap_or("").contains(':');
+    ensure(p.is_absolute() && local_root && p.extension().is_some_and(|e|e.eq_ignore_ascii_case("png"))
+           && !p.components().any(|c|c==std::path::Component::ParentDir),
            "expected an approved absolute local PNG path")?;
     Ok(p)
 }
