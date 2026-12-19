@@ -1,0 +1,114 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Exercise the actual Linux project CLI through source handoff, review and branch commit."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+
+
+def digest(path):
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--core", type=Path, required=True)
+    p.add_argument("--blender", type=Path, required=True)
+    p.add_argument("--keep", type=Path, help="New private directory for the fixture and resulting evidence")
+    a = p.parse_args()
+    if a.keep:
+        a.keep.mkdir(mode=0o700)
+        run(a.keep.resolve(), a)
+    else:
+        with tempfile.TemporaryDirectory(prefix="surface project 测试-") as tmp:
+            run(Path(tmp), a)
+
+
+def run(out, a):
+    jobs = out / "run"
+    jobs.mkdir(mode=0o700)
+    source = out / "Hand off.blend"
+    command = [a.blender.resolve(), "--background", "--factory-startup", "--offline-mode", "--disable-autoexec",
+               "--python-exit-code", "1", "--python", HERE / "project_fixture.py", "--", source]
+    subprocess.run(command, check=True, timeout=120, capture_output=True)
+    key = digest(source)
+    cmd = [sys.executable, "-B", HERE / "project_cli.py", "--jobs", jobs, "--core",
+           a.core.resolve(), "--blender", a.blender.resolve()]
+
+    def call(action, *arguments, ok=True):
+        proc = subprocess.run(cmd + [action, *arguments], capture_output=True, timeout=300, text=True)
+        if (proc.returncode == 0) != ok:
+            raise RuntimeError(proc.stdout + proc.stderr)
+        if not proc.stdout:
+            raise RuntimeError(proc.stderr)
+        r = json.loads(proc.stdout)
+        if not ok:
+            print(action, "rejected:", r["error"], flush=True)
+            return r["error"]
+        print(action, "ok", flush=True)
+        return r["data"]
+
+    request = {
+        "schema":"surface.request.v2", "branch":"coating", "generation":0,
+        "object":"Review Sphere", "slot":0, "source":str(source), "expected_sha256":key,
+        "expected_material":None, "edit": {
+            "op":"compose", "name":"Review Paint",
+            "layers":json.loads((ROOT / "tools/surface_workflow/layers/minimal.json").read_bytes())}}
+    req = out / "request.json"
+    req.write_text(json.dumps(request), encoding="utf-8")
+    plan = call("plan", req)
+    r = call("run", "first", plan["plan"], plan["plan_sha256"])
+    assert r["phase"] == "verified" and r["receipt"]["report"]["independent_reopen"]
+    assert r["receipt"]["report"]["protected_instances"] == 1
+    assert digest(Path(r["receipt"]["candidate"])) == r["receipt"]["candidate_sha256"]
+    assert r == call("lookup", "first") == call("verify", "first")
+    replay = call("run", "first", plan["plan"], plan["plan_sha256"])
+    assert replay.pop("replay") and replay == r
+    view = call("observe", "first")
+    assert len(view["images"]) == 5
+    assert all(digest(Path(item["path"])) == item["sha256"] for item in view["images"])
+    review = out / "review.json"
+    review.write_text(json.dumps(view["review"]), encoding="utf-8")
+    assert call("accept", "first", r["receipt_sha256"], review, ok=False)["code"] == "VALIDATION_FAILED"
+    accepted = dict(view["review"], decision="accept", notes="Synthetic QA fixture: verify review binding, not visual approval.")
+    review.write_text(json.dumps(accepted), encoding="utf-8")
+    head = call("accept", "first", r["receipt_sha256"], review)
+    assert head["phase"] == "accepted" and head["head"]["generation"] == 1
+    assert head == call("accept", "first", r["receipt_sha256"], review)
+    assert call("run", "stale", plan["plan"], plan["plan_sha256"], ok=False)["code"] == "CONFLICT"
+    assert call("cancel", "first", r["receipt_sha256"], ok=False)["code"] == "CONFLICT"
+    # Inject the state from before the final accept write in this disposable fixture.
+    # This simulates interruption after the real head pointer was advanced.
+    state = jobs / "surface/requests/id-first/state.json"
+    old = json.loads(state.read_bytes())
+    old.pop("head")
+    old["phase"] = "verified"
+    state.write_text(json.dumps(old), encoding="utf-8")
+    assert call("cancel", "first", r["receipt_sha256"], ok=False)["message"] == "candidate is already committed"
+    assert call("accept", "first", r["receipt_sha256"], review)["head"] == head["head"]
+    request["branch"] = "discard"
+    req.write_text(json.dumps(request), encoding="utf-8")
+    plan = call("plan", req)
+    discard = call("run", "discard", plan["plan"], plan["plan_sha256"])
+    assert call("cancel", "discard", "0"*64, ok=False)["code"] == "CONFLICT"
+    canceled = call("cancel", "discard", discard["receipt_sha256"])
+    assert canceled["phase"] == "canceled" and canceled == call("lookup", "discard")
+    assert canceled == call("cancel", "discard", discard["receipt_sha256"])
+    assert call("accept", "discard", discard["receipt_sha256"], review, ok=False)["code"] == "CONFLICT"
+    assert not (jobs / "surface/heads/branch-discard.json").exists()
+    assert digest(Path(discard["receipt"]["candidate"])) == discard["receipt"]["candidate_sha256"]
+    assert digest(source) == key
+    print(json.dumps(dict(source_sha256=key, candidate_sha256=r["receipt"]["candidate_sha256"],
+                          generation=head["head"]["generation"], review_images=view["images"]),
+                     ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()
