@@ -2,15 +2,23 @@
 from contextlib import contextmanager
 import hashlib
 import json
-import msvcrt
 import os
 from pathlib import Path
+import stat
 import subprocess
+import sys
 import time
 import uuid
 
 HERE = Path(__file__).resolve().parent
-CORE = HERE / "native/target/release/surface-core.exe"
+if sys.platform == "win32":
+    import msvcrt
+    CORE = HERE / "native/target/release/surface-core.exe"
+elif sys.platform == "linux":
+    import fcntl
+    CORE = Path(os.environ.get("SURFACE_LINUX_CORE", HERE / "native/target/release/surface-core"))
+else:
+    raise RuntimeError("Surface jobs require Windows or Linux")
 
 
 class Failure(Exception):
@@ -60,20 +68,47 @@ def read(path, expected=None):
 
 def write(path, data, *, replace=False):
     path.parent.mkdir(parents=True, exist_ok=True)
-    # NTFS rename is atomic and fails if a non-replace destination already exists.
     stage = path.with_suffix("." + uuid.uuid4().hex + ".tmp")
     content = encode(data)
-    with stage.open("xb") as stream:
-        stream.write(content)
-        stream.flush()
-        os.fsync(stream.fileno())
-    (stage.replace if replace else stage.rename)(path)
+    try:
+        with stage.open("xb") as stream:
+            stream.write(content)
+            stream.flush()
+            os.fsync(stream.fileno())
+        if sys.platform == "win32":
+            # Windows rename fails if a non-replace destination already exists.
+            (stage.replace if replace else stage.rename)(path)
+        elif replace:
+            stage.replace(path)
+        else:
+            # POSIX rename replaces the destination; a same-directory hardlink does not.
+            os.link(stage, path, follow_symlinks=False)
+    finally:
+        stage.unlink(missing_ok=True)
     return hashlib.sha256(content).hexdigest()
 
 
 @contextmanager
 def lock(path):
     path.parent.mkdir(parents=True, exist_ok=True)
+    if sys.platform == "linux":
+        fd = os.open(path, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC, 0o600)
+        try:
+            meta = os.fstat(fd)
+            require(stat.S_ISREG(meta.st_mode) and meta.st_uid == os.geteuid()
+                    and meta.st_nlink == 1 and not (meta.st_mode & 0o077),
+                    "expected a private regular lock file", "CONFLICT")
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError as exc:
+                raise Failure("operation still active, use lookup", "CONFLICT") from exc
+            current = path.stat(follow_symlinks=False)
+            require((current.st_dev, current.st_ino) == (meta.st_dev, meta.st_ino),
+                    "lock path was replaced", "CONFLICT")
+            yield
+        finally:
+            os.close(fd)
+        return
     with path.open("a+b") as file:
         file.seek(0)
         try:
@@ -95,7 +130,8 @@ class Runtime:
         self.timings = []
 
     def native(self, op, **payload):
-        require(CORE.is_file(), "build surface-core first (build.ps1)", "NOT_FOUND")
+        instruction = "build.ps1" if sys.platform == "win32" else "scripts/linux_native/build.py"
+        require(CORE.is_file(), "build surface-core first (" + instruction + ")", "NOT_FOUND")
         start = time.perf_counter()
         run = subprocess.run([str(CORE)], input=encode(dict(op=op, **payload)),
                              capture_output=True, cwd=CORE.parent, timeout=self.timeout)

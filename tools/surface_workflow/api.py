@@ -249,6 +249,24 @@ class Ledger:
             self.update(phase="planning", job_id=None, permit=None, error=None)
             return self.attempt(base)
 
+    def cancel(self, expected):
+        # Retain evidence, but close the verified candidate before it can be accepted.
+        with lock(self.guard):
+            s = self.load()
+            require(s["phase"] in ("verified", "canceled") and expected == s["receipt_sha256"],
+                    "cancel requires a verified and unaccepted candidate receipt", "CONFLICT")
+            self.verified_inputs()
+            path = self.rt.root / "heads" / ("branch-" + s["branch"] + ".json")
+            with lock(path.with_suffix(".lock")):
+                # Accept can have published the head before updating this request state.
+                history = path.parent / "history" / path.stem / (str(s["generation"] + 1) + ".json")
+                for record in (path, history):
+                    require(not record.exists() or read(record)["request_id"] != self.rid,
+                            "candidate is already committed", "CONFLICT")
+                if s["phase"] != "canceled":
+                    self.update(phase="canceled")
+            return self.result()
+
     def accept(self, expected, review_path):
         with lock(self.guard):
             s = self.load()
@@ -372,6 +390,8 @@ def dispatch(rt, action, p):
         return ledger.observe()
     if action == "recover":
         return ledger.recover(p["expected_sha256"], p["action"])
+    if action == "cancel":
+        return ledger.cancel(p["expected_sha256"])
     if action == "accept":
         return ledger.accept(p["expected_sha256"], p["review"])
     raise Failure("unknown operation", "INVALID_REQUEST")
