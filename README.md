@@ -12,6 +12,18 @@ Author editable Blender materials from registered textures, procedural fields, o
 | Guide an agent | [blender-material-authoring](skills/README.md) or the separate skill ZIP. Its UV handoff card covers layout requirements and returns. |
 | Inspect an existing material from Blender | The optional extension ZIP registers only the read-only `surface_audit` command. The creation workflow runs from the repository. |
 
+## Linux x86_64: inspect a saved material
+
+From this checkout, use Python 3.11+ and the absolute path to your Blender 5.3.0 executable:
+
+```sh
+python3 scripts/linux_audit/audit.py --blender /path/to/blender "/path/to/work copy.blend"
+```
+
+The command builds and verifies the audit ZIP from this checkout, enables it in a temporary profile, then opens the project offline in a second Blender process with Python auto-execution disabled. Nothing is installed in your normal profile. It prints one JSON report. Exit 0 means no issues (an empty object means no managed materials); 1 means the audit found issues; 2 means it could not run. It does not write the project.
+
+To reproduce the packed ten-map fixture test: `python3 -B scripts/linux_audit/smoke.py --blender /path/to/blender`. The Linux port here covers the optional extension; the separate source authoring/job CLI below requires Windows.
+
 ## Windows x64 quick start
 
 Use PowerShell 7, Python 3.12 or 3.13 on PATH, Rust MSVC with edition 2024 support (tested with 1.100.1), Visual Studio C++ build tools and Windows SDK. Provide Blender 5.3.0 build `02f0899d78e3`. EEVEE needs a working graphics context. The first build uses Cargo's locked dependencies. Use `-Offline` with an existing cache.
