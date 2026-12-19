@@ -45,3 +45,27 @@ Integration tests:
 python3 -B scripts/linux_native/ledger_smoke.py
 python3 -B scripts/linux_native/project_smoke.py --blender "$BLENDER" --core "$CORE"
 ```
+
+### Two targets in the same scene, without the Windows batch runner
+
+Use the same project CLI to chain two independent mesh targets. Before writing, plan each target against the starting file to catch missing objects, busy slots or bad recipes. Then run the first request and take `data.receipt.candidate` and `data.receipt.candidate_sha256` from its response. In the second request set `source` and `expected_sha256` to that candidate and its digest, keeping the second object's name, slot, unused material name and named UV in that request. Replan so the second plan binds the actual candidate rather than the starting file.
+
+```sh
+# Previews first; neither writes a candidate. Use the flags from the preceding section.
+project() { python3 -B "$CLI" --jobs "$JOBS" --core "$CORE" --blender "$BLENDER" "$@"; }
+project plan /absolute/first.json
+project plan /absolute/second.json
+project run first /absolute/first/plan.json FIRST_PLAN_SHA256
+# Save updated source + expected_sha256 in second-on-candidate.json, then plan it.
+project plan /absolute/second-on-candidate.json
+project run second /absolute/second/plan.json SECOND_PLAN_SHA256
+project verify second
+```
+
+Keep the original and both stage receipts. Review or deliver the second candidate only after both assigned materials and untouched objects are verified. If the second edit fails, the first candidate remains a checkpoint; this is a sequence, not an all-or-nothing multi-slot batch. Neither run advances a branch head without the separate review and accept actions.
+
+```sh
+python3 -B scripts/linux_native/sequence_smoke.py --blender "$BLENDER" --core "$CORE"
+```
+
+The smoke test uses the actual project CLI twice, reopens the final project and checks two different assigned materials plus a third protected object. It also checks replay, rejection of an unknown target, and unchanged hashes for the source and intermediate candidate.
