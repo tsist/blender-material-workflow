@@ -4,6 +4,18 @@
 
 这是以 Agent 与命令行为主的新版 Blender 材质工具。Rust 处理图层和数据，Blender 保存可编辑的原生节点与制作记录。已拆分的图层和 PBR 通道可以批量接入。也可以用程序化方式做无 UV 表面，或在合适的 UV 上混合两条路线。
 
+## Linux x86_64：检查已保存的材质
+
+在本仓库目录中使用 Python 3.11+，并指定 Blender 5.3.0 的实际位置：
+
+```sh
+python3 scripts/linux_audit/audit.py --blender /实际位置/blender "/工程目录/工作副本.blend"
+```
+
+命令从当前源码构建并校验扩展包，安装到临时配置，再由新的 Blender 进程离线打开工程并输出 JSON。工程文件与个人配置保持原样。退出码 0 表示无问题（空对象表示没有受管材质），1 表示材质检查发现问题，2 表示检查未能执行。
+
+用 `python3 -B scripts/linux_audit/smoke.py --blender /实际位置/blender` 可复验含十张已打包贴图的样件。本节适用于只读审计扩展；下方源码制作与作业 CLI 使用 Windows。
+
 ## 从源码开始
 
 使用 Windows x64、PowerShell 7、Python 3.12 或 3.13、支持 2024 版语言的 Rust MSVC 工具链、Visual Studio C++ 生成工具及 Windows SDK。实测 Rust 1.100.1。Blender 使用 5.3.0 构建 `02f0899d78e3`，EEVEE 需要可用的图形环境。
