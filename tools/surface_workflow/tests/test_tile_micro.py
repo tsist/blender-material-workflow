@@ -63,7 +63,8 @@ class Inputs(TestCase):
 
     def test_gray16_independent_resolution(self):
         with TemporaryDirectory() as work:
-            path=Path(work)/'plate.png'
+            # Windows runners can expose TEMP via an alias. Supply a canonical input.
+            path = Path(work).resolve(strict=True) / 'plate.png'
             payload={"microheight":dict(path=str(path),sha256='4'*64)}
             def validate(width, height, depth, channels):
                 raw=b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR"+struct.pack(">IIBBBBB",width,height,depth,channels,0,0,0)
