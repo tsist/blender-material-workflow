@@ -1,0 +1,33 @@
+{
+  "schema": "surface.tile.v1",
+  "mode": "maps",
+  "name": "Periodic PBR",
+  "size_m": [
+    1,
+    1
+  ],
+  "resolution": 2048,
+  "maps": {
+    "base_color": {
+      "path": "C:/SurfaceDemo/sample/base_color.png",
+      "sha256": "<base_color_sha256>"
+    },
+    "roughness": {
+      "path": "C:/SurfaceDemo/sample/roughness.png",
+      "sha256": "<roughness_sha256>"
+    },
+    "metallic": {
+      "path": "C:/SurfaceDemo/sample/metallic.png",
+      "sha256": "<metallic_sha256>"
+    },
+    "normal": {
+      "path": "C:/SurfaceDemo/sample/normal.png",
+      "sha256": "<normal_sha256>"
+    }
+  },
+  "preview": 512,
+  "engines": [
+    "CYCLES",
+    "BLENDER_EEVEE"
+  ]
+}

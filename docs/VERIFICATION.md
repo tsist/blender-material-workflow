@@ -1,6 +1,21 @@
-# Surface Workflow 0.8.0 verification
+# Surface Workflow 0.9.0 verification
 
-## Scope
+## Distribution checks
+
+Windows x64, Blender 5.3.0 build `02f0899d78e3`, PowerShell 7, Python 3.13 and Rust MSVC. Discovery lists 32 synchronous actions. The separate native core retains its own version. [Test commands](../CONTRIBUTING.md) cover 55 Rust tests across eight manifests, 25 existing Python tests, 53 tile tests and 15 launcher tests.
+
+- The standalone checkout exercised `tile-bake`, `tile-finish`, `tile-retrieve` and `tile-direction` on a synthetic 128 × 64 input. Independent material append and map-only rebuilding produced 15 pairs per renderer. Maximum channel difference was one RGB8 level in this trial.
+- The isolated Blender extension loaded from the 19-file release archive, assigned and reused the sample, exported current values, restored controls, rejected unsupported graph edits and unregistered. Separate scalar edits at 1.5 and 0.5 were checked to within half a 16-bit step. The full edited PNG set was also independently received through the maps workflow.
+- A two-light experiment compared changes in UV, mapping and anisotropy. Switching anisotropy off changed Cycles highlights. This EEVEE configuration showed no meaningful directional response. Direction tests check setup and output, not the material's identity.
+- The example script provides a different synthetic sample. Set `SURFACE_BUILTIN_LIBRARY` for a custom CLI pack. Test production materials under their own intended lighting and physical dimensions.
+
+## Production observations
+
+The local authoring process compared six standalone materials in 204 matched view pairs across Cycles and EEVEE. Independent Maya 2027.3 / Arnold 7.5.2 tests used individually specified native commands and the map instructions. The main renders consumed 48 of the 73 supplied channels. Remaining maps were auxiliary or alternate inputs. These observations inform the [case studies](../skills/blender-material-authoring/references/material-evidence.md). Production textures, source scenes and audit receipts are private. The standalone distribution was tested with synthetic fixtures. No claim is made for runtime game performance, manual GUI drag-and-drop, exact cross-renderer pixels or animation.
+
+## Historical verification for Surface Workflow 0.8.0
+
+### Previous scope
 
 The development workstation used Windows x64, Blender 5.3.0 build 02f0899d78e3 and Rust MSVC. The 28 actions in the registry describe this Surface build. Per-action notes summarize local trials, whose private scenes and receipts are excluded from this repository. The public launcher and static review renderer have a separate test scope.
 
@@ -8,7 +23,7 @@ Four whole-object checks used two-slot meshes in Cycles and EEVEE. Authoring and
 
 The synthetic tests check data integrity and repeatability. Real-time game performance, engine-specific compression, mip filtering, UDIM, transparent interchange and final art direction need separate evaluation. A verified receipt does not constitute art approval or permission to publish.
 
-## Standalone checkout
+### Previous standalone checkout
 
 - The Windows build produced four native executables from the locked Cargo manifests. Local test runs covered 55 Rust tests across eight manifests, 25 Python tests and 15 CLI tests. The CLI suite checks all 28 routes and argument handling. See [test commands](../CONTRIBUTING.md).
 - A generated ten-image example ran through inspect, plan, run, cold verification and observation. A separate no-UV sample ran through procedural planning, creation, independent reopen and both review engines.

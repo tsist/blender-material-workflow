@@ -12,6 +12,7 @@ python -B scripts/build_release.py --output dist --verify
 Push-Location tools
 python -B -m unittest discover -s blenderctl/tests -v
 python -B -m unittest surface_workflow.tests.test_delivery surface_workflow.tests.test_evaluated surface_workflow.tests.test_inspection_pair surface_workflow.tests.test_strokes surface_workflow.exchange.tests.test_bump surface_workflow.exchange.tests.test_sheen
+python -B -m unittest discover -s surface_workflow/tests -t . -p "test_ti*.py"
 Pop-Location
 ```
 

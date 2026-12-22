@@ -1,0 +1,39 @@
+{
+  "schema": "surface.tile.v1",
+  "name": "Periodic PBR",
+  "mode": "material",
+  "source": "C:/SurfaceDemo/sample/periodic.blend",
+  "expected_sha256": "<source_sha256>",
+  "material": "WaveTile",
+  "uv": "UVMap",
+  "size_m": [
+    1,
+    1
+  ],
+  "resolution": 2048,
+  "samples": 16,
+  "margin": 0,
+  "channels": [
+    "base_color",
+    "roughness",
+    "metallic",
+    "normal",
+    "height",
+    "ao"
+  ],
+  "height": {
+    "zero": 0.5,
+    "scale_m": 0.018
+  },
+  "signals": {
+    "height": {
+      "node": "Height",
+      "socket": "Value"
+    }
+  },
+  "preview": 512,
+  "engines": [
+    "CYCLES",
+    "BLENDER_EEVEE"
+  ]
+}

@@ -44,6 +44,10 @@ def parser():
 
     operation("describe", "查询当前接口及适用范围")
     for name, description in (
+        ("tile-direction", "独立平面接收检查，区分映射转向与实际 UV 切线转向"),
+        ("tile-retrieve", "用内置库身份取用材质，在新工程保存并冷开核对控制与打包图"),
+        ("tile-finish", "从单周期贴图制作可调材质，复开、实改导出并在独立进程重建对照"),
+        ("tile-bake", "单周期自烘、投射或接入平铺图。可选 relief 分频与材质置换，studio.proof 核对基础球、四角、换光和贴图重建"),
         ("strokes", "在灰度遮罩上增减笔迹、保护禁改区、撤销与复核"),
         ("procedural", "按真实尺度预演、生成和复查程序材质，支持无 UV 或已有贴图混层"),
         ("revision-check", "逐槽核对两版公开清单、改动通道与禁改范围，识别未更新和越界改图"),
@@ -53,6 +57,14 @@ def parser():
         ("inspection", "按清单拍摄和复核候选，或登记、复查审看意见。不会自动签收"),
     ):
         cmd = operation(name, description)
+        if name == "tile-bake":
+            cmd.epilog = ("surface.tile.v1 支持 material / projection / maps / verify。"
+                          "仅产出独立材质与周期图。relief 可由完整高度和法线自动分频，或给定 16 位 displacement 与 detail_normal。"
+                          "studio.proof 可增加两极、改名 UV、跨缝和置换对照。技术回执不代表美术签收。")
+            cmd.add_argument("--rebuild-check", action="store_true", default=None,
+                             help="另从 PNG 重建，逐引擎对比同视图 RGB。需要 preview 非零")
+            cmd.add_argument("--strict-inputs", action="store_true", default=None,
+                             help="material/projection 在烘焙前拒绝遗漏的非默认或已连接原理化输入")
         cmd.add_argument("--request", required=True, metavar="PATH", help="本地请求 JSON 的直接绝对路径")
         cmd.add_argument("--expected-sha256", required=True, type=digest, metavar="SHA",
                          help="请求文件原始字节的小写 SHA-256")

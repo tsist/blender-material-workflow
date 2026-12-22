@@ -25,6 +25,10 @@ jobs:
       - name: Test Surface
         working-directory: tools
         run: python -B -m unittest surface_workflow.tests.test_delivery surface_workflow.tests.test_evaluated surface_workflow.tests.test_inspection_pair surface_workflow.tests.test_strokes surface_workflow.exchange.tests.test_bump surface_workflow.exchange.tests.test_sheen
+      - name: Test tile contracts and seam diagnostics
+        working-directory: tools
+        run: python -B -m unittest discover -s surface_workflow/tests -t . -p "test_ti*.py"
+      - run: python -B scripts/install_skills.py --list
       - run: ./blenderctl.ps1 discover --product surface --actions --limit 100
       - run: ./blenderctl.ps1 surface describe
       - run: python -B scripts/check_wiki.py
@@ -32,6 +36,6 @@ jobs:
       - run: python -B scripts/build_release.py --output dist --verify
       - uses: actions/upload-artifact@v4
         with:
-          name: surface-audit-and-skill
+          name: surface-extension-and-skill
           path: dist/*
           if-no-files-found: error

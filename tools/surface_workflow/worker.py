@@ -158,6 +158,18 @@ def execute(job):
             and not bpy.app.online_access and not bpy.context.preferences.filepaths.use_scripts_auto_execute,
             "unexpected Blender build or runtime")
     source = Path(token["source"])
+    if mode=="tile-direction":
+        from surface_workflow.tiling.direction_proof import run
+        return run(job)
+    if mode in ("tile-retrieve","tile-check-receiver"):
+        from surface_workflow.tiling.finish_receive import run
+        return run(job)
+    if mode in ("finish-build","finish-reopen","finish-rebuild"):
+        from surface_workflow.tiling.finish_host import run
+        return run(job)
+    if mode in ("tile-produce", "tile-reopen"):
+        from surface_workflow.tiling.worker import run
+        return run(job)
     require(sha(source) == token["expected"], "project changed before open")
     require("FINISHED" in bpy.ops.wm.open_mainfile(filepath=str(source), load_ui=False, use_scripts=False),
             "project open failed")
@@ -227,7 +239,9 @@ def execute(job):
 if __name__ == "__main__":
     root = Path(sys.argv[sys.argv.index("--")+1])
     job = read(root / "job.json")
-    surface_workflow.register()
+    standalone = job["token"]["mode"] in ("tile-reopen","finish-reopen","finish-rebuild")
+    if not standalone:
+        surface_workflow.register()
     try:
         observation = execute(job)
         write(root / "result.json", dict(token=job["token"], ok=True, observation=observation))
@@ -235,4 +249,5 @@ if __name__ == "__main__":
         write(root / "result.json", dict(token=job["token"], ok=False, error=str(exc)))
         raise
     finally:
-        surface_workflow.unregister()
+        if not standalone:
+            surface_workflow.unregister()

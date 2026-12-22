@@ -313,6 +313,21 @@ def dispatch(rt, action, p):
                                scope="plain empty slots or private packed DATA slots", accepts_review=False),
                     reuse=dict(schema="surface.reuse.v1", action="reuse", scope="ordinary packed layers into an empty slot",
                                uv="explicit existing layer", publish_allowed=False),
+                    finish=dict(schema="surface.finish.v1", action="tile-finish", input="UV map package", accepted=False),
+                    tiling=dict(schema="surface.tile.v1", action="tile-bake",
+                                modes=["material", "projection", "maps", "verify"],
+                                bake_resolution=[64,4096], map_max_axis=8192, map_max_texels=33554432,
+                                options=["--rebuild-check", "--strict-inputs"],
+                                relief=dict(split="height + normal + split_sigma_px 0.25..24, or displacement16 + detail_normal in maps",
+                                            requires="full height and normal, zero and scale_m",
+                                            methods=["DISPLACEMENT","BOTH"], subdivision=[1,6], units="object units per metre"),
+                                optics=["coat_ior","coat_normal","coat_normal_strength","subsurface_radius","subsurface_scale"],
+                                mapping=["mapping.scale","mapping.offset","end_projection","tangent: UV_MAP or RADIAL_Z"],
+                                studio=dict(rigs=["neutral","strip","glaze","amber"], proof="renamed UV, poles, four-way junction, relief controls"),
+                                evidence=["cold.triage", "cold.triage.joint_bands", "cold.triage.crops", "cold.thumbnail",
+                                          "cold.uv_consumers", "cold.relief_check", "comparison"],
+                                sampling="active UV / REPEAT / tangent +Y",
+                                output="Material only, no objects. Seam diagnostics are not visual acceptance."),
                     strokes=dict(schema="surface.strokes.v1", action="strokes",
                                  operations=["paint","undo","verify"], scope="external 8/16 bit grayscale PNG"),
                     procedural=dict(schema="surface.procedural.v1", action="procedural",
@@ -334,10 +349,33 @@ def dispatch(rt, action, p):
                     host="5.3.0 02f0899d78e3", edits=["build","clone","set_strength","patch_mask","adopt"],
                     scope="local single-tile PNG, private material, self-contained candidates only",
                     request_id="[a-z0-9][a-z0-9_-]{0,63}", review="receipt-bound PNG evidence")
-    if action in ("assembly-export", "assembly-receive", "inspection", "recipe", "revision-check", "procedural", "strokes"):
+    if action in ("tile-direction","tile-retrieve"):
+        import uuid
+        from contextlib import ExitStack
+        from .transfer.frozen import Frozen, local, check_hash
+        with ExitStack() as stack:
+            files=Frozen(stack)
+            q=files.json(local(p['request'],'.json'),check_hash(p['expected_sha256']))
+            require(set(q)=={'source','expected_sha256'},'expected source and expected_sha256')
+            source=local(q['source'],'.blend')
+            stamp=files.pin(source,check_hash(q['expected_sha256']))
+            folder=rt.root/'receivers'/uuid.uuid4().hex
+            require(folder.resolve()==folder,'indirect path')
+            folder.mkdir(parents=True)
+            proof=rt.host(action,source,stamp,folder=str(folder))
+            if action=="tile-retrieve":
+                fresh=folder/'receiver.blend'
+                check=rt.host('tile-check-receiver',fresh,files.pin(fresh,proof['sha256']),asset=proof['asset'])
+                proof["cold"]=check
+            return dict(job=str(folder),result=proof,timings=rt.timings)
+    if action in ("tile-finish", "tile-bake", "assembly-export", "assembly-receive", "inspection", "recipe", "revision-check", "procedural", "strokes"):
         from contextlib import ExitStack
         from .transfer.frozen import Frozen, local
-        if action == "strokes":
+        if action == "tile-finish":
+            from .tiling.finish import execute as run
+        elif action == "tile-bake":
+            from .tiling import execute as run
+        elif action == "strokes":
             from .strokes import execute as run
         elif action == "procedural":
             from .procedural import execute as run
@@ -353,7 +391,11 @@ def dispatch(rt, action, p):
             from .inspection import execute as run
         with ExitStack() as held:
             request = Frozen(held).json(local(p["request"], ".json"), p["expected_sha256"])
-            return run(request, blender=rt.blender, jobs_dir=str(rt.root.parent), timeout=rt.timeout)
+            options = {}
+            if action == "tile-bake":
+                options = dict(rebuild_check=p.get("rebuild_check", False),
+                               strict_inputs=p.get("strict_inputs", False))
+            return run(request, blender=rt.blender, jobs_dir=str(rt.root.parent), timeout=rt.timeout, **options)
     if action == "inspect":
         source = Path(p["file"]).resolve()
         require(source.suffix.lower() == ".blend" and ("slot" not in p or "object" in p),

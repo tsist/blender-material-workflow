@@ -22,11 +22,33 @@ def _audit(args):
 
 def register():
     import bpy
-    if not _handles:
-        _handles.append(bpy.utils.register_cli_command("surface_audit", _audit))
+    if _handles:
+        return
+    from .builtin_library import ui
+    from .tiling import controls
+    handle = bpy.utils.register_cli_command("surface_audit", _audit)
+    try:
+        controls.register()
+        try:
+            ui.register()
+        except Exception:
+            controls.unregister()
+            raise
+    except Exception:
+        bpy.utils.unregister_cli_command(handle)
+        raise
+    _handles.append(handle)
 
 
 def unregister():
     import bpy
-    while _handles:
-        bpy.utils.unregister_cli_command(_handles.pop())
+    if _handles:
+        from .builtin_library import ui
+        from .tiling import controls
+        try:
+            ui.unregister()
+        finally:
+            try:
+                controls.unregister()
+            finally:
+                bpy.utils.unregister_cli_command(_handles.pop())

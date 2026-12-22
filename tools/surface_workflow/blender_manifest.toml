@@ -1,17 +1,23 @@
 schema_version = "1.0.0"
 id = "surface_workflow"
-version = "0.8.0"
+version = "0.9.0"
 name = "Surface Workflow"
-tagline = "Inspect native layered material instances from the command line"
+tagline = "Browse, edit and export local surface materials"
 maintainer = "Blender AI"
 type = "add-on"
 blender_version_min = "5.3.0"
 license = ["SPDX:GPL-3.0-or-later"]
 platforms = ["windows-x64"]
 
+[permissions]
+files = "Read local material packs and save exported textures"
+
 [build]
 paths_exclude_pattern = [
-  "__pycache__/", "native/", "tests/", "*.ps1", "*.md", "api.py", "worker.py", "jobs.py",
+  "__pycache__/", "native/", "tests/", "*.ps1", "*.md", "api.py", "worker.py",
+  "*.blend", "*.blend1", "*.png", "*.exr",
+  "tiling/direction_proof.py", "tiling/finish*.py", "tiling/cycles.py", "tiling/preview.py", "tiling/studio.py",
+  "tiling/grain.py", "tiling/ends.py", "tiling/relief.py", "tiling/seams.py",
   "studio/", "grip/", "lineage/", "layers/native/", "layers/tests/", "layers/minimal.json",
   "exchange/", "catalog/", "rebind/", "transfer/", "portable/", "batch/", "reuse/", "inspection/", "recipes/", "procedural/", "strokes/", "layers/sheen.json",
 ]

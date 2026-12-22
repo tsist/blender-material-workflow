@@ -14,3 +14,6 @@
 - Blender 官方着色节点手册：[Noise](https://docs.blender.org/manual/en/latest/render/shader_nodes/textures/noise.html)、[Wave](https://docs.blender.org/manual/en/latest/render/shader_nodes/textures/wave.html)、[Voronoi](https://docs.blender.org/manual/en/latest/render/shader_nodes/textures/voronoi.html)
 - Poly Haven 纹理质量标准：[Technical Standards - Textures](https://docs.polyhaven.com/en/technical-standards/textures)
 - 域扭曲与程序木纹参考：[Inigo Quilez - Domain Warping](https://iquilezles.org/articles/warp/)
+
+- [独立平铺材质与反例](material-evidence.md)
+- [可调材质与接收](finish-and-receive.md)

@@ -1,0 +1,237 @@
+{
+  "document_role": "tileable_material_visual_review_only",
+  "deliverable": "Material",
+  "geometry_allowed": false,
+  "preview_only": {
+    "primitive": "factory UV sphere",
+    "factory_uv_unchanged": null,
+    "smooth": true,
+    "subdivision": null,
+    "uv_smooth": null,
+    "material_displacement": null,
+    "tangent": null,
+    "end_projection": null,
+    "plain_active_uv_recipe": null
+  },
+  "material": null,
+  "reference": [],
+  "period_m": [
+    null,
+    null
+  ],
+  "direction": null,
+  "dimensions_px": [
+    null,
+    null
+  ],
+  "key_features": [],
+  "limits": [],
+  "routes": [],
+  "source_and_version": null,
+  "source_sha256": [],
+  "original_reference_sha256": [],
+  "request_sha256": null,
+  "channel_evidence": [],
+  "bake": {
+    "signals": {},
+    "normal": "tangent +Y",
+    "height_scale_m": null,
+    "zero": null,
+    "coverage": null,
+    "projection": {
+      "high": [],
+      "ray_distance": null,
+      "cage_extrusion": null,
+      "margin": null,
+      "misses": null,
+      "occlusion_source": null
+    },
+    "relief": {
+      "method": null,
+      "zero": null,
+      "scale_m": null,
+      "units_per_metre": null,
+      "split_sigma_px": null,
+      "full_and_residual_sources": [],
+      "actual_range_m": null,
+      "relief_check": null,
+      "clipping_or_foldback": null
+    },
+    "warnings": []
+  },
+  "technical": {
+    "library_sha256": null,
+    "manifest_sha256": null,
+    "material_only": null,
+    "standalone_append": null,
+    "default_sphere": null,
+    "renamed_active_uv": null,
+    "flags_and_resolution": []
+  },
+  "review": {
+    "reference_identity": {
+      "status": "pending",
+      "evidence": [],
+      "finding": null
+    },
+    "repeat_u": {
+      "status": "pending",
+      "evidence": [],
+      "finding": null
+    },
+    "repeat_v": {
+      "status": "pending",
+      "evidence": [],
+      "finding": null
+    },
+    "four_corners": {
+      "status": "pending",
+      "evidence": [],
+      "finding": null
+    },
+    "half_offset": {
+      "status": "pending",
+      "evidence": [],
+      "finding": null
+    },
+    "distance_repetition": {
+      "status": "pending",
+      "evidence": [],
+      "finding": null
+    },
+    "normal_and_height": {
+      "status": "pending",
+      "evidence": [],
+      "finding": null
+    },
+    "relight": {
+      "status": "pending",
+      "evidence": [],
+      "finding": null
+    },
+    "layer_controls": {
+      "status": "pending",
+      "evidence": [],
+      "finding": null
+    },
+    "seam_ends_and_grazing": {
+      "status": "pending",
+      "evidence": [],
+      "finding": null
+    },
+    "uv_reuse": {
+      "status": "pending",
+      "evidence": [],
+      "finding": null
+    },
+    "clean_material": {
+      "status": "pending",
+      "evidence": [],
+      "finding": null
+    },
+    "maps_rebuild_cycles": {
+      "status": "pending",
+      "evidence": [],
+      "finding": null
+    },
+    "maps_rebuild_eevee": {
+      "status": "pending",
+      "evidence": [],
+      "finding": null
+    },
+    "independent_visual": {
+      "status": "pending",
+      "evidence": [],
+      "finding": null
+    },
+    "source_fidelity": {
+      "status": "pending",
+      "evidence": [],
+      "finding": null
+    },
+    "edited_export": {
+      "status": "pending",
+      "evidence": [],
+      "finding": null
+    },
+    "external_receiver": {
+      "status": "if_requested",
+      "evidence": [],
+      "finding": null
+    },
+    "published_readback": {
+      "status": "if_requested",
+      "evidence": [],
+      "finding": null
+    }
+  },
+  "engine_validation": "untested",
+  "accepted": false,
+  "intended_use": {
+    "near_distance_m": null,
+    "visible_span_m": [
+      null,
+      null
+    ],
+    "surface_process": null,
+    "required_engines": [],
+    "exclusions": [],
+    "stop_condition": null
+  },
+  "provenance": {
+    "approved_revision": null,
+    "source_digest": null,
+    "observed_features": [],
+    "derived_features": [],
+    "unsupported_features": [],
+    "supersedes": null
+  },
+  "channel_roles": [
+    {
+      "channel": null,
+      "origin": null,
+      "role": null,
+      "encoding": null,
+      "component": null,
+      "units": null,
+      "destination": null,
+      "actually_read": null,
+      "reason_if_unused": null
+    }
+  ],
+  "edit_test": {
+    "control": null,
+    "original": null,
+    "trial": null,
+    "prediction": null,
+    "protected_region": null,
+    "actual_change": null,
+    "restored": null,
+    "default_manifest_sha256": null,
+    "delta_sha256": null,
+    "edited_bundle_sha256": null,
+    "edited_receiver": null
+  },
+  "receiver": {
+    "engine": null,
+    "version": null,
+    "scene_units": null,
+    "color_management": null,
+    "constants": {},
+    "tangent": null,
+    "displacement_branch": null,
+    "active_maps": [],
+    "warnings": [],
+    "render": null
+  },
+  "retrieval": {
+    "library": null,
+    "category": null,
+    "asset_id": null,
+    "version": null,
+    "stored_sha256": null,
+    "receiving_file": null,
+    "embedded_maps": null,
+    "controls_restored": null
+  }
+}

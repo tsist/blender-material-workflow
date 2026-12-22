@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Reproducible Blender audit extension and portable authoring skill archives."""
+"""Reproducible Blender material extension and portable authoring skill archives."""
 import argparse
 import hashlib
 import io
@@ -15,9 +15,25 @@ SOURCE = ROOT / "tools/surface_workflow"
 SKILLS = ROOT / "skills"
 SKILL = SKILLS / "blender-material-authoring"
 EXT = (
-    "blender_manifest.toml", "host/isolation.py", "host/_graph.py", "host/_inspect.py",
-    "host/_program.py", "host/__init__.py", "layers/_audit.py", "layers/_graph.py",
-    "layers/__init__.py", "observation.py", "__init__.py",
+    "blender_manifest.toml",
+    "__init__.py",
+    "jobs.py",
+    "observation.py",
+    "builtin_library/__init__.py",
+    "builtin_library/ui.py",
+    "host/__init__.py",
+    "host/_graph.py",
+    "host/_inspect.py",
+    "host/_program.py",
+    "host/isolation.py",
+    "layers/__init__.py",
+    "layers/_audit.py",
+    "layers/_graph.py",
+    "tiling/__init__.py",
+    "tiling/contract.py",
+    "tiling/controls.py",
+    "tiling/cycles_png.py",
+    "tiling/cycles_signals.py",
 )
 
 

@@ -1,2 +1,3 @@
-# Optional, only for material image_gate.py. CLI/name/discovery helpers use stdlib.
+# image_gate.py uses Pillow. The optional synthetic tile generator uses NumPy.
 Pillow>=10.4
+numpy>=1.26

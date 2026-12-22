@@ -15,7 +15,7 @@
         {
           "scope": "Windows Blender 5.3.0 · 同步工作候选",
           "product": "Surface Workflow",
-          "version": "0.8.0",
+          "version": "0.9.0",
           "action_id": "surface.describe",
           "label": "查询接口与适用范围",
           "cli_command": "surface describe",
@@ -29,7 +29,7 @@
         {
           "scope": "Windows Blender 5.3.0 · 同步工作候选",
           "product": "Surface Workflow",
-          "version": "0.8.0",
+          "version": "0.9.0",
           "action_id": "surface.inspect",
           "label": "只读检查源工程",
           "cli_command": "surface inspect",
@@ -43,7 +43,7 @@
         {
           "scope": "Windows Blender 5.3.0 · 同步工作候选",
           "product": "Surface Workflow",
-          "version": "0.8.0",
+          "version": "0.9.0",
           "action_id": "surface.plan",
           "label": "预演分层材质请求",
           "cli_command": "surface plan",
@@ -57,7 +57,7 @@
         {
           "scope": "Windows Blender 5.3.0 · 同步工作候选",
           "product": "Surface Workflow",
-          "version": "0.8.0",
+          "version": "0.9.0",
           "action_id": "surface.run",
           "label": "生成并检查工作候选",
           "cli_command": "surface run",
@@ -71,7 +71,7 @@
         {
           "scope": "Windows Blender 5.3.0 · 同步工作候选",
           "product": "Surface Workflow",
-          "version": "0.8.0",
+          "version": "0.9.0",
           "action_id": "surface.verify",
           "label": "独立检查工作候选",
           "cli_command": "surface verify",
@@ -85,7 +85,7 @@
         {
           "scope": "Windows Blender 5.3.0 · 同步工作候选",
           "product": "Surface Workflow",
-          "version": "0.8.0",
+          "version": "0.9.0",
           "action_id": "surface.observe",
           "label": "多角度与逐通道审看已独立复验的工作候选",
           "cli_command": "surface observe",
@@ -99,7 +99,7 @@
         {
           "scope": "Windows Blender 5.3.0 · 同步工作候选",
           "product": "Surface Workflow",
-          "version": "0.8.0",
+          "version": "0.9.0",
           "action_id": "surface.accept",
           "label": "按检查回执与审看记录推进工作版本",
           "cli_command": "surface accept",
@@ -113,7 +113,7 @@
         {
           "scope": "Windows Blender 5.3.0 · 同步工作候选",
           "product": "Surface Workflow",
-          "version": "0.8.0",
+          "version": "0.9.0",
           "action_id": "surface.lookup",
           "label": "查询请求状态与回执",
           "cli_command": "surface lookup",
@@ -127,7 +127,7 @@
         {
           "scope": "Windows Blender 5.3.0 · 同步工作候选",
           "product": "Surface Workflow",
-          "version": "0.8.0",
+          "version": "0.9.0",
           "action_id": "surface.recover",
           "label": "核对登记状态并恢复",
           "cli_command": "surface recover",
@@ -141,7 +141,7 @@
         {
           "scope": "Windows Blender 5.3.0 · 同步标准贴图交换",
           "product": "Surface Workflow",
-          "version": "0.8.0",
+          "version": "0.9.0",
           "action_id": "surface.export",
           "label": "导出标准贴图及几何清单",
           "cli_command": "surface export",
@@ -155,7 +155,7 @@
         {
           "scope": "Windows Blender 5.3.0 · 同步标准贴图交换",
           "product": "Surface Workflow",
-          "version": "0.8.0",
+          "version": "0.9.0",
           "action_id": "surface.rebuild",
           "label": "重建独立接收工程并冷开检查",
           "cli_command": "surface rebuild",
@@ -169,7 +169,7 @@
         {
           "scope": "Windows Blender 5.3.0 · 同步转移候选，不签收",
           "product": "Surface Workflow",
-          "version": "0.8.0",
+          "version": "0.9.0",
           "action_id": "surface.transfer",
           "label": "跨网格转移材质并复验候选",
           "cli_command": "surface transfer",
@@ -183,7 +183,7 @@
         {
           "scope": "Windows Blender 5.3.0 · 同步转移候选，不签收",
           "product": "Surface Workflow",
-          "version": "0.8.0",
+          "version": "0.9.0",
           "action_id": "surface.transfer-status",
           "label": "检查材质转移状态及证据",
           "cli_command": "surface transfer-status",
@@ -197,7 +197,7 @@
         {
           "scope": "Windows Blender 5.3.0 · 同步转移候选，不签收",
           "product": "Surface Workflow",
-          "version": "0.8.0",
+          "version": "0.9.0",
           "action_id": "surface.transfer-recover",
           "label": "按状态摘要恢复中断的材质转移",
           "cli_command": "surface transfer-recover",
@@ -211,7 +211,7 @@
         {
           "scope": "Windows Blender 5.3.0 · 本机材质验证，禁止分发",
           "product": "Surface Workflow",
-          "version": "0.8.0",
+          "version": "0.9.0",
           "action_id": "surface.portable",
           "label": "生成本机验证用材质副本和预览",
           "cli_command": "surface portable",
@@ -225,7 +225,7 @@
         {
           "scope": "Windows Blender 5.3.0 · 本机材质验证，禁止分发",
           "product": "Surface Workflow",
-          "version": "0.8.0",
+          "version": "0.9.0",
           "action_id": "surface.portable-check",
           "label": "按清单独立复验本地材质副本",
           "cli_command": "surface portable-check",
@@ -239,7 +239,7 @@
         {
           "scope": "Windows Blender 5.3.0 · 同步批量候选，不签收",
           "product": "Surface Workflow",
-          "version": "0.8.0",
+          "version": "0.9.0",
           "action_id": "surface.batch-plan",
           "label": "预演多槽接图或普通图层修订并保留计划",
           "cli_command": "surface batch-plan",
@@ -253,7 +253,7 @@
         {
           "scope": "Windows Blender 5.3.0 · 同步批量候选，不签收",
           "product": "Surface Workflow",
-          "version": "0.8.0",
+          "version": "0.9.0",
           "action_id": "surface.batch",
           "label": "批量接图或修订并独立重开核验候选",
           "cli_command": "surface batch",
@@ -267,7 +267,7 @@
         {
           "scope": "Windows Blender 5.3.0 · 同步批量候选，不签收",
           "product": "Surface Workflow",
-          "version": "0.8.0",
+          "version": "0.9.0",
           "action_id": "surface.batch-status",
           "label": "检查批次状态及已提交的证据",
           "cli_command": "surface batch-status",
@@ -281,7 +281,7 @@
         {
           "scope": "Windows Blender 5.3.0 · 同步批量候选，不签收",
           "product": "Surface Workflow",
-          "version": "0.8.0",
+          "version": "0.9.0",
           "action_id": "surface.batch-recover",
           "label": "按状态摘要续跑中断的批次",
           "cli_command": "surface batch-recover",
@@ -295,7 +295,7 @@
         {
           "scope": "Windows Blender 5.3.0 · 本地普通图层，独立候选，不签收",
           "product": "Surface Workflow",
-          "version": "0.8.0",
+          "version": "0.9.0",
           "action_id": "surface.reuse",
           "label": "将打包的普通图层材质独立取用到另一网格空槽",
           "cli_command": "surface reuse",
@@ -309,7 +309,7 @@
         {
           "scope": "Windows Blender 5.3.0 · 本地验证，不签收",
           "product": "Surface Workflow",
-          "version": "0.8.0",
+          "version": "0.9.0",
           "action_id": "surface.assembly-export",
           "label": "按已有 UV 和槽位批量导出整件或局部标准贴图",
           "cli_command": "surface assembly-export",
@@ -323,7 +323,7 @@
         {
           "scope": "Windows Blender 5.3.0 · 本地验证，不签收",
           "product": "Surface Workflow",
-          "version": "0.8.0",
+          "version": "0.9.0",
           "action_id": "surface.assembly-receive",
           "label": "用原白模、公开清单与标准贴图重建并断源复开",
           "cli_command": "surface assembly-receive",
@@ -337,7 +337,7 @@
         {
           "scope": "Windows Blender 5.3.0 · 本地验证，不签收",
           "product": "Surface Workflow",
-          "version": "0.8.0",
+          "version": "0.9.0",
           "action_id": "surface.inspection",
           "label": "按清单拍摄、核验并登记整件审看意见",
           "cli_command": "surface inspection",
@@ -351,7 +351,7 @@
         {
           "scope": "Windows Blender 5.3.0 · 本地验证，不签收",
           "product": "Surface Workflow",
-          "version": "0.8.0",
+          "version": "0.9.0",
           "action_id": "surface.recipe",
           "label": "批量编译、保存、检查和独立取用普通图层",
           "cli_command": "surface recipe",
@@ -365,7 +365,7 @@
         {
           "scope": "Windows Blender 5.3.0 · 本地验证，不签收",
           "product": "Surface Workflow",
-          "version": "0.8.0",
+          "version": "0.9.0",
           "action_id": "surface.procedural",
           "label": "无 UV、程序化与贴图混层",
           "cli_command": "surface procedural",
@@ -379,7 +379,7 @@
         {
           "scope": "Windows Blender 5.3.0 · 本地验证，不签收",
           "product": "Surface Workflow",
-          "version": "0.8.0",
+          "version": "0.9.0",
           "action_id": "surface.strokes",
           "label": "灰度遮罩加减笔与撤销",
           "cli_command": "surface strokes",
@@ -393,7 +393,7 @@
         {
           "scope": "Windows Blender 5.3.0 · 本地验证，不签收",
           "product": "Surface Workflow",
-          "version": "0.8.0",
+          "version": "0.9.0",
           "action_id": "surface.revision-check",
           "label": "核查改款和禁改范围",
           "cli_command": "surface revision-check",
@@ -401,6 +401,62 @@
           "status": "已实跑",
           "core": "tools/blenderctl/surface_cli.py",
           "evidence": "同白模双槽两版的逐图角色、更新与保护区校验。",
+          "evidence_file": "docs/VERIFICATION.md",
+          "reference_type": "本地研发入口"
+        },
+        {
+          "scope": "Windows Blender 5.3.0 · 本地验证，不签收",
+          "product": "Surface Workflow",
+          "version": "0.9.0",
+          "action_id": "surface.tile-finish",
+          "label": "平铺材质原生调节、实际改款导出和独立复验",
+          "cli_command": "surface tile-finish",
+          "cli_parameter": "--request PATH --expected-sha256 SHA",
+          "status": "已实跑",
+          "core": "tools/blenderctl/surface_cli.py",
+          "evidence": "按实际出图和工程判断，命令不自动签收。",
+          "evidence_file": "docs/VERIFICATION.md",
+          "reference_type": "本地研发入口"
+        },
+        {
+          "scope": "Windows Blender 5.3.0 · 本地验证，不签收",
+          "product": "Surface Workflow",
+          "version": "0.9.0",
+          "action_id": "surface.tile-direction",
+          "label": "平板上分开核对 UV、切线与灯位",
+          "cli_command": "surface tile-direction",
+          "cli_parameter": "--request PATH --expected-sha256 SHA",
+          "status": "已实跑",
+          "core": "tools/blenderctl/surface_cli.py",
+          "evidence": "按实际出图和工程判断，命令不自动签收。",
+          "evidence_file": "docs/VERIFICATION.md",
+          "reference_type": "本地研发入口"
+        },
+        {
+          "scope": "Windows Blender 5.3.0 · 本地验证，不签收",
+          "product": "Surface Workflow",
+          "version": "0.9.0",
+          "action_id": "surface.tile-retrieve",
+          "label": "内置库取用并验证冷重开",
+          "cli_command": "surface tile-retrieve",
+          "cli_parameter": "--request PATH --expected-sha256 SHA",
+          "status": "已实跑",
+          "core": "tools/blenderctl/surface_cli.py",
+          "evidence": "按实际出图和工程判断，命令不自动签收。",
+          "evidence_file": "docs/VERIFICATION.md",
+          "reference_type": "本地研发入口"
+        },
+        {
+          "scope": "Windows Blender 5.3.0 · 本地验证，不签收",
+          "product": "Surface Workflow",
+          "version": "0.9.0",
+          "action_id": "surface.tile-bake",
+          "label": "单周期烘焙、投射、置换与残差法线分频、默认球预览和双引擎重建",
+          "cli_command": "surface tile-bake",
+          "cli_parameter": "--request PATH --expected-sha256 SHA [--rebuild-check] [--strict-inputs]",
+          "status": "已实跑",
+          "core": "tools/blenderctl/surface_cli.py",
+          "evidence": "仅材质库和通道。已实测普通细分、真置换、双向跨缝、原包与纯贴图重建。美术须另审。",
           "evidence_file": "docs/VERIFICATION.md",
           "reference_type": "本地研发入口"
         }

@@ -4,7 +4,7 @@ import json
 import os
 from pathlib import Path
 
-VERSION = "0.8.0"
+VERSION = "0.9.0"
 SCHEMA = "1.0"
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_BLENDER = Path(os.environ.get("SURFACE_BLENDER") or

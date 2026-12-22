@@ -1,4 +1,4 @@
-# Surface Workflow 0.8.0 · 源码使用说明
+# Surface Workflow 0.9.0 · 源码使用说明
 
 Windows x64，Blender 5.3.0 构建 `02f0899d78e3`。公共入口为 `blenderctl.ps1 surface`。本地工作副本可逐槽或批量制作和续编。v1 请求保留固定喷漆钢材质，v2 请求支持图层组合、按网格生成握持抛光、固定与升级参数、普通图层局部修订。原生节点可脱离插件渲染，编辑记录通过材质直接引用的 JSON Text 随行。
 
@@ -101,5 +101,5 @@ $view.data.images
 
 - [Rust](native/src/main.rs) 负责输入语义、图像解码、请求身份、预期遮罩、冷验对比和审看图校验。一次调用一个受限 JSON 请求。可执行文件在 `native/target/release/surface-core.exe`。
 - [CLI 调度](api.py) 与[进程管理](jobs.py) 负责登记、文件锁、独立进程、回执和工作版。[Blender 适配](worker.py) 执行原生操作。[观测](observation.py) 在临时场景中渲染。
-- Blender 扩展 ZIP 只包含宿主模块和只读命令 `surface_audit`。完整制作需要本地项目 CLI、Rust 可执行文件和宿主源码。无需把扩展安装进个人配置。
+- Blender 扩展 ZIP 提供[内置库、材质调节与导出](tiling/README.md)及只读命令 `surface_audit`。完整制作需要本地项目 CLI、Rust 可执行文件和宿主源码。无需把扩展安装进个人配置。
 - [无插件接收](tests/receiver/README.md) · [三次取用](tests/placement/README.md) · [性能对照](tests/bench/README.md)。用 `python -B tools/surface_workflow/tests/inputs.py --fixture DIR --out NEW` 和 `tests/recovery.py` 同参数复验异常和中断。DIR 为 64² 试件目录，NEW 为各自全新的绝对目录。中断测试只退出自行发起的试验子进程。断源接续后用 `tests/receiver/reopen.py --receipt RUN_JSON --out NEW` 验证原试件六个指定采样点，手改时保留这六点。

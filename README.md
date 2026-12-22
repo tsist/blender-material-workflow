@@ -1,4 +1,4 @@
-# Surface Workflow 0.8.0
+# Surface Workflow 0.9.0
 
 [中文使用说明](README.zh-CN.md) · [Material skill](skills/blender-material-authoring/SKILL.md) · [Technical scope](docs/VERIFICATION.md) · [Craft Wiki](docs/wiki/README.md)
 
@@ -8,9 +8,9 @@ Author editable Blender materials from registered textures, procedural fields, o
 
 | Goal | What to use |
 | --- | --- |
-| Create and revise materials | This repository at [surface-v0.8.0](https://github.com/tsist/blender-material-workflow/releases/tag/surface-v0.8.0). Build the Rust tools below. |
+| Create and revise materials | This repository at [surface-v0.9.0](https://github.com/tsist/blender-material-workflow/releases/tag/surface-v0.9.0). Build the Rust tools below. |
 | Guide an agent | [blender-material-authoring](skills/README.md) or the separate skill ZIP. Its UV handoff card covers layout requirements and returns. |
-| Inspect an existing material from Blender | The optional extension ZIP registers only the read-only `surface_audit` command. The creation workflow runs from the repository. |
+| Inspect an existing material from Blender | The extension provides a local material browser, scalar controls, PNG export and `surface_audit`. Use your own trusted pack or build the example below. |
 
 ## Windows x64 quick start
 
@@ -26,6 +26,14 @@ $env:SURFACE_BLENDER = 'C:\Blender53\blender.exe'
 ```
 
 The default executable location is `runtime/blender/releases/5.3.0/blender-5.3.0-windows-x64/blender.exe` relative to this checkout. Discovery shows the configured path. A Blender operation checks the actual host. Keep generated files in a fresh local directory. See the [complete synthetic example](tools/surface_workflow/README.md#从头跑一次), [inspection guide](tools/surface_workflow/inspection/README.md) and [map exchange](tools/surface_workflow/exchange/ASSEMBLY.md).
+
+## Create a tile and try it in Blender
+
+Run `./scripts/example_tile.ps1` from the checkout after building. This example uses NumPy, writes a new 512 × 256 synthetic filament sample, checks two renderers and makes a small local pack. It does not install the extension or change your preferences.
+
+Install `surface_workflow-0.9.0.zip` from disk in Blender, open the 3D View sidebar with N, choose **Surface → 内置材质库**, and select the printed pack directory. Choose **只追加** to append a material or **应用到活动槽** to replace the active slot on a selected mesh. Select the material, adjust a scalar and export the current maps into a fresh directory. The extension also works with compatible packed materials appended independently. The six production assets and their references are not distributed.
+
+For a persistent local pack, use `datafiles/surface_workflow/builtin_library` under Blender's user directory. For isolated CLI jobs set `SURFACE_BUILTIN_LIBRARY` to the trusted folder containing `index.json`. See [tile inputs](tools/surface_workflow/tiling/README.md), [material checks](skills/blender-material-authoring/references/material-evidence.md) and [editable exports and Arnold](skills/blender-material-authoring/references/finish-and-receive.md).
 
 ## Compatibility
 

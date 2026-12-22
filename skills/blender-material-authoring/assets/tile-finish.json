@@ -1,0 +1,17 @@
+{
+  "schema": "surface.finish.v1",
+  "manifest": "C:/SurfaceDemo/package/manifest.json",
+  "expected_sha256": "<manifest_sha256>",
+  "preview": 512,
+  "engines": ["CYCLES", "BLENDER_EEVEE"],
+  "studio": {
+    "device": "AUTO",
+    "rig": "neutral",
+    "samples": 16,
+    "proof": true,
+    "proof_size": 256,
+    "proof_samples": 8
+  },
+  "labels": {"roughness": "底材粗糙度"},
+  "edit": {"roughness": 0.6}
+}
