@@ -42,3 +42,26 @@ Surface uses a new extension ID, `surface_workflow`, and its own version series.
 This checkout ships a Surface-only launcher and static inspection renderer. Keep it separate from a full blenderctl workspace. UV editing, external image generation, asset publication and general-purpose rendering belong to separate tools. Native materials remain editable without this extension. Standard exchange targets opaque, single-tile, supported static meshes with named UVs. Test target-engine behavior independently.
 
 GPL-3.0-or-later. See [license](LICENSE) and [notices](THIRD_PARTY_NOTICES.md).
+
+## Blender 5.3 extension on Linux x86_64
+
+Build the same installable ZIP with `python3 scripts/build_release.py --output dist`.
+Install it from disk in Blender, then use **Surface → 内置材质库** with a trusted
+local content pack. Direct absolute POSIX paths work, including spaces and Unicode.
+The pack stays untouched. Each appended source is copied to a temporary private
+directory, verified against the index, loaded from that exact copy, and removed.
+The source must be a regular file no larger than 2 GiB. Keep that much temporary
+disk space available. Reusing an existing material preserves local edits.
+
+Run `python3 -B scripts/linux_extension/test_catalog.py -v` and
+`python3 -B scripts/linux_extension/smoke.py --blender /absolute/path/to/blender`
+to repeat the package, operator, saved material and cold-reopen checks without a
+viewport or a production file. These checks do **not** qualify the Windows-only
+offline job runner, Rust authoring/build, rendering, projection baking or exchange.
+
+The catalog index and optional thumbnails are also opened from bounded private copies on Linux (8 MiB each, at most 128 thumbnails / 64 MiB per refresh).
+
+The separate [Linux native tools and new-material guide](scripts/linux_native/README.md)
+provides locked Rust builds, a restricted new standalone material workflow, and
+data-only tile variant requests. It does not enable the Windows job runner or
+existing-project projection/finish/retrieve.

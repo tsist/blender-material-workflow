@@ -1,4 +1,7 @@
 """Session-local content browser. Never write preferences or load files on panel draw."""
+from contextlib import ExitStack
+import sys
+
 import bpy
 import bpy.utils.previews
 
@@ -9,12 +12,19 @@ _rows = []
 _error = ""
 _thumbs = None
 _registered = []
+# Preview decoding can outlive load(). Keep verified copies until Blender drops
+# its preview handles. Bound both disk use and the number of private folders.
+_preview_sources = ExitStack()
+_PREVIEW_BUDGET = 64 << 20
+_PREVIEW_COUNT = 128
 
 
 def _refresh(state):
     global _error
     _rows.clear()
     _thumbs.clear()
+    _preview_sources.close()
+    available = _PREVIEW_BUDGET
     _error = ""
     try:
         base = _root(state.root)
@@ -22,7 +32,19 @@ def _refresh(state):
         for item in _rows:
             if item.get("preview"):
                 path = _path(base, item["preview"], {".png", ".jpg", ".jpeg"})
-                if path.is_file() and path.stat().st_size <= 8 << 20:
+                if sys.platform == "linux":
+                    if available <= 0 or len(_thumbs) >= _PREVIEW_COUNT:
+                        continue
+                    from .linux_snapshot import thumbnail
+                    try:
+                        with ExitStack() as provisional:
+                            source = provisional.enter_context(thumbnail(path, available))
+                            _thumbs.load(item["id"], str(source), "IMAGE")
+                            available -= source.stat().st_size
+                            _preview_sources.enter_context(provisional.pop_all())
+                    except (RuntimeError, OSError, ValueError):
+                        pass  # Optional; only the verified private copy reaches the decoder.
+                elif path.is_file() and path.stat().st_size <= 8 << 20:
                     try:
                         _thumbs.load(item["id"], str(path), "IMAGE")
                     except (RuntimeError, OSError):
@@ -216,4 +238,5 @@ def unregister():
     if _thumbs is not None:
         bpy.utils.previews.remove(_thumbs)
         _thumbs = None
+    _preview_sources.close()
     _rows.clear()

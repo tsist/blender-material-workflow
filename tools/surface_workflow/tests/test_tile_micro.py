@@ -1,4 +1,5 @@
 """The optional fine bump must remain independent of displacement and normal maps."""
+import hashlib
 import copy
 import struct
 from tempfile import TemporaryDirectory
@@ -69,6 +70,7 @@ class Inputs(TestCase):
             def validate(width, height, depth, channels):
                 raw=b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR"+struct.pack(">IIBBBBB",width,height,depth,channels,0,0,0)
                 path.write_bytes(raw)
+                payload["microheight"]["sha256"] = hashlib.sha256(raw).hexdigest()
                 contract.validate_maps(payload,recipe["resolution"],Mock(),spec)
             validate(2048,1024,16,0)
             for bad in [(2048,1024,16,2),(4096,2048,16,0),(2048,1024,8,0)]:

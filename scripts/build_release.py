@@ -21,6 +21,7 @@ EXT = (
     "observation.py",
     "builtin_library/__init__.py",
     "builtin_library/ui.py",
+    "builtin_library/linux_snapshot.py",
     "host/__init__.py",
     "host/_graph.py",
     "host/_inspect.py",
