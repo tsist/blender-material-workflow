@@ -12,14 +12,17 @@ import sys
 sys.path.insert(0, str(Path.cwd() / "tools"))
 from surface_workflow.jobs import Failure, require, sha
 from surface_workflow.tiling.contract import validate, validate_maps
-from surface_workflow.transfer.frozen import Frozen, check_hash, local
+if sys.platform == "linux":
+    from surface_workflow.tiling.posix_variant import local, VariantInputs, publish_request
+else:
+    from surface_workflow.transfer.frozen import Frozen, local
 
 
 def variant(manifest, expected, profile, name=None):
     path=local(manifest,".json")
     with ExitStack() as held:
-        files=Frozen(held)
-        spec=files.json(path,check_hash(expected))
+        files=VariantInputs(held,path) if sys.platform == "linux" else Frozen(held)
+        spec=files.json(path,expected)
         schema=spec.get("schema")
         if schema=="surface.finish.maps.v1":
             # Scalar edits are already baked into these PNGs. Do not multiply twice.
@@ -36,7 +39,10 @@ def variant(manifest, expected, profile, name=None):
         for k,entry in req["maps"].items():
             require(entry["path"]==k+".png","map must be a canonical sibling")
             entry["path"]=str(path.parent/(k+".png"))
-        validate_maps(req["maps"],req["resolution"],files,req.get("micro"))
+        if sys.platform == "linux":
+            files.maps(req["maps"],req["resolution"],req.get("micro"))
+        else:
+            validate_maps(req["maps"],req["resolution"],files,req.get("micro"))
         if name is not None:
             req["name"]=name
         if profile in {"uv","flat"}:
@@ -91,9 +97,13 @@ def main():
             if value is not None:
                 req["studio"][key]=value
         validate(req)
-        with dst.open("x",encoding="utf-8") as f:
-            json.dump(req,f,indent=2,ensure_ascii=False,allow_nan=False)
-        print(json.dumps(dict(request=str(dst),sha256=sha(dst),profile=a.profile),ensure_ascii=False))
+        if sys.platform == "linux":
+            digest = publish_request(dst, req)
+        else:
+            with dst.open("x",encoding="utf-8") as f:
+                json.dump(req,f,indent=2,ensure_ascii=False,allow_nan=False)
+            digest = sha(dst)
+        print(json.dumps(dict(request=str(dst),sha256=digest,profile=a.profile),ensure_ascii=False))
     except (Failure,KeyError,TypeError,ValueError,OSError) as exc:
         parser.error(str(exc))
 

@@ -36,3 +36,22 @@ $env:SURFACE_BLENDER = 'C:\Blender53\blender.exe'  # 改成实际绝对路径
 公开包包含工具、技能和合成样例方法。六款业务材质、参考图和工作场景仅保留在制作端。长期内容包可放在 Blender 用户目录下的 `datafiles/surface_workflow/builtin_library`。CLI 隔离进程使用 `$env:SURFACE_BUILTIN_LIBRARY` 指向含 `index.json` 的本地可信目录。详情见[内置库](tools/surface_workflow/tiling/README.md)、[六例反证](skills/blender-material-authoring/references/material-evidence.md)与[面板改款和 Arnold 接收](skills/blender-material-authoring/references/finish-and-receive.md)。
 
 `discover` 显示产品版 0.9.0。`surface describe` 中的 native 版本 0.8.0 对应沿用的 Rust 核心，CLI 信封 1.0.0 是通信格式版本。
+
+## 在 Linux x86_64 安装 Blender 5.3 扩展
+
+用 `python3 scripts/build_release.py --output dist` 构建，在 Blender 中从磁盘安装生成的插件 ZIP。
+打开 **Surface → 内置材质库**，选择可信内容包的本地绝对路径。中文和空格都可以。
+追加材质时，插件把源文件复制到私有临时目录，核对清单中的摘要，再从这份副本取用，
+不会改写源库。每个源文件上限 2 GiB，临时盘要有对应空间。重复取用可以保留工程中的修改。
+
+运行 `python3 -B scripts/linux_extension/test_catalog.py -v`，再运行
+`python3 -B scripts/linux_extension/smoke.py --blender /绝对路径/blender`，
+可在不接触正式工程的情况下复验：安装插件、通过材质库实际应用和复用材质、
+保存工程、让源库不可用、另开 Blender 重新检查节点和内嵌贴图。
+这一项不代表 Windows 离线作业、Rust 材质制作、渲染、投射烘焙或跨软件交换已适配。
+
+Linux 下的清单和缩略图也只读取已核对的普通文件副本：每个最多 8 MiB，每次刷新最多缓存 128 张缩略图、合计不超过 64 MiB。
+
+另见[Linux 原生工具与新建材质手册](scripts/linux_native/README.md)：锁定依赖的 Rust 构建、
+新建独立材质，以及仅处理数据的平铺改款请求。Windows 正式作业与已有工程上的
+投射烘焙、完成导出、取回等批处理入口并未因此启用。

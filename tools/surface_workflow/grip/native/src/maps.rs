@@ -1,7 +1,7 @@
 use crate::{Result, hash, ensure};
 use serde::Deserialize;
 use serde_json::{Value, json};
-use std::{collections::{BTreeMap,BTreeSet}, fs, io::{Cursor,Read,Write}, path::Path};
+use std::{collections::{BTreeMap,BTreeSet}, fs, io::{Cursor,Read,Write}, path::{Path,PathBuf}};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -9,20 +9,71 @@ pub struct Texture {pub path:String, pub sha256:String}
 
 fn local(name:&str)->Result<&Path> {
     let p=Path::new(name);
-    ensure(p.is_absolute() && !name.starts_with(['\\','/']) && !name[1..].contains('\0')
-           && p.extension().is_some_and(|e|e.eq_ignore_ascii_case("png"))
-           && !name.get(2..).unwrap_or("").contains(':') && !p.components().any(|c|c==std::path::Component::ParentDir),
+    #[cfg(target_os = "linux")]
+    let local_root = !name.starts_with("//") && !name.contains(['\\', '\0']);
+    #[cfg(not(target_os = "linux"))]
+    let local_root = !name.starts_with(['\\','/']) && !name.contains('\0')
+        && !name.get(2..).unwrap_or("").contains(':');
+    ensure(p.is_absolute() && local_root && p.extension().is_some_and(|e|e.eq_ignore_ascii_case("png"))
+           && !p.components().any(|c|c==std::path::Component::ParentDir),
            "expected an approved absolute local PNG path")?;
     Ok(p)
 }
 fn err(e:impl std::fmt::Display)->String {e.to_string()}
 
+// Keep the parent open across validation and use. The Linux implementation
+// walks each component without following links; /proc/self/fd anchors ordinary
+// safe std::fs operations to that directory. No fallback on missing procfs.
+struct Entry {
+    path: PathBuf,
+    #[cfg(target_os = "linux")]
+    _parent: fs::File,
+}
+impl Entry {
+    fn direct(path: &Path) -> Result<Self> {
+        #[cfg(target_os = "linux")]
+        {
+            use std::os::{fd::AsRawFd, unix::fs::OpenOptionsExt};
+            let flags = libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_NONBLOCK;
+            let mut dir = fs::File::open("/").map_err(err)?;
+            for part in path.parent().ok_or("missing parent")?.components() {
+                match part {
+                    std::path::Component::RootDir => continue,
+                    std::path::Component::Normal(name) => {
+                        let child = PathBuf::from(format!("/proc/self/fd/{}",dir.as_raw_fd())).join(name);
+                        dir = fs::OpenOptions::new().read(true).custom_flags(flags).open(child).map_err(err)?;
+                    }
+                    _ => return Err("indirect local path".into()),
+                }
+            }
+            let leaf=PathBuf::from(format!("/proc/self/fd/{}",dir.as_raw_fd()))
+                .join(path.file_name().ok_or("invalid filename")?);
+            Ok(Self{path:leaf, _parent:dir})
+        }
+        #[cfg(not(target_os = "linux"))]
+        { Ok(Self{path:path.to_owned()}) }
+    }
+    fn read(&self) -> Result<fs::File> {
+        let mut options=fs::OpenOptions::new();
+        options.read(true);
+        #[cfg(target_os="linux")]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.custom_flags(libc::O_NOFOLLOW|libc::O_NONBLOCK);
+        }
+        #[cfg(not(target_os="linux"))]
+        ensure(fs::symlink_metadata(&self.path).map_err(err)?.is_file(),"expected regular coverage PNG")?;
+        let file=options.open(&self.path).map_err(err)?;
+        ensure(file.metadata().map_err(err)?.is_file(),"expected regular coverage PNG")?;
+        Ok(file)
+    }
+}
+
 impl Texture {
     pub fn read(&self,[w,h]:[usize;2])->Result<Vec<u8>> {
         let path=local(&self.path)?;
         let mut data=vec![];
-        ensure(fs::symlink_metadata(path).map_err(err)?.is_file(),"expected regular coverage PNG")?;
-        fs::File::open(path).map_err(err)?.take((64<<20)+1).read_to_end(&mut data).map_err(err)?;
+        Entry::direct(path)?.read()?.take((64<<20)+1).read_to_end(&mut data).map_err(err)?;
         ensure(data.len()<=64<<20 && hash(&data)==self.sha256,"coverage file changed")?;
         let mut r=png::Decoder::new(Cursor::new(data)).read_info().map_err(err)?;
         let m=r.info();
@@ -96,20 +147,61 @@ impl Maps {
         // All destinations are prechecked. The scheduler owns the private staging directory
         // and commits a result only after the entire call and verification succeed.
         let mut unique=BTreeSet::new();
+        let mut destinations=Vec::new();
         for (key,dest) in paths {
             ensure(self.pixels.contains_key(key.as_str()),"unknown or unavailable output map")?;
             let p=local(dest)?;
-            let dir=p.parent().ok_or("missing output folder")?.canonicalize().map_err(err)?;
+            let entry=Entry::direct(p)?;
+            let dir=entry.path.parent().ok_or("missing output folder")?.canonicalize().map_err(err)?;
             let full=dir.join(p.file_name().ok_or("invalid output name")?);
-            ensure(unique.insert(full.to_string_lossy().to_lowercase()) && !p.try_exists().map_err(err)?,
+            let absent=match fs::symlink_metadata(&entry.path) {
+                Ok(_) => false,
+                Err(e) if e.kind()==std::io::ErrorKind::NotFound => true,
+                Err(e) => return Err(err(e)),
+            };
+            ensure(unique.insert(full.to_string_lossy().to_lowercase()) && absent,
                 "duplicate or existing export path")?;
+            destinations.push((key,dest,entry));
         }
-        for (key,dest) in paths {
+        for (key,dest,entry) in destinations {
             let png=encode(&self.pixels[key.as_str()],self.size)?;
-            let mut file=fs::File::create_new(dest).map_err(err)?;
+            let mut file=fs::File::create_new(&entry.path).map_err(err)?;
             file.write_all(&png).map_err(err)?; file.sync_all().map_err(err)?;
             report[key]["path"]=json!(dest); report[key]["sha256"]=json!(hash(&png));
         }
         Ok(())
+    }
+}
+
+#[cfg(all(test,target_os="linux"))]
+mod linux_tests {
+    use super::*;
+    use std::os::unix::fs::symlink;
+
+    #[test]
+    fn new_png_export_roundtrip_and_no_clobber() {
+        let nonce=std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+        let dir=std::env::temp_dir().canonicalize().unwrap().join(format!("surface-grip-{}-{nonce}",std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        let file=dir.join("coverage.png");
+        let key="coverage".to_owned();
+        let maps=Maps{size:[2,2],pixels:BTreeMap::from([("coverage",vec![0,47,187,255])])};
+        let paths=BTreeMap::from([(key.clone(),file.to_str().unwrap().to_owned())]);
+        let mut report=maps.report();
+        maps.export(&paths,&mut report).unwrap();
+        let bytes=fs::read(&file).unwrap();
+        let image=Texture{path:paths[&key].clone(),sha256:hash(&bytes)};
+        assert_eq!(image.read(maps.size).unwrap(),maps.pixels["coverage"]);
+        assert_eq!(report[&key]["sha256"],hash(&bytes));
+        assert!(maps.export(&paths,&mut report).is_err());
+        assert_eq!(fs::read(&file).unwrap(),bytes);
+        let alias=dir.join("alias");
+        symlink(&dir,&alias).unwrap();
+        let alt=BTreeMap::from([(key,alias.join("new.png").to_str().unwrap().to_owned())]);
+        assert!(maps.export(&alt,&mut report).is_err());
+        assert!(!dir.join("new.png").exists());
+        fs::remove_file(alias).unwrap();
+        fs::remove_file(file).unwrap();
+        fs::remove_dir(dir).unwrap();
     }
 }

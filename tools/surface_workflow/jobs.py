@@ -2,7 +2,6 @@
 from contextlib import contextmanager
 import hashlib
 import json
-import msvcrt
 import os
 from pathlib import Path
 import subprocess
@@ -60,19 +59,28 @@ def read(path, expected=None):
 
 def write(path, data, *, replace=False):
     path.parent.mkdir(parents=True, exist_ok=True)
-    # NTFS rename is atomic and fails if a non-replace destination already exists.
     stage = path.with_suffix("." + uuid.uuid4().hex + ".tmp")
     content = encode(data)
     with stage.open("xb") as stream:
         stream.write(content)
         stream.flush()
         os.fsync(stream.fileno())
-    (stage.replace if replace else stage.rename)(path)
+    try:
+        if replace or os.name == "nt":
+            # A non-replacing NT rename already rejects an existing destination.
+            (stage.replace if replace else stage.rename)(path)
+        else:
+            # POSIX rename replaces; only publish if the destination is still absent.
+            os.link(stage, path, follow_symlinks=False)
+    finally:
+        stage.unlink(missing_ok=True)
     return hashlib.sha256(content).hexdigest()
 
 
 @contextmanager
 def lock(path):
+    require(os.name == "nt", "offline job locking is not supported on this platform", "UNSUPPORTED")
+    import msvcrt
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a+b") as file:
         file.seek(0)
@@ -89,6 +97,7 @@ def lock(path):
 
 class Runtime:
     def __init__(self, blender, jobs_dir, timeout):
+        require(os.name == "nt", "offline job runner is not supported on this platform", "UNSUPPORTED")
         self.blender = blender
         self.root = Path(jobs_dir).resolve() / "surface"
         self.timeout = timeout

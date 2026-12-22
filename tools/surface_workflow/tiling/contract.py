@@ -1,5 +1,6 @@
 """Size, channel and data conventions shared by production and clean reconstruction."""
 import struct
+import sys
 
 from ..jobs import require
 
@@ -240,6 +241,17 @@ def validate(data):
 
 
 def validate_maps(maps, size, files, micro=None):
+    if sys.platform == "linux":
+        # Metadata only: this does not implement a write-denying transaction lock.
+        from .posix_variant import local, directory, checked_at
+        for key, row in maps.items():
+            check(isinstance(row, dict) and set(row) == {"path","sha256"}, "map requires path and sha256")
+            path = local(row["path"], ".png")
+            with directory(path.parent) as fd:
+                header = checked_at(fd, path.name, row["sha256"], 160 << 20, 29)
+            files.pin(path, row["sha256"])
+            check_map_header(header, key, size, micro)
+        return
     from ..transfer.frozen import local, check_hash
     for key, row in maps.items():
         check(isinstance(row, dict) and set(row) == {"path","sha256"}, "map requires path and sha256")
@@ -248,11 +260,15 @@ def validate_maps(maps, size, files, micro=None):
         files.pin(path, check_hash(row["sha256"]))
         with path.open("rb") as f:
             raw = f.read(29)
-        check(len(raw) == 29 and raw[:16] == b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR" and
-              struct.unpack(">II",raw[16:24]) == map_dimensions(key, size, micro) and raw[24] in (8,16)
-              and raw[25] in ((2,) if key in NORMALS | {"base_color"} else (0,2)),
-              "expected matching RGB or gray opaque PNG: " + key)
-        if key == "microheight":
-            check(raw[24:26] == bytes((16, 0)), "microheight requires single-channel gray PNG16")
-        if key == "displacement":
-            check(raw[24] == 16, "displacement requires 16-bit data")
+        check_map_header(raw, key, size, micro)
+
+
+def check_map_header(raw, key, size, micro):
+    check(len(raw) == 29 and raw[:16] == b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR" and
+          struct.unpack(">II",raw[16:24]) == map_dimensions(key, size, micro) and raw[24] in (8,16)
+          and raw[25] in ((2,) if key in NORMALS | {"base_color"} else (0,2)),
+          "expected matching RGB or gray opaque PNG: " + key)
+    if key == "microheight":
+        check(raw[24:26] == bytes((16, 0)), "microheight requires single-channel gray PNG16")
+    if key == "displacement":
+        check(raw[24] == 16, "displacement requires 16-bit data")

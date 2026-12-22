@@ -1,4 +1,5 @@
 """Numerical and request-level controls independent of Blender's shader implementation."""
+import hashlib
 from pathlib import Path
 import tempfile
 from unittest import TestCase
@@ -153,9 +154,10 @@ class TileReliefTests(TestCase):
                 write_png(path,k,gray if k=="displacement" else rgb)
                 raw=path.read_bytes()
                 self.assertEqual(raw[24:26],bytes([16,0 if k=="displacement" else 2]))
-                data={k:dict(path=str(path),sha256="a"*64)}
+                data={k:dict(path=str(path),sha256=hashlib.sha256(raw).hexdigest())}
                 validate_maps(data,[96,64],Mock())
                 if k=="displacement":
                     path.write_bytes(raw[:24]+bytes([8])+raw[25:])
+                    data[k]["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
                     with self.assertRaisesRegex(Failure,"16-bit"):
                         validate_maps(data,[96,64],Mock())

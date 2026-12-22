@@ -1,6 +1,8 @@
 """The extension owns the UI and loader. Local content survives extension upgrades."""
 from contextlib import contextmanager
 from pathlib import Path
+import os
+import sys
 import re
 
 from ..jobs import Failure, read, sha
@@ -12,14 +14,19 @@ _TAG, _HASH = "surface_builtin_id", "surface_builtin_sha256"
 
 def default_root():
     """Use the same explicit pack in the sidebar and isolated CLI receivers."""
-    import os
     configured = os.environ.get("SURFACE_BUILTIN_LIBRARY")
     if configured:
         return Path(configured)
     try:
         import bpy
     except ImportError:
-        data = Path(os.environ["APPDATA"]) / "Blender Foundation/Blender/5.3/datafiles"
+        if sys.platform == "linux":
+            config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+            if not config.is_absolute():
+                config = Path.home() / ".config"
+            data = config / "blender/5.3/datafiles"
+        else:
+            data = Path(os.environ["APPDATA"]) / "Blender Foundation/Blender/5.3/datafiles"
     else:
         data = Path(bpy.utils.user_resource("DATAFILES") or
                     Path(bpy.utils.resource_path("USER")) / "datafiles")
@@ -33,8 +40,9 @@ def _check(ok, message):
 
 def _root(root):
     base = Path(root) if root else default_root()
-    _check(re.fullmatch("[a-zA-Z]:", base.drive) and base.is_absolute()
-           and ":" not in str(base)[2:] and ".." not in base.parts
+    local = (base.anchor == "/" if sys.platform == "linux" else
+             re.fullmatch("[a-zA-Z]:", base.drive) and ":" not in str(base)[2:])
+    _check(local and base.is_absolute() and ".." not in base.parts
            and base.resolve() == base, "内容包须使用本地绝对路径，不能经由目录链接")
     return base
 
@@ -55,7 +63,13 @@ def list_assets(root=None, category=None):
     """Read the index only. The selected file is pinned and verified at use time."""
     base = _root(root)
     try:
-        manifest = read(_path(base, "index.json", {".json"}))
+        index = _path(base, "index.json", {".json"})
+        if sys.platform == "linux":
+            from .linux_snapshot import catalog_index
+            with catalog_index(index) as source:
+                manifest = read(source)
+        else:
+            manifest = read(index)
     except (Failure, ValueError, OSError, RecursionError) as error:
         raise ValueError(f"无法读取内置库清单 {base / 'index.json'}：{error}") from error
     rows = manifest.get("items")
@@ -81,7 +95,14 @@ def list_assets(root=None, category=None):
 
 @contextmanager
 def _verified(path, expected):
-    # Same FILE_SHARE_READ pin as transfer.frozen, without the offline authoring stack.
+    # The receiver must consume the exact bytes whose digest matched, not reopen
+    # a mutable pathname after hashing. POSIX read permissions are not a write lock.
+    if sys.platform == "linux":
+        from .linux_snapshot import verified_blend
+        with verified_blend(path, expected) as source:
+            yield source
+        return
+    # Same Windows FILE_SHARE_READ pin as transfer.frozen.
     import _winapi
     try:
         handle = _winapi.CreateFile(str(path), _winapi.GENERIC_READ, 1, 0, _winapi.OPEN_EXISTING, 0, 0)
@@ -89,7 +110,7 @@ def _verified(path, expected):
         raise ValueError(f"材质文件缺失或不可用：{path}") from exc
     try:
         _check(path.resolve() == path and sha(path) == expected, "材质文件已变化，请核对内容包")
-        yield
+        yield path
     finally:
         _winapi.CloseHandle(handle)
 
@@ -120,8 +141,8 @@ def _append(row, path):
     groups = (bpy.data.materials, bpy.data.node_groups, bpy.data.images, bpy.data.libraries)
     original = {block for blocks in groups for block in blocks}
     try:
-        with _verified(path, row["sha256"]):
-            with bpy.data.libraries.load(str(path), link=False) as (src, dst):
+        with _verified(path, row["sha256"]) as source:
+            with bpy.data.libraries.load(str(source), link=False) as (src, dst):
                 _check(src.materials == [row["material"]] and not any(
                     getattr(src, key) for key in dir(src)
                     if not key.startswith("_") and key not in ("materials", "images", "node_groups")

@@ -420,10 +420,11 @@ def dispatch(rt, action, p):
 
 
 def execute(action, params, *, blender, jobs_dir, timeout):
-    rt = Runtime(blender, jobs_dir, timeout)
+    rt = None
     result = dict(schema_version="1.0", cli_version="1.0.0", command="surface."+action,
                   job_id=None, ok=False, error=None, data=None, artifacts={})
     try:
+        rt = Runtime(blender, jobs_dir, timeout)
         data = dispatch(rt, action, params)
         result.update(data=data, job_id=data.get("job_id"), ok=True)
     except Exception as exc:
@@ -439,5 +440,5 @@ def execute(action, params, *, blender, jobs_dir, timeout):
         elif isinstance(exc, OSError):
             code = "IO_ERROR"
         result["error"] = dict(code=code, message=str(exc))
-    result["artifacts"]["timings"] = rt.timings
+    result["artifacts"]["timings"] = rt.timings if rt is not None else []
     return result
