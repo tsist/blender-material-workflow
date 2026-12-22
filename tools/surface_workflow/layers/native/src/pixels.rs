@@ -29,7 +29,13 @@ fn sheen_profile(bytes:&[u8], color:bool)->Res<()> {
 
 pub(super) fn verify(im:&Image,path:&str,recipe:&Recipe)->Res<Value>{
     let p=Path::new(path);
-    require(p.is_absolute() && !path.starts_with([ '/', '\\' ]) && !path[2..].contains(':')
+    #[cfg(target_os = "linux")]
+    let local = p.is_absolute() && !path.starts_with("//")
+        && p.components().all(|x| !matches!(x, std::path::Component::ParentDir))
+        && fs::canonicalize(p).is_ok_and(|resolved| resolved == p);
+    #[cfg(not(target_os = "linux"))]
+    let local = p.is_absolute() && !path.starts_with([ '/', '\\' ]) && !path[2..].contains(':');
+    require(local
         && p.extension().is_some_and(|s|s.eq_ignore_ascii_case("png"))
         && !recipe.unbound.iter().any(|u|p.file_name().is_some_and(|s|s.to_string_lossy().to_lowercase()==u.file.to_lowercase())),
         "expected frozen local PNG, not an unresolved resource")?;

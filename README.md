@@ -12,6 +12,8 @@ Author editable Blender materials from registered textures, procedural fields, o
 | Guide an agent | [blender-material-authoring](skills/README.md) or the separate skill ZIP. Its UV handoff card covers layout requirements and returns. |
 | Inspect an existing material from Blender | The extension provides a local material browser, scalar controls, PNG export and `surface_audit`. Use your own trusted pack or build the example below. |
 
+Linux x86_64: [Build the native tools and create a cold-verified layered material](scripts/linux_native/README.md).
+
 ## Windows x64 quick start
 
 Use PowerShell 7, Python 3.12 or 3.13 on PATH, Rust MSVC with edition 2024 support (tested with 1.100.1), Visual Studio C++ build tools and Windows SDK. Provide Blender 5.3.0 build `02f0899d78e3`. EEVEE needs a working graphics context. The first build uses Cargo's locked dependencies. Use `-Offline` with an existing cache.
