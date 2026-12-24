@@ -9,7 +9,7 @@ permissions:
 jobs:
   real-mesh-pair:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
         with:
@@ -67,6 +67,16 @@ jobs:
           python -m pip install --only-binary=:all: numpy==2.4.1
           python -B scripts/linux_native/test_mesh_pair.py --blender "$D/blender-5.3.0-linux-x64/blender" --evidence "$D/report"
           git rev-parse HEAD > "$D/report/source-revision.txt"
+      - name: Real 512 and 4096 curved-mesh tangent normal and AO
+        timeout-minutes: 42
+        shell: bash
+        run: |
+          set -euo pipefail
+          D="$RUNNER_TEMP/surface-mesh-pair-ci"
+          for N in 512 4096; do
+            python -B scripts/linux_native/test_mesh_pair_large.py --blender "$D/blender-5.3.0-linux-x64/blender" \
+              --evidence "$D/report/large-$N" --flat "$D/report/flat" --size "$N"
+          done
       - name: Keep public inputs, genuine baked PNGs, Blender receivers and quantitative checks
         if: always()
         uses: actions/upload-artifact@v4

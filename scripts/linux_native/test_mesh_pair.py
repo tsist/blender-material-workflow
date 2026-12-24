@@ -22,10 +22,20 @@ def mesh(low,flat=False,offset=0.):
             x=j*(nx+1)+i+1;indices=(x,x+1,x+nx+2,x+nx+1)
             f.append("f "+" ".join(f"{a}/{a}" if low else str(a) for a in indices))
     return ("\n".join(v+tex+f)+"\n").encode()
-def cli(req,p,dest,b):
+def cli(req,p,dest,b,*,timeout=730):
     return subprocess.run([str(ROOT/"blenderctl"),"surface-local","mesh-pair-bake-new","--request",str(req),
-        "--expected-sha256",key(p),"--blender",str(b),"--output",str(dest)],text=True,capture_output=True,cwd="/",timeout=730)
+        "--expected-sha256",key(p),"--blender",str(b),"--output",str(dest)],text=True,capture_output=True,cwd="/",timeout=timeout)
 class Input(unittest.TestCase):
+ def test_bounded_working_space_for_full_resolution(self):
+    from unittest.mock import patch
+    sys.path.insert(0,str(ROOT/"tools"))
+    import mesh_pair_bake_new as module
+    with patch.object(module,"gate"),patch.object(module,"headroom",return_value=(4<<30,8<<30)):
+        self.assertRaisesRegex(ValueError,"5 GiB",module.pair_resources,Path("/"),4096)
+        self.assertEqual(module.pair_resources(Path("/"),512)["available_memory_bytes"],4<<30)
+    with patch.object(module,"gate"),patch.object(module,"headroom",return_value=(7<<30,4<<30)):
+        self.assertRaisesRegex(ValueError,"5 GiB",module.pair_resources,Path("/"),4096)
+
  def test_real_nonplanar_and_invalid_inputs(self):
     low=mesh(True);high=mesh(False);parsed=parse(low,True);self.assertEqual((len(parsed[0]),len(parsed[2])),(297,256))
     self.assertEqual(len(parse(high,False)[2]),4096)

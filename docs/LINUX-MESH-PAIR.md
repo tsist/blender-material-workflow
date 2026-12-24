@@ -22,8 +22,12 @@ disk** with consistent positive orientation (no overlap, mirrored faces, UV
 islands, holes in the UV chart, or tiled images). High OBJ has positions and
 faces only; material references, custom normals, texture libraries and
 scripts are not read. This narrow first route does **not** qualify general
-production assemblies. 128, 256 and 512 are accepted sizes; report tested size
-separately. No 4K qualification.
+production assemblies. 128, 256, 512 and 4096 are accepted sizes. For 4096 the host must
+provide at least 5 GiB available RAM (respecting any cgroup limit) and 5 GiB
+free storage for the private new output. A separate 25-minute worker limit
+applies to the 4K bake. All sizes use real geometry and the same coverage
+barrier. A permitted size is not a passing result: review the exact commit
+workflow and its full-resolution outputs.
 
 A real selected-to-active white coverage pass must hit every texel before
 normal and AO can be delivered. The transparent, open/absent silhouette is
@@ -38,5 +42,9 @@ reopen proof and actual receiver. No original file is replaced.
 The public qualification uses an open cylindrical curved panel with a deep,
 directional groove and a localized bump; the separate constant-radius
 reference and a displaced/high-mesh miss are controls. See the actual
-workflow outputs for pixel angular error, true +Y vs reversed-G comparison,
+workflow outputs for the separate 256 flat/groove controls and 512/4096
+real groove bakes at 48 samples. The latter retains the same +Y, AO and full
+coverage requirements; its flat comparison is the 256 reference, not a second
+4K bake. See time, memory and free storage in the runner results, as well as
+pixel angular error, true +Y vs reversed-G comparison,
 AO in the valley and shoulders, and checks of both original OBJ inputs.

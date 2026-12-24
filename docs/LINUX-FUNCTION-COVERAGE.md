@@ -1,8 +1,8 @@
 # Surface 0.9.0 on Linux: actual capabilities, not command-count parity
 
-Use `./blenderctl discover --product surface --actions`. Of 37 entries, six are
+Use `./blenderctl discover --product surface --actions`. Of 38 entries, seven are
 host-supported: metadata (`surface.describe`), three new material/mask tools
-(`author-new`, `maps-new`, `mask-new`), `periodic-bake-new`, and
+(`author-new`, `maps-new`, `mask-new`), `periodic-bake-new`, `mesh-pair-bake-new`, and
 `surface-project.compose`. All 31 legacy `blenderctl surface <action>` commands
 below still reject Linux before writing a job. Use an alternate command only
 in its documented input, output, and review scope. **No alternate reproduces
@@ -33,7 +33,7 @@ Original action | Linux route and limit
 `strokes` | `mask-new`: digest-pinned original/protection PNG, add/subtract stroke list, replay/undo and exact 8/16-bit PNG output. Does not overwrite the original, author Windows receipts or paint back into the artist's existing material.
 `tile-finish` | Editable scalar controls plus tested real export of half roughness, conversion of original/changed map packages, and separate reopen. Not the complete managed finish/submit/accept job or arbitrary finishes.
 `tile-retrieve` | Use the installed extension with a known library, or digest-pinned catalogue receiver on a fresh UV sphere; retain packed maps after source removal. Not arbitrary catalogues or a managed handoff.
-`tile-bake` | `surface-local periodic-bake-new`: bounded numeric height grid to one quad and six packed maps, with +Y tangent normal, geometric AO and physically measured centre-ray height. Raw Cycles height is kept for comparison. No arbitrary high/low artist .blend, 4K managed route, residual normal/displacement split, dual-engine proof or production bake authority.
+`tile-bake` | `surface-local periodic-bake-new`: bounded numeric height grid to one quad and six packed maps, with +Y tangent normal, geometric AO and physically measured centre-ray height. Raw Cycles height is kept for comparison. A separate [geometric pair action](LINUX-MESH-PAIR.md) accepts one trusted, smooth high/low OBJ pair and publishes a packed low receiver plus true tangent normal and AO. Neither route replaces an arbitrary high/low artist .blend, managed Windows job, residual normal/displacement split, dual-engine proof or production bake authority.
 
 ### No Linux replacement for the requested original operation
 
