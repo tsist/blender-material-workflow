@@ -84,3 +84,12 @@ The exact Blender 5.3 source [creates a virtual user for a Library](https://gith
 [id_us_ensure_real](https://github.com/blender/blender/blob/v5.3.0/source/blender/blenkernel/intern/lib_id.cc#L355-L369)
 establishes that runtime count, and [ordinary save excludes unused unpacked libraries](https://github.com/blender/blender/blob/v5.3.0/source/blender/blenloader/intern/writefile.cc#L1285-L1342).
 Every candidate is still checked in a separate process after saving.
+
+For a subsequent application, pin the newly created candidate as the next
+source and explicitly select another existing slot. The previous native
+Surface editable finish, actual map bytes and controls are protected and
+rechecked. The new slot gets a separately appended material rather than
+silently reusing or editing the previous one. The regression test includes
+two successive operations on different real objects and confirms both
+independent controls after opening only the final candidate. This does not
+claim arbitrary existing node groups or batch apply.

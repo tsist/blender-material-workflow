@@ -5,6 +5,8 @@ import bpy
 import numpy as np
 from surface_workflow.jobs import digest,require
 from surface_workflow.host.isolation import check_target
+from surface_workflow import builtin_library
+from surface_workflow.tiling import controls
 
 def scalar(x):
     if x is None or type(x) in (bool,int,str):return x
@@ -55,12 +57,12 @@ def mesh_hash(m):
 NODE_TYPES={"BSDF_PRINCIPLED","OUTPUT_MATERIAL","BACKGROUND","OUTPUT_WORLD","EMISSION","OUTPUT_LIGHT","TEX_IMAGE","TEX_COORD",
             "UVMAP","MAPPING","NORMAL_MAP","BUMP","VALUE","RGB","MATH","VECT_MATH","MIX_RGB","MIX",
             "SEPARATE_COLOR","COMBINE_COLOR","REROUTE","FRAME","TEX_NOISE","TEX_CHECKER","TEX_GRADIENT"}
-def node_tree(tree):
+def node_tree(tree,extra=()):
     if not tree:return None
     require(not tree.library and not tree.animation_data,"Linked/animated original nodes")
     rows={}
     for n in tree.nodes:
-        require(n.type in NODE_TYPES,"Unsupported protected node: "+n.type)
+        require(n.type in NODE_TYPES or n.type in extra,"Unsupported protected node: "+n.type)
         def sockets(seq):
             return [[q.identifier,q.name,q.type,scalar(getattr(q,"default_value",None))] for q in seq]
         # Runtime state (selected node, calculated dimensions) may be rebuilt on
@@ -80,8 +82,27 @@ def node_tree(tree):
     return dict(nodes=rows,links=links,custom=custom(tree))
 
 def material(m):
-    return digest(dict(props=properties(m,{"use_fake_user","use_extra_user","name"}),fake=m.use_fake_user,
-        custom=custom(m),tree=node_tree(m.node_tree)))
+    # The previous invocation's exact native editable Surface graph can be
+    # protected on the next invocation. Only this validated subset gets
+    # additional native Surface node kinds; arbitrary node groups and
+    # arbitrary third-party node types remain rejected.
+    surface=None;extra=()
+    if m.get(controls.META):
+        builtin_library._validate(m);recipe,gains=controls.state(m)
+        channels={}
+        for k,row in recipe["maps"].items():
+            im=m.node_tree.nodes[k].image
+            require(im and im.packed_file and len(im.packed_files)==1,"Previous Surface map not packed")
+            h=hashlib.sha256(im.packed_file.data).hexdigest()
+            require(h==row["sha256"] and im.colorspace_settings.name==("sRGB" if k=="base_color" else "Non-Color"),
+                "Previous Surface map bytes or role changed")
+            channels[k]=h
+        surface=dict(recipe=recipe,gains=gains,maps=channels)
+        extra=("TANGENT","DISPLACEMENT","MAP_RANGE")
+    state=dict(props=properties(m,{"use_fake_user","use_extra_user","name"}),fake=m.use_fake_user,
+               custom=custom(m),tree=node_tree(m.node_tree,extra))
+    if surface is not None:state["surface"]=surface
+    return digest(state)
 
 def image(im):
     require(im.source=="FILE" and len(im.packed_files)==1 and im.packed_file and im.packed_file.size>0 and not im.is_dirty,

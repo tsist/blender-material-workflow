@@ -12,7 +12,7 @@ def digest(v):return h(json.dumps(v,sort_keys=True,allow_nan=False).encode())
 def file_sha(p):return h(p.read_bytes())
 def write(p,v):p.write_text(json.dumps(v,ensure_ascii=False,indent=2),encoding="utf8")
 
-def witness():
+def witness(repeat=False):
     """Intentionally different from the implementation's snapshot."""
     sc=bpy.context.scene
     result=dict(camera=sc.camera.name,world=sc.world.name,root=[],objects={},images={},
@@ -30,6 +30,7 @@ def witness():
                 **({"backing":m.materials[i].name if m.materials[i] else None} if s.link=="OBJECT" else {})}
                 for i,s in enumerate(o.material_slots)]
             if o.name=="Timber specimen":v["slots"][1]["material"]="CHOSEN"
+            if repeat and o.name=="Protected frame":v["slots"][0]["material"]="SECOND"
             v["active_slot"]=o.active_material_index
         elif o.type=="LIGHT":
             v["energy"]=o.data.energy
@@ -134,12 +135,13 @@ def make_library(root):
     write(root/"library-proof.json",dict(maps=maps,gains=gains,library_sha256=file_sha(lib),
         source_manifest_sha256=file_sha(src/"manifest.json"),operator="official _build + controls.equip"))
 
-def check(root):
+def check(root,repeat=False):
     need({p.name for p in root.iterdir()}=={"receiver.blend","expected.json","maps.json"},"Independent reader received extra source")
     need(bpy.ops.wm.open_mainfile(filepath=str(root/"receiver.blend"),load_ui=False,use_scripts=False)=={"FINISHED"},"Reopen actual receiver")
     expected=json.loads((root/"expected.json").read_bytes())
+    if repeat:expected["objects"]["Protected frame"]["slots"][0]["material"]="SECOND"
     # JSON round-trip both sides so tuple/list forms are unambiguous.
-    need(json.loads(json.dumps(witness()))==expected,"Independent source geometry/placement/material witness changed")
+    need(json.loads(json.dumps(witness(repeat)))==expected,"Independent source geometry/placement/material witness changed")
     target=bpy.context.scene.objects["Timber specimen"];m=target.material_slots[1].material
     if target.material_slots[1].link=="OBJECT":
         need(target.data.materials[1].name=="Original finish","Original DATA backing changed")
@@ -154,8 +156,28 @@ def check(root):
     nn=next(n for n in m.node_tree.nodes if n.type=="NORMAL_MAP")
     need(nn.space=="TANGENT" and nn.convention=="OPENGL" and not m.node_tree.nodes["ao"].outputs[0].is_linked,
          "Actual normal or AO changed")
+    two=None
+    if repeat:
+        second=bpy.context.scene.objects["Protected frame"].material_slots[0].material
+        need(second and second!=m and second.asset_data and second.get("surface_builtin_id")=="periodic-fixture",
+             "Second application did not create its own editable material")
+        for k,h0 in maps.items():
+            im=second.node_tree.nodes[k].image
+            need(im and im.packed_file and h(im.packed_file.data)==h0 and
+                im.colorspace_settings.name==("sRGB" if k=="base_color" else "Non-Color"),
+                "Second material lost actual library map or role "+k)
+        nn2=next(n for n in second.node_tree.nodes if n.type=="NORMAL_MAP")
+        need(nn2.space=="TANGENT" and nn2.convention=="OPENGL" and not second.node_tree.nodes["ao"].outputs[0].is_linked,
+             "Second material normal or AO changed")
+        a=m.node_tree.nodes["Finish | roughness"].inputs[1];b=second.node_tree.nodes["Finish | roughness"].inputs[1]
+        old_a,old_b=a.default_value,b.default_value
+        need(old_a==old_b==1,"Original or new control value was changed")
+        b.default_value=.37
+        need(abs(b.default_value-.37)<1e-6 and a.default_value==old_a,"Second control changed first material")
+        b.default_value=old_b
+        two=dict(first=m.name,second=second.name,controls_independent=True,maps_second=maps)
     write(root/"verified.json",dict(actual_objects=len(bpy.context.scene.objects),maps=maps,
-        independent_geometry_uv_material_scene_exact=True,target=target.name,slot=1,
+        independent_geometry_uv_material_scene_exact=True,target=target.name,slot=1,repeat=two,
         original_embedded_image=witness()["images"],source_library_absent=True))
     print("INDEPENDENT_CATALOG_PROJECT",json.dumps(json.loads((root/"verified.json").read_bytes())),flush=True)
 
@@ -164,5 +186,6 @@ need(bpy.app.version==(5,3,0) and bpy.app.build_hash==b"02f0899d78e3" and bpy.ap
 mode,out=sys.argv[sys.argv.index("--")+1:]
 if mode=="create":generate(Path(out))
 elif mode=="check":check(Path(out))
+elif mode=="check-repeat":check(Path(out),True)
 elif mode=="library":make_library(Path(out))
 else:raise ValueError("Invalid operation")
