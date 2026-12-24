@@ -18,6 +18,13 @@ jobs:
       - run: 'python -m pip install --only-binary=:all: numpy==2.4.1'
       - name: Check locked native crates
         run: python -B scripts/linux_native/build.py --target-dir "$RUNNER_TEMP/surface-target" --test
+      - name: Exercise the public Linux entry and real mask replay
+        env:
+          SURFACE_TEST_CORE: ${{ runner.temp }}/surface-target/release/surface-core
+        run: |
+          python -m pip install --only-binary=:all: Pillow
+          python -B scripts/linux_native/test_public_linux.py -v
+          python -B -m unittest discover -v -s tools/blenderctl/tests
       - name: Prepare hashed metadata from real PNG fixtures
         run: python -B scripts/linux_native/test_variant.py -v
       - name: Check upstream tile metadata and image contracts

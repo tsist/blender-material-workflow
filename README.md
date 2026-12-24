@@ -45,6 +45,8 @@ GPL-3.0-or-later. See [license](LICENSE) and [notices](THIRD_PARTY_NOTICES.md).
 
 ## Blender 5.3 extension on Linux x86_64
 
+Start with `./blenderctl discover --product surface --actions`. [Public Linux commands, examples and host limits](docs/LINUX-CLI.md).
+
 Build the same installable ZIP with `python3 scripts/build_release.py --output dist`.
 Install it from disk in Blender, then use **Surface → 内置材质库** with a trusted
 local content pack. Direct absolute POSIX paths work, including spaces and Unicode.

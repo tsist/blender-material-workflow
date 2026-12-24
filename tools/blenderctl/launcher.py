@@ -6,8 +6,12 @@ from protocol import DEFAULT_BLENDER, ROOT, CODES, Failure, envelope, read_json
 from surface_cli import Parser, dispatch
 
 
+def linux():
+    return sys.platform == "linux"
+
+
 def attach_launcher(row):
-    launcher = ROOT / "blenderctl.ps1"
+    launcher = ROOT / ("blenderctl" if linux() else "blenderctl.ps1")
     args = [str(launcher), *row["cli_command"].split()]
     row["launchers"] = [dict(command_argv=args, argv=args + ["--help"],
                              file_present=launcher.is_file())]
@@ -24,7 +28,16 @@ def discover(argv):
     if args.limit < 1:
         p.error("--limit must be positive")
     product, = read_json(ROOT / "tools/blenderctl/registry.json")["standalone_products"]
-    rows = [attach_launcher(row) for row in product["additional_actions"]
+    catalog = product["additional_actions"]
+    if linux():
+        from linux_surface import rows as local_rows
+        catalog = [dict(row, host_supported=row["action_id"]=="surface.describe",
+                        host_scope="Linux: metadata only" if row["action_id"]=="surface.describe"
+                                   else "Windows-managed action; not supported on Linux",
+                        upstream_status=row["status"],
+                        status="接口查询" if row["action_id"]=="surface.describe" else "本机不支持")
+                   for row in catalog] + [dict(row, host_supported=True) for row in local_rows()]
+    rows = [attach_launcher(row) for row in catalog
             if args.action is None or row["action_id"] == args.action]
     if not rows:
         raise Failure("NOT_FOUND", "Unknown Surface action")
@@ -36,6 +49,9 @@ def discover(argv):
 
 def main(argv):
     if not argv or argv == ["--help"]:
+        if linux():
+            print("blenderctl surface-local --help  |  blenderctl discover --product surface --actions")
+            return 0
         print("blenderctl.ps1 [--jobs-dir DIR] [--timeout SECONDS] [--compact] surface --help")
         print("blenderctl.ps1 discover --product surface --actions --limit 100")
         return 0
@@ -59,7 +75,15 @@ def main(argv):
                     options.append(key)
             else:
                 raise Failure("INVALID_REQUEST", f"Unsupported option {key}")
+        if linux() and args and args[0] == "surface-local":
+            if options or seen:
+                raise Failure("INVALID_REQUEST", "surface-local does not accept global job options")
+            from linux_surface import main as local_main
+            return local_main(args[1:])
         if args and args[0] == "surface":
+            if linux():
+                from linux_surface import managed
+                return dispatch(DEFAULT_BLENDER, options, args[1:], compact="--compact" in seen, executor=managed)
             return dispatch(DEFAULT_BLENDER, options, args[1:], compact="--compact" in seen)
         if args and args[0] == "discover" and not options:
             print(json.dumps(discover(args[1:]), ensure_ascii=False))

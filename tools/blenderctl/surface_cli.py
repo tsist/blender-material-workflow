@@ -183,7 +183,7 @@ def execute(action, params, **kwargs):
         sys.path.remove(tools)
 
 
-def dispatch(binary, options, tail, *, compact=False):
+def dispatch(binary, options, tail, *, compact=False, executor=execute):
     command = "surface"
     try:
         if "--async" in options:
@@ -208,7 +208,7 @@ def dispatch(binary, options, tail, *, compact=False):
             raise Failure("INVALID_REQUEST", "--slot 需要非负索引")
         if action == "export" and not 64 <= params.setdefault("resolution", 512) <= 2048:
             raise Failure("INVALID_REQUEST", "--resolution 需要 64–2048 之间的整数")
-        result = execute(action, params, blender=str(Path(binary).resolve()), jobs_dir=str(jobs), timeout=timeout)
+        result = executor(action, params, blender=str(Path(binary).resolve()), jobs_dir=str(jobs), timeout=timeout)
         code = 0 if result["ok"] else CODES.get(result["error"]["code"], CODES["WORKER_FAILED"])
         output = json.dumps(result, ensure_ascii=False, allow_nan=False, separators=(",", ":") if compact else None)
     except Exception as exc:
