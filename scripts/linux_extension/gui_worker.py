@@ -10,7 +10,6 @@ import traceback
 
 import bpy
 from bl_ext.user_default.surface_workflow.tiling import controls
-from bl_ext.user_default.surface_workflow.tiling.worker import _build
 
 phase, folder = sys.argv[sys.argv.index("--") + 1:]
 root = Path(folder)
@@ -32,6 +31,10 @@ def write_json(path, data):
 
 
 def fixture():
+    # Only source-fixture construction uses the authoring builder. The actual UI
+    # and the independent receiver import exclusively from the installed extension.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
+    from surface_workflow.tiling.worker import _build
     import numpy as np
     from bl_ext.user_default.surface_workflow.tiling.cycles_png import write_png
     pack.mkdir()
