@@ -5,7 +5,18 @@ description: 用 Surface Workflow 和 blenderctl.ps1 制作可平铺 PBR 材质�
 
 # 材质与贴图制作
 
-适用于 Windows Blender 5.3.0 与 Surface 0.9.0。先按[公共入口](references/public-cli.md)检查配套源码和运行环境。
+先按[公共入口](references/public-cli.md)检查当前发行、宿主和实际可用工具。本页原有 surface 托管生产命令按 Windows 发行工作；Linux 源码版另有下列本地新建入口，两者的输出和验收不能混算。
+
+## Linux 本地材质工具
+
+先运行 `./blenderctl discover --product surface --actions` 和目标子命令的 `--help`，核对实际安装或检出的发行支持该入口，再使用明确的、可信的 Blender 二进制文件。已有工程、正式托管作业和材质库发布仍按各自保护流程。以下工具只针对独立新样本或受限的数据，不能绕过原有 Windows 保护。
+
+- **从物理高度数据制作独立周期材质**：`surface-local periodic-bake-new` 输入带摘要的 `surface.periodic-grid.v1` 数值网格。用 4–64 行列、不重复端行的整数微米高度、20–1000 mm 矩形周期、合理坡度、线性基色与光学标量。支持的请求分辨率为 64/128/256/512，不等同任意尺寸与任意几何已验证。生成真正的周期高模和活动 UV 接收平面，Cycles 实际投射基色、粗糙度、金属度、OpenGL +Y 法线、几何 AO；16 位高度则逐个像素中心与冻结的真实几何相交，并用实际 Cycles 高度参考图比较偏差；另起 Blender 独立读回打包材质，再发布新的完整纹理包。源网格只是烘焙输入，不是独立材质交付物。
+- **调整和重建现有已导出贴图**：保留完整导出清单及同目录 PNG，使用 `skills/blender-material-authoring/scripts/tile_variant.py --maps-only` 生成普通活动 UV 材质请求，再走 `surface-local maps-new`。面板导出的倍数已反映到实际图像，重建时倍率设为 1，禁止再乘一次。保留高低差、AO 与法线各自的物理含义，AO/高度作为独立数据；需要实际位移、微层或端面映射时不能未经核实舍弃。
+- **取用可信内容包**：从已检查的本地库按精确材质 ID、目录清单摘要和材质文件摘要取用。源码可用 `scripts/linux_native/receive_catalog_material.py` 新建带材质的 UV 球并独立重开验证，只支持已知可信的可调 Surface 贴图材质，不是签署/发布正式材质库的托管 `tile-retrieve`。
+- 本地实际制作应沿用参考和物理分层要求，查覆盖、U/V、四角、半周期、法线方向和有效接线，并由非作者重开。官方公开 Linux CI 的数字样件检查证明指定路径真实运行，并不替代正式资产的双引擎、视觉和用户验收。已有工程的任意投射、4K 受管烘焙、完整工作室渲染、任意分层/外部引擎交换仍分别核对；工具明确拒绝时不能改用旧版绕过。
+- 已在公开 Linux CPU 测试分别实际跑通 128² 平面/非对称起伏、160×96 mm 非方形 64×64 网格的 512² 六图、真实面板改款和独立可编辑材质重建。后者 262,144 个实际中心射线全覆盖；Height 相对独立三角插值最大误差 0.160 微米，半周期两轴最大 0.315 微米，AO 两轴边缘分段均值差最大 0.0043。完整数字见 [对应公开测试](https://github.com/tsist/blender-material-workflow/actions/runs/51485341159)；具体作品仍需检查物理、视觉、引擎和任务要求，不保证随机 AO 逐像素完全相等。
+- 详细请求、限制、命令、复跑和 CI 证据见源码仓库 [Linux 数值周期](../../docs/LINUX-PERIODIC-GRID.md)、[贴图重建](../../docs/LINUX-TILE-MAPS.md)、[内容包取用](../../docs/LINUX-CATALOG-RECEIVER.md)。运行前确认实际源码发行；不要从技能文字推断本机已经安装或通过对应实现。
 
 ## 第一步，明确交付对象
 

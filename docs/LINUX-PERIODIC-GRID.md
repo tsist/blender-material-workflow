@@ -29,7 +29,7 @@ Example data (integer micrometres, row zero at V=0; linear RGB rather than sRGB)
 
 ```sh
 D=$(mktemp -d)
-python3 -B scripts/linux_native/periodic_bake_new.py \
+./blenderctl surface-local periodic-bake-new \
   --request /absolute/trusted/grid.json --expected-sha256 "$GRID_SHA256" \
   --blender /absolute/trusted/blender --output "$D/tile.zip"
 mkdir "$D/tile"
@@ -64,7 +64,8 @@ The ZIP has the ordinary canonical sibling map layout and a material-only
 material.blend with all six maps packed. It also includes exact original
 grid data, geometry proof, bake evidence, the actual separate Cycles-height
 reference PNG, and seam and standalone-read diagnostics. The reference PNG
-is for measured comparison only and is not part of the material recipe. Before publishing, the producer's temporary high mesh and loose
+is for measured comparison only and is not part of the material recipe.
+Before publishing, the producer's temporary high mesh and loose
 PNG files are removed; a second Blender opens only a copy of the packed
 library in isolation and checks all map bytes, node links and channel roles.
 The legacy job database and catalog are untouched. This route makes no
@@ -97,3 +98,14 @@ independent PNG decoder checks all map hashes, 16-bit precision, actual colour
 and scalar levels, normal direction, changed Green-channel error, AO contrast
 and geometric height against the source. The tests use generated numeric
 fixtures only, never artist-supplied files.
+
+
+The [Linux integration run](https://github.com/tsist/blender-material-workflow/actions/runs/51485341159)
+tested the public 128² flat and asymmetric relief controls and 512²
+160×96 mm non-square 64×64-grid fixture through the actual CLI and editable
+maps receiver. The 512² case had full coverage of 262,144 centre rays, maximum
+encoded height error of 0.1605 micrometres against an independent fixed-triangle
+calculation, and a maximum measured half-period height difference of 0.315
+micrometres in either axis. Measured AO edge and translated-corner results
+are fixture-specific statistical checks, not a guarantee of exact stochastic
+pixel equality or artistic acceptance on every input.
