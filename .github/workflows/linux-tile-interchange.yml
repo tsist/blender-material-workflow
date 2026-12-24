@@ -65,7 +65,14 @@ jobs:
           python -B scripts/linux_native/test_variant.py -v
           python -B scripts/linux_native/test_receive_catalog.py -v
           python -B scripts/linux_native/test_maps_interchange_blender.py --blender "$D/blender-5.3.0-linux-x64/blender" --evidence "$D/report"
-      - name: Upload generated public-fixture logs and metrics
+      - name: Build and independently open the public periodic-grid six-map material
+        timeout-minutes: 12
+        shell: bash
+        run: |
+          set -euo pipefail
+          D="$RUNNER_TEMP/surface-tile-ci"
+          python -B scripts/linux_native/test_periodic_bake_new.py --blender "$D/blender-5.3.0-linux-x64/blender" --evidence "$D/report/grid"
+      - name: Upload generated public-fixture logs, material library and six maps
         if: always()
         uses: actions/upload-artifact@v4
         with:
