@@ -43,13 +43,14 @@ def raw_uv():
     for m in bpy.data.meshes:
         h=hashlib.sha256()
         for seq,k,w,t in ((m.vertices,"co",3,"f"),(m.edges,"vertices",2,"i"),(m.loops,"vertex_index",1,"i"),
-                          (m.polygons,"loop_start",1,"i"),(m.polygons,"material_index",1,"i")):
+                          (m.polygons,"loop_start",1,"i"),(m.polygons,"loop_total",1,"i"),(m.polygons,"material_index",1,"i")):
             v=array(t,[0])*(len(seq)*w);seq.foreach_get(k,v);h.update(v.tobytes())
         uv=[]
         for u in m.uv_layers:
             v=array("f",[0])*(len(u.uv)*2);u.uv.foreach_get("vector",v)
             uv.append([u.name,u.active,u.active_render,hashlib.sha256(v).hexdigest()])
-        out[m.name]=dict(geo=h.hexdigest(),active=m.uv_layers.active_index,uv=uv)
+        out[m.name]=dict(geo=h.hexdigest(),active=m.uv_layers.active_index,uv=uv,
+            seams=digest([e.use_seam for e in m.edges]),smooth=digest([p.use_smooth for p in m.polygons]))
     return dict(meshes=out,world={o.name:[list(r) for r in o.matrix_world] for o in bpy.context.scene.objects})
 def compile_material(obj,slot,request,root,filename):
     check_target(obj,slot)
@@ -172,13 +173,38 @@ def fixture():
         actual=final["actual"]),target=dict(source=str(target_file),sha256=sha(target_file),object=obj.name,slot=1,
         grip=spec,geometry=digest(body["geometry"]),fields=digest(body["fields"])),chart=chart)
     write(d/"inputs.json",data)
+def bounded(o,body,events=()):
+    # Only a small static, local Mesh scene; no unverified cameras/lights,
+    # animation, other linked dependencies, modifiers or shape-key workflows.
+    require(len(bpy.data.scenes)==1 and 1<=len(bpy.context.scene.objects)<=64 and
+        all(a.type=="MESH" and not a.animation_data and not a.constraints and not a.modifiers and
+            not getattr(a.data,"animation_data",None) and not a.data.shape_keys and not a.library and not a.data.library
+            for a in bpy.context.scene.objects) and
+        sum(len(m.vertices) for m in bpy.data.meshes)<=32768 and
+        sum(len(m.polygons) for m in bpy.data.meshes)<=16384,
+        "Only a bounded static local Mesh scene is supported")
+    # Match the actual native source and target geometry, not the asserted chart.
+    require(len(o.data.vertices)<=8192 and len(o.data.polygons)<=4096 and len(events)<=128,
+        "Bounded local grip geometry and history required")
+    size=body["size"]
+    require(len(size)==2 and all(type(n)is int and 1<=n<=512 for n in size)
+        and sum(len(e["faces"]) for e in events)<=8192,
+        "Bounded local grip size and replay history required")
+
 def donor_snapshot():
     inp=read(d/"inputs.json");src=inp["donor"];p=Path(src["path"]);opened(p,src["sha256"])
     o=host._object(p,src["sha256"],src["object"],src["slot"]);slot=src["slot"]
-    curr=studio._actual(rt,o,slot);require(curr==src["actual"],"Donor actual cold source differs")
+    curr=studio._actual(rt,o,slot)
+    if "actual" in src:require(curr==src["actual"],"Donor actual cold source differs")
+    if "expected_record" in src:require(curr["family"]["record_sha256"]==src["expected_record"],"Donor author record differs")
     m=o.material_slots[slot].material;author=studio._load(m)
+    recipe=author["base"]
+    require(not recipe["images"] and not recipe["unbound"] and len(recipe["layers"])==1
+        and all(x["source"]["kind"]=="constant" for x in recipe["layers"][0]["inputs"]),
+        "Only a real constant-base plus grip donor")
     spec=author["grip"];body=host._profile(o,slot,spec);log=host.read_log(o,body)
-    require(len(log["events"])==3 and [e["op"] for e in log["events"]]==["add","erase","add"],"Missing authored brush history")
+    bounded(o,body,log["events"])
+    require(log["events"],"Missing authored brush history")
     root=newdir(d/"donor-snapshot")
     raw=studio._old_sources(m,author,root)
     studio._validate_prior(rt,o,slot,raw,author,curr["surface"],root)
@@ -192,10 +218,12 @@ def map_target():
     inp=read(d/"inputs.json");old=read(d/"donor-snapshot/snapshot.json");t=inp["target"];p=Path(t["source"])
     require(all(sha(Path(old["grip"]["maps"][k]["path"]))==old["grip"]["maps"][k]["sha256"] for k in MAPS),"Donor files changed")
     opened(p,t["sha256"]);o=host._object(p,t["sha256"],t["object"],t["slot"]);before=raw_uv();others=host.other_slots(o,t["slot"])
-    # Real negative charts call the actual native mapping, not fake status.
+    bounded(o,host._profile(o,t["slot"],t["grip"]))
+    require(rebind.INHERITED_MATERIAL not in bpy.data.materials,"Inherited name already used")
+    # Qualification-only negative charts. Real candidates use the explicit request unchanged.
     negative={}
-    for label,mutation in (("incomplete",lambda c:c["pairs"].pop()),("shifted_uv",lambda c:c["uv"][0].__setitem__(2,1.03)),
-                           ("wrong_corner",lambda c:c["pairs"][0].update(corners=[3,1,0]))):
+    for label,mutation in (() if "actual" not in inp["donor"] else (("incomplete",lambda c:c["pairs"].pop()),("shifted_uv",lambda c:c["uv"][0].__setitem__(2,1.03)),
+                           ("wrong_corner",lambda c:c["pairs"][0].update(corners=[3,1,0])))):
         chart=deepcopy(inp["chart"]);mutation(chart)
         try:host._correspond(rt,rebind_exe,old,o,t["slot"],t,chart)
         except Exception as exc:negative[label]=str(exc)
@@ -203,12 +231,12 @@ def map_target():
     require(before==raw_uv() and others==host.other_slots(o,t["slot"]) and rebind.LOG not in o,"Negative changed target")
     binary(rebind_exe,rebind_sha)
     body,mapped,expected,evidence,copies=host._correspond(rt,rebind_exe,old,o,t["slot"],t,inp["chart"])
-    require(mapped["parents"]==12 and mapped["children"]==36,"Wrong true topology mapping")
+    require(mapped["parents"]==len(old["body"]["geometry"]["triangles"]) and mapped["children"]==len(body["geometry"]["triangles"]),"Incomplete true topology mapping")
     spec=deepcopy(t["grip"]);spec["parameters"]=body["parameters"]
     for k in ("add","erase"):
         attr=o.data.attributes[spec["bindings"][k]]
-        for tri,vals in zip(body["geometry"]["triangles"],mapped["fields"][k]):
-            for j,v in zip(o.data.polygons[tri["face"]].loop_indices,vals):attr.data[j].value=v
+        for tri,vals in zip(body["geometry"]["triangles"],mapped["fields"][k],strict=True):
+            for j,v in zip(o.data.polygons[tri["face"]].loop_indices,vals,strict=True):attr.data[j].value=v
     o.data.update()
     actual=host._profile(o,t["slot"],spec);require(actual==body,"Stored projected corner values differ")
     stage=newdir(d/"mapped");grip=host._grip(rt,actual,stage/"maps")
@@ -234,7 +262,7 @@ def restore_target():
     o=bpy.context.scene.objects[t["object"]];old=studio._load(o.material_slots[t["slot"]].material)["family"]
     req=dict(schema="surface.request.v2",branch="local-restore",generation=0,source=a["candidate"],expected_sha256=a["candidate_sha256"],
         object=o.name,slot=t["slot"],expected_material=rebind.INHERITED_MATERIAL,
-        edit=dict(op="revise",name="Recipient rebound grip",expected_record=old["record_sha256"],edits=s["revisions"]["edits"],upgrades=s["revisions"]["upgrades"]))
+        edit=dict(op="revise",name=read(d/"inputs.json").get("material_name","Recipient rebound grip"),expected_record=old["record_sha256"],edits=s["revisions"]["edits"],upgrades=s["revisions"]["upgrades"]))
     result=compile_material(o,t["slot"],req,newdir(d/"restored"),"recipient.blend")
     write(d/"restored/proof.json",result)
 def cold():
@@ -243,13 +271,12 @@ def cold():
     iso=d/"independent";q=read(iso/"expected.json");final=iso/"recipient.blend"
     opened(final,q["restored"]["candidate_sha256"])
     t=q["target"];o=bpy.context.scene.objects[t["object"]];slot=t["slot"]
-    require(not bpy.data.libraries,"Linked dependency in final project")
+    require(not bpy.data.libraries and not any(i.source=="FILE" and not i.packed_file for i in bpy.data.images)
+        and not any(t.library or t.filepath or t.use_module for t in bpy.data.texts),
+        "External or executable dependency in final project")
     curr=studio._actual(rt,o,slot);require(curr==q["restored"]["actual"],"Native independent final material differs")
     mat=o.material_slots[slot].material;author=studio._load(mat);spec=author["grip"]
     body=host._profile(o,slot,spec);journal=host.read_log(o,body);old=q["donor"];stage=q["mapped"]
-    # Native Blender graph inspection intentionally returns tuples of nodes and
-    # sockets. The persisted JSON proof uses arrays. Compare exact canonical JSON
-    # (same bytes and recursively identical values), not Python container type.
     require(encode(raw_uv())==encode(stage["uv"]),"Recipient protected geometry, UV, or transform changed")
     actual_other=host.other_slots(o,slot)
     require(encode(actual_other)==encode(stage["others"]),
@@ -261,8 +288,10 @@ def cold():
         require(author["family"]["record"][side]==old["author"]["family"]["record"][side],"Pinned/upgraded family mismatch")
     require(author["family"]["record"]["instance_id"]!=old["author"]["family"]["record"]["instance_id"]
         and author["family"]["record"]["binding"]==stage["evidence"]["lineage"]["binding"]
-        and author["family"]["falloff"]==0. and author["family"]["strength"]==.75 and author["family"]["roughness"]==.21,
+        and all(author["family"][k]==old["author"]["family"][k] for k in ("falloff","strength","roughness")) ,
         "Wrong actual new family or fixed values")
+    base=deepcopy(old["author"]["base"]);base["uv"]=spec["uv"]
+    require(base==author["base"] and author["gate"]==old["author"]["gate"],"Independent base material differs")
     root=newdir(iso/"verify-maps");raw=studio._old_sources(mat,author,root)
     studio._validate_prior(rt,o,slot,raw,author,curr["surface"],root)
     actual=host._grip(rt,body,root/"seven")
