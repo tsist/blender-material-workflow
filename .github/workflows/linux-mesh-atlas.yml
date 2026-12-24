@@ -1,0 +1,111 @@
+name: Linux nonoverlapping UV islands
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  real-two-island-bake:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Confirm the exact installation-candidate revision
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Fetch the fixed official Blender release and check its digest
+        timeout-minutes: 8
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          D="$RUNNER_TEMP/surface-mesh-atlas-ci"; mkdir -m 700 "$D"
+          available_kib=$(awk '/^MemAvailable:/{print $2}' /proc/meminfo)
+          free_kib=$(df -Pk "$D" | awk 'NR==2{print $4}')
+          test "$available_kib" -ge 2097152
+          test "$free_kib" -ge 3145728
+          # Public mirrors are listed by Blender at
+          # https://projects.blender.org/infrastructure/mirror/wiki
+          # The official download page now directs users to mirror.blender.org.
+          # A different transport is permitted, never a different executable.
+          downloaded=no
+          for URL in \
+            https://mirror.blender.org/release/Blender5.3/blender-5.3.0-linux-x64.tar.xz \
+            https://mirrors.ocf.berkeley.edu/blender/release/Blender5.3/blender-5.3.0-linux-x64.tar.xz \
+            https://download.blender.org/release/Blender5.3/blender-5.3.0-linux-x64.tar.xz
+          do
+            echo "Trying published Blender transport: $URL"
+            if curl --fail --location --silent --show-error --proto '=https' --proto-redir '=https' \
+                --connect-timeout 15 --max-time 145 --max-filesize 406944100 \
+                --write-out '%{http_code} %{url_effective}\n' "$URL" -o "$D/blender.tar.xz"
+            then
+              downloaded=yes
+              break
+            fi
+          done
+          test "$downloaded" = yes
+          echo "dacb8264197a3f7fda6001285a5a506fc97ee943881261c2c3bd63c882f22e05  $D/blender.tar.xz" | sha256sum --check --strict
+          tar --extract --xz --no-same-owner --file "$D/blender.tar.xz" --directory "$D"
+          B="$D/blender-5.3.0-linux-x64/blender"
+          "$B" --version > "$D/blender-version.txt"
+          grep -Fx 'Blender 5.3.0' "$D/blender-version.txt"
+          grep -F 'build hash: 02f0899d78e3' "$D/blender-version.txt"
+      - name: Bake actual high/low onto a geometric two-island atlas and verify its empty padding
+        timeout-minutes: 18
+        shell: bash
+        run: |
+          set -euo pipefail
+          D="$RUNNER_TEMP/surface-mesh-atlas-ci"; B="$D/blender-5.3.0-linux-x64/blender"
+          python -m pip install --only-binary=:all: numpy==2.4.1
+          python -B scripts/linux_native/test_mesh_pair_islands.py --blender "$B" --evidence "$D/report"
+          git rev-parse HEAD > "$D/report/source-revision.txt"
+          python -B scripts/linux_native/mesh_pair_atlas_map_probe.py "$D/report/relief" "$D/report/public-fixture/source-low.obj" --flat "$D/report/flat" | tee "$D/report/check-atlas.jsonl"
+          for variant in relief flat; do
+            python -B scripts/linux_native/mesh_pair_atlas_native_domain_probe.py "$D/report/$variant" "$D/report/public-fixture/source-low.obj" | tee "$D/report/native-fringe-$variant.jsonl"
+            T=$(mktemp -d "$D/isolated-$variant-XXXXXX"); cp "$D/report/$variant/low.blend" "$T/receiver.blend"
+            "$B" -b -t 1 --factory-startup --offline-mode --disable-autoexec --python-exit-code 5 \
+              --python scripts/linux_native/mesh_pair_atlas_reopen_probe.py -- "$T/receiver.blend" \
+              "$D/report/public-fixture/source-low.obj" "$D/report/$variant/bake.json" | tee "$D/report/independent-$variant.log"
+          done
+      - name: Validate one real 4K two-island high and low, preserving the native and center-domain data
+        timeout-minutes: 39
+        shell: bash
+        run: |
+          set -euo pipefail
+          D="$RUNNER_TEMP/surface-mesh-atlas-ci"; B="$D/blender-5.3.0-linux-x64/blender"; F="$D/report/atlas4k"
+          python -B scripts/linux_native/test_mesh_pair_islands_large.py --blender "$B" --evidence "$F"
+          python -B scripts/linux_native/mesh_pair_large_atlas_map_probe.py "$F/relief" "$F/public-fixture/source-low.obj" --flat "$D/report/flat" --padding 64 | tee "$F/independent-maps.jsonl"
+          python -B scripts/linux_native/mesh_pair_atlas_native_domain_probe.py "$F/relief" "$F/public-fixture/source-low.obj" | tee "$F/native-fringe.jsonl"
+          T=$(mktemp -d "$D/isolated-large-XXXXXX"); cp "$F/relief/low.blend" "$T/receiver.blend"
+          "$B" -b -t 1 --factory-startup --offline-mode --disable-autoexec --python-exit-code 5 \
+            --python scripts/linux_native/mesh_pair_large_atlas_reopen_probe.py -- "$T/receiver.blend" \
+            "$F/public-fixture/source-low.obj" "$F/relief/bake.json" | tee "$F/reopen-large.log"
+          "$B" -b -t 2 --factory-startup --offline-mode --disable-autoexec --python-exit-code 5 \
+            --python scripts/linux_native/mesh_pair_shading_comparison.py -- "$T/receiver.blend" "$F/look"
+      - name: Keep the matched 4K multi-island before-and-after views separately
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: two-island-shading-views
+          path: ${{ runner.temp }}/surface-mesh-atlas-ci/report/atlas4k/look/
+          if-no-files-found: warn
+          retention-days: 5
+      - name: Preserve original public files, the two actual material outputs and their checks
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-curved-mesh-atlas
+          path: |
+            ${{ runner.temp }}/surface-mesh-atlas-ci/report/
+            !${{ runner.temp }}/surface-mesh-atlas-ci/report/atlas4k/relief/**
+            !${{ runner.temp }}/surface-mesh-atlas-ci/report/atlas4k/look/**
+          if-no-files-found: warn
+          retention-days: 5

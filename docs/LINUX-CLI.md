@@ -21,16 +21,17 @@ R="$D/inputs/maps.json"
 - **New editable UV material from PNGs**: `maps-new` takes the `maps` mode of `surface.tile.v1` only. It uses the actual upstream shader builder and scalar finish controls. Source PNGs must have direct absolute paths and hashes. It checks bytes, PNG chunks/CRC and bounded scanline decode, dimensions and channel roles before Blender. Ordinary opaque, noninterlaced 8/16-bit PNGs with IDAT and standard sRGB/gAMA/cHRM/pHYs metadata are supported; no text, ICC or animated image chunks. At most 4096 pixels per axis, 20 Mi texels across inputs, 64 MiB per PNG and 160 MiB total. No unbounded studio, end projections, relief, micro layers or coordinate changes. This command uses only the maps/material parameters; it does not render preview/engine requests or bake geometry. After packing, all staged source PNGs are removed before a separate Blender process reopens the new file, checks the exact PNG bytes, sRGB vs Non-Color, active UV, OpenGL +Y node connection, independent AO if present, and edits/restores the actual gain pins.
 - **New editable mask PNG**: `./blenderctl surface-local mask-new --core "$CORE" --request /absolute/paint.json --expected-sha256 DIGEST --output "$D/edited.png"`. Use the [documented stroke brush parameters](../tools/surface_workflow/strokes/README.md) in a `surface.strokes.v1` **paint** body with direct POSIX paths. Both the original 8/16-bit grayscale PNG and any protection PNG must be digest-pinned. Set `undo` to the stroke IDs to omit; to reverse an edit, replay against the *original* source into another new output. The native process computes twice and compares data and actual file hash. It cannot accept legacy job receipts, patch an existing image or write to a .blend.
 - **New periodic projection:** [periodic-bake-new](LINUX-PERIODIC-GRID.md) projects a small pinned numeric height field onto a new UV quad (five Cycles channels plus measured pixel-centre geometric height), packs six maps, and checks them from another Blender. No user project is opened.
-- All four operations are explicit local source commands, not replacements for signed jobs, a sandbox around untrusted executable code, Windows transfer receipts or artistic sign-off. Provide only trusted native binaries. Inputs are held or copied using no-follow file descriptors, never arbitrary scripts. The destination is exclusively published after verification; an existing file is not replaced.
+- [Curved mesh-pair projection](LINUX-MESH-PAIR.md) uses a supplied high mesh and the matching UV-bearing low, and returns packed geometric normal and AO.
+- All five operations are explicit local source commands, not replacements for signed jobs, a sandbox around untrusted executable code, Windows transfer receipts or artistic sign-off. Provide only trusted native binaries. Inputs are held or copied using no-follow file descriptors, never arbitrary scripts. The destination is exclusively published after verification; an existing file is not replaced.
 
 ## Combined public routes on this source checkout
 
-On Linux, action discovery returns 37 rows: original `surface.describe` (metadata);
-four new-output `surface-local` actions (`author-new`, `maps-new`, `mask-new`,
-`periodic-bake-new`); and `surface-project.compose` for the explicitly
+On Linux, action discovery returns 38 rows: original `surface.describe` (metadata);
+five new-output `surface-local` actions (`author-new`, `maps-new`, `mask-new`,
+`periodic-bake-new`, `mesh-pair-bake-new`); and `surface-project.compose` for the explicitly
 bounded [existing-object workflow](LINUX-PROJECT.md), including opt-in pinned
 grayscale coating masks. The remaining 31 managed Windows actions are not Linux
-operations. Six supported discovery entries do not mean 37 usable host actions.
+operations. Seven supported discovery entries do not mean 38 usable host actions.
 
 The Linux native and tile workflows both check out the same candidate commit
 and record its revision with their generated evidence. The native job builds
