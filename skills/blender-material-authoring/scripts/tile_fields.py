@@ -6,7 +6,7 @@ from hashlib import sha256
 import sys
 import numpy as np
 
-sys.path.insert(0, str(Path.cwd() / "tools"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools"))
 from surface_workflow.tiling.cycles_png import write_png
 
 

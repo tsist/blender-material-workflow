@@ -23,6 +23,7 @@ REBUILD = ["--manifest", str(ROOT / "交接" / "manifest.json")]
 
 class SurfaceTests(unittest.TestCase):
     def setUp(self):
+        self.enterContext(patch("launcher.linux", return_value=False))
         self.api = Mock()
         self.exchange = Mock()
         self.transfer = Mock()
@@ -128,7 +129,8 @@ class SurfaceTests(unittest.TestCase):
         self.api.execute.assert_not_called()
 
     def test_reuse(self):
-        path = str(ROOT / REQUEST)
+        # This explicitly mocks the Windows host, including its native request path.
+        path = "C:/SurfaceWork/" + REQUEST
         args = ["surface", "reuse", "--request", path, *HASH, *TOKEN]
         reply = envelope("surface.reuse", job_id="fresh", data={"accepted": False})
         self.reuse.execute.return_value = reply
@@ -159,7 +161,8 @@ class SurfaceTests(unittest.TestCase):
         self.api.execute.assert_not_called()
 
     def test_batch(self):
-        path = str(ROOT / REQUEST)
+        # This explicitly mocks the Windows host, including its native request path.
+        path = "C:/SurfaceWork/" + REQUEST
         start = ["--request", path, *HASH]
         request_id = "0-b_" + "a" * 60
         for action, argv, params in (
