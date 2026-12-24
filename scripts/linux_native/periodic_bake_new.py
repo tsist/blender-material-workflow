@@ -117,7 +117,12 @@ def bake(a):
             require(info["bake"]["coverage"]==dict(covered=n*n,total=n*n,missing=0) and
                     info["bake"]["device"]=="CPU" and info["bake"]["normal_space"]=="TANGENT_POS_Y" and
                     info["bake"]["channels"]["normal"]["pass_type"]=="NORMAL" and
-                    info["bake"]["channels"]["ao"]["pass_type"]=="AO","Expected actual complete CPU projection")
+                    info["bake"]["channels"]["ao"]["pass_type"]=="AO" and
+                    info["bake"]["channels"]["height"]["pass_type"]=="BVH_CENTER_RAY" and
+                    info["bake"]["channels"]["height"]["coverage"]==n*n and
+                    info["bake"]["channels"]["height"]["cycles_reference"]["pass_type"]=="EMIT" and
+                    info["bake"]["channels"]["height"]["cycles_comparison"]["centre_height_sha256"]==
+                        m["recipe"]["maps"]["height"]["sha256"],"Expected complete CPU and centre-ray projection")
             # The independent process receives only its packed material library
             # and the expected recipe, never a source geometry file or PNGs
             # at the locations used by the producer.
@@ -131,13 +136,15 @@ def bake(a):
             expected_names={k+".png" for k in CHANNELS}|{"material.blend","manifest.json","USAGE.md"}
             require(set(files)==expected_names,"Unexpected output file set")
             files.update({"source-grid.json":root/"input.json","bake-proof.json":root/"produced.json",
-                          "source-geometry.json":root/"geometry.json"})
+                          "source-geometry.json":root/"geometry.json",
+                          "cycles-height-reference.png":root/"cycles-height-reference.png"})
             require(sum(f.stat().st_size for f in files.values())<=64<<20,"Output package exceeds 64 MiB")
             with zipfile.ZipFile(archive,"x",compression=zipfile.ZIP_DEFLATED,compresslevel=4) as z:
                 for name,path in sorted(files.items()): z.write(path,name)
             shutil.rmtree(package)
             (root/"created-high.blend").unlink()
             (root/"input.json").unlink()
+            (root/"cycles-height-reference.png").unlink()
             run("reopen")
             cold=json.loads((root/"verified.json").read_bytes())
             require(cold["independent_append"] and cold["packed"] and cold["isolated_library_only"] and

@@ -29,7 +29,7 @@ Example data (integer micrometres, row zero at V=0; linear RGB rather than sRGB)
 
 ```sh
 D=$(mktemp -d)
-./blenderctl surface-local periodic-bake-new \
+python3 -B scripts/linux_native/periodic_bake_new.py \
   --request /absolute/trusted/grid.json --expected-sha256 "$GRID_SHA256" \
   --blender /absolute/trusted/blender --output "$D/tile.zip"
 mkdir "$D/tile"
@@ -48,7 +48,13 @@ middle period is projected onto one active-UV quad through Surface's actual
 Cycles selected-to-active implementation; the other periods provide boundary
 geometry for AO. Base colour, roughness and metallic are true EMIT passes,
 the normal is a true tangent-space NORMAL pass, AO is a true geometric AO pass,
-and height is a 16-bit geometry-position pass. Heights in the packed map are
+and height is a 16-bit **actual evaluated-geometry centre-ray** measurement.
+The Cycles height EMIT pass is also baked and compared numerically; it is not
+the final height because stochastic sub-pixel sampling can make identical
+periodic geometry disagree by tens of micrometres. Each exported height texel
+has its own ray intersection with the padded high mesh, using consistent
+evaluated triangulation; no image, formula or half-period copy is used to
+replace a ray. Heights in the packed map are
 metres above the receiver at Z=0; the reported translation and scale preserve
 their physical differences. The generated high uses smooth vertex normals.
 A checked coverage pass must hit every texel. Projection coverage and seam
@@ -56,8 +62,9 @@ diagnostics do **not** establish universal artistic or production acceptance.
 
 The ZIP has the ordinary canonical sibling map layout and a material-only
 material.blend with all six maps packed. It also includes exact original
-grid data, geometry proof, bake evidence, and seam and standalone-read
-diagnostics. Before publishing, the producer's temporary high mesh and loose
+grid data, geometry proof, bake evidence, the actual separate Cycles-height
+reference PNG, and seam and standalone-read diagnostics. The reference PNG
+is for measured comparison only and is not part of the material recipe. Before publishing, the producer's temporary high mesh and loose
 PNG files are removed; a second Blender opens only a copy of the packed
 library in isolation and checks all map bytes, node links and channel roles.
 The legacy job database and catalog are untouched. This route makes no

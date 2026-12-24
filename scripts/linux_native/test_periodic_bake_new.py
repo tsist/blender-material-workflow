@@ -121,7 +121,13 @@ def stats(z,req):
         raw=z.read(k+".png")
         require(entry["path"]==k+".png" and key(raw)==entry["sha256"],"Corrupted channel "+k)
         maps[k]=png(raw,128,3 if k in ("base_color","normal") else 1)
-    angular=[]; reversed_y=[]; samples=[]; height_errors=[]
+    angular=[]; reversed_y=[]; samples=[]; height_errors=[]; ray_errors=[]
+    grid=req["heights_um"]; ny,nx=len(grid),len(grid[0])
+    check=j("bake-proof.json")["bake"]["channels"]["height"]
+    require(check["pass_type"]=="BVH_CENTER_RAY" and check["coverage"]==128**2 and
+            check["cycles_reference"]["pass_type"]=="EMIT" and
+            key(z.read("cycles-height-reference.png"))==check["cycles_comparison"]["cycles_height_sha256"],
+            "Missing actual separate Cycles height reference")
     for i,texel in enumerate(maps["normal"]):
         u=(i%128+.5)/128
         v=1-(i//128+.5)/128
@@ -135,6 +141,18 @@ def stats(z,req):
         h=0 if flat else surface(u,v)
         sample=maps["height"][i][0]*recipe["height"]["scale_m"]
         height_errors.append(abs(sample-(h+geo["source_translation_m"])))
+        # Independently evaluate the exact piecewise triangular cell at each
+        # receiver centre, not the analytic sine or a copied periodic pixel.
+        gi,gj=int(u*nx),int(v*ny); fx,fy=u*nx-gi,v*ny-gj
+        a=grid[gj][gi]; b=grid[gj][(gi+1)%nx]
+        c=grid[(gj+1)%ny][(gi+1)%nx]; d=grid[(gj+1)%ny][gi]
+        if geo["triangulation"]=="AC":
+            exact=a+(b-a)*fx+(c-b)*fy if fx>=fy else a+(c-d)*fx+(d-a)*fy
+        elif geo["triangulation"]=="BD":
+            exact=a+(b-a)*fx+(d-a)*fy if fx+fy<=1 else c+(d-c)*(1-fx)+(b-c)*(1-fy)
+        else:
+            raise RuntimeError("Missing consistent frozen triangle evidence")
+        ray_errors.append(abs(sample-(exact*1e-6+geo["source_translation_m"])))
         samples.append((h,maps["ao"][i][0]))
     n=len(samples); ranked=sorted(samples); fifth=n//5
     av=lambda rows:sum(v[1] for v in rows)/len(rows)
@@ -142,7 +160,14 @@ def stats(z,req):
     result=dict(normal_median=median(angular),normal_p95=sorted(angular)[int(.95*n)],
                 wrong_green_median=median(reversed_y),ao_mean=av(samples),
                 ao_bottom20=av(ranked[:fifth]),ao_top20=av(ranked[-fifth:]),
-                height_max_error_m=max(height_errors))
+                height_max_error_m=max(height_errors),exact_mesh_ray_max_error_m=max(ray_errors),
+                cycles_reference=check["cycles_comparison"])
+    require(max(ray_errors)<=2*recipe["height"]["scale_m"]/65535+1e-6,
+            "Centre ray does not match independent frozen triangle interpolation")
+    reference=png(z.read("cycles-height-reference.png"),128,1)
+    decoded_difference=max(abs(a[0]-b[0]) for a,b in zip(reference,maps["height"]))*recipe["height"]["scale_m"]
+    require(abs(decoded_difference-check["cycles_comparison"]["max_error_m"])<=2*recipe["height"]["scale_m"]/65535,
+            "Actual reference and centre-ray comparison disagree")
     # Constant channels still come from real Cycles EMIT, not generated PNGs.
     def srgb(v): return 12.92*v if v<=.0031308 else 1.055*v**(1/2.4)-.055
     require(max(abs(px[0]-req["roughness"]) for px in maps["roughness"])<=2/65535 and

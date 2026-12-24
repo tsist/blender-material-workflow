@@ -105,6 +105,34 @@ def metrics(z,req):
     true_h=AMP*(.85*np.cos(TAU*2*u)+.65*np.cos(phase)+.45*np.sin(TAU*4*v))
     measured=maps["height"][...,0]*r["height"]["scale_m"]-geo["source_translation_m"]
     report["height_max_error_m"]=float(np.max(np.abs(measured-true_h)))
+    # Independent exact interpolation of every frozen high triangle at each
+    # actual receiver pixel centre; no use of the producer's BVH.
+    grid=np.asarray(req["heights_um"],dtype=float)
+    ny,nx=grid.shape
+    i=np.floor(u*nx).astype(int); j=np.floor(v*ny).astype(int)
+    fx,fy=u*nx-i,v*ny-j
+    a=grid[j,i]; b=grid[j,(i+1)%nx]; c=grid[(j+1)%ny,(i+1)%nx]; d=grid[(j+1)%ny,i]
+    if geo["triangulation"]=="AC":
+        exact=np.where(fx>=fy,a+(b-a)*fx+(c-b)*fy,a+(c-d)*fx+(d-a)*fy)
+    elif geo["triangulation"]=="BD":
+        exact=np.where(fx+fy<=1,a+(b-a)*fx+(d-a)*fy,c+(d-c)*(1-fx)+(b-c)*(1-fy))
+    else:
+        raise RuntimeError("Unknown frozen triangles in source evidence")
+    report["centre_ray_exact_mesh_max_error_m"]=float(np.max(np.abs(measured-exact*1e-6)))
+    rec=json.loads(z.read("bake-proof.json"))["bake"]["channels"]["height"]
+    reference=z.read("cycles-height-reference.png")
+    check(rec["pass_type"]=="BVH_CENTER_RAY" and rec["coverage"]==N*N and
+          rec["cycles_reference"]["pass_type"]=="EMIT" and
+          key(reference)==rec["cycles_comparison"]["cycles_height_sha256"],
+          "Independent actual Cycles reference is missing")
+    reference=np.asarray(png(reference,N,1)).reshape(N,N)
+    decoded_max=float(np.max(np.abs(reference-maps["height"][...,0]))*r["height"]["scale_m"])
+    report["decoded_cycles_reference_max_error_m"]=decoded_max
+    report["producer_cycles_reference_max_error_m"]=rec["cycles_comparison"]["max_error_m"]
+    check(report["centre_ray_exact_mesh_max_error_m"]<=2*r["height"]["scale_m"]/65535+1e-6,
+          "Centre ray differs from exact triangle interpolation")
+    check(abs(decoded_max-rec["cycles_comparison"]["max_error_m"])<=2*r["height"]["scale_m"]/65535,
+          "Actual reference and ray comparison disagree")
     ao=maps["ao"][...,0]
     lo,hi=np.quantile(true_h,[.2,.8])
     report["ao_valley_mean"]=float(np.mean(ao[true_h<=lo]))
