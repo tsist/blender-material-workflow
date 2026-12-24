@@ -1,14 +1,14 @@
 # Surface 0.9.0 on Linux: actual capabilities, not command-count parity
 
-Use `./blenderctl discover --product surface --actions`. Of 46 entries, fifteen are
+Use `./blenderctl discover --product surface --actions`. Of 50 entries, nineteen are
 host-supported: metadata (`surface.describe`), three new material/mask tools
-(`author-new`, `maps-new`, `mask-new`), `periodic-bake-new`, `mesh-pair-bake-new`, `inspect-object`, `extract-slot-new`, `catalog-apply-new`, `portable-slot-check`, `assembly-export-new`, `assembly-receive-new`, `revision-maps-check`, `surface-batch.compose`, and
+(`author-new`, `maps-new`, `mask-new`), `periodic-bake-new`, `mesh-pair-bake-new`, `inspect-object`, `extract-slot-new`, `catalog-apply-new`, `portable-slot-check`, `assembly-export-new`, `assembly-receive-new`, the checked grip preparation/new/status/recover routes, `revision-maps-check`, `surface-batch.compose`, and
 `surface-project.compose`. All 31 legacy `blenderctl surface <action>` commands
 below still reject Linux before writing a job. Use an alternate command only
 in its documented input, output, and review scope. **No alternate reproduces
 the entire original Windows job contract.**
 
-Of the 31 old actions, the categories below are **6 scoped substitutes, 22 partial alternatives, and 3 without a corresponding Linux operation**. Discovery counts are not a compatibility percentage.
+Of the 31 old actions, the categories below are **6 scoped substitutes and 25 partial alternatives; no legacy action lacks a documented scoped alternative, but the original Windows contracts are not Linux operations**. Discovery counts are not a compatibility percentage.
 
 ### Practical substitutes within one qualified Linux job
 
@@ -42,10 +42,9 @@ Original action | Linux route and limit
 `batch-plan`, `batch`, `batch-status`, `batch-recover` | [Linux Compose batch](LINUX-COMPOSE-BATCH.md) checks a single source, preflights the registered targets, produces one verified final candidate, and can resume an already verified native step without duplicating it. Only unique mesh objects with empty slot 0 and analytic ordinary layers; two targets tested, up to eight allowed; no recovery of an incomplete Blender write or Windows receipt.
 `assembly-export`, `assembly-receive` | [Static exchange](LINUX-CLI.md) exports the shared white file, declared standard maps and per-slot original libraries, and independently reconstructs the scene on another Blender process. Limited to supported static local geometry, used unit-compatible slots and bounded square maps through 512; not arbitrary geometry, high resolutions or shader stacks.
 `revision-check` | [Local revision comparison](LINUX-MAP-REVISIONS.md) verifies named slot geometry across the same white and two pinned artist projects, existing published map pixels, and an optional nonzero 8/16-bit protection mask. Not a recook of the author's graph, a look comparison, or legacy-job acceptance.
-
-### No Linux replacement for the requested original operation
-
-- `transfer`, `transfer-status`, `transfer-recover`: no cross-mesh managed transfer job, progress or recovery.
+`transfer` | [Grip preparation/new](../skills/blender-material-authoring/references/linux-grip-rebind.md) reads actual native registered donor and recipient identities, validates an explicitly supplied face-corner chart and creates a candidate on a separate existing recipient. Limited to the specified constant-base native grip, bounded local meshes and complete 1:1 or centroid splits; not arbitrary material transfer or an old Windows receipt.
+`transfer-status` | Reports only committed stages and checked file identities of this specific new Linux job. A live query cannot expose an unfinished candidate and cannot inspect another host's job.
+`transfer-recover` | After a real interruption, requires the latest registered state digest, retains previous files and isolates partial outputs before running the missing suffix; verifies the final candidate in a separate process. No Windows-job recovery or loss of the original job directory is supported.
 
 
 ### How to verify this candidate

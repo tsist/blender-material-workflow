@@ -11,7 +11,11 @@ import tempfile
 from protocol import CODES, Failure, ROOT, envelope
 from surface_cli import Parser, digest
 
-LOCAL = {"assembly-export-new": "Export a bounded original static assembly and its packed material slots to a new portable archive",
+GRIP={"grip-rebind-prepare":"Read both registered native mesh fields, validate an explicit correspondence and write only a ready JSON request",
+      "grip-rebind-new":"Create a checked native grip material on a different, explicitly matched local mesh",
+      "grip-rebind-status":"Read the last registered material-transfer checkpoint and its actual retained files",
+      "grip-rebind-recover":"Resume the remaining local grip stages against a verified registered prefix"}
+LOCAL = {**GRIP,"assembly-export-new": "Export a bounded original static assembly and its packed material slots to a new portable archive",
          "assembly-receive-new": "Rebuild standard maps on the included white model and verify the new project after reopening",
          "revision-maps-check": "Read and compare both published assembly map sets, real source meshes and protected pixels",
          "portable-slot-check": "Verify a prior trusted local slot exchange by reopening its receiver and independently reconstructing from the real library",
@@ -47,6 +51,22 @@ def arguments():
     sub = p.add_subparsers(dest="action", required=True)
     for name, description in LOCAL.items():
         cmd = sub.add_parser(name, help=description)
+        if name in GRIP:
+            if name=="grip-rebind-prepare":
+                cmd.add_argument("--output",required=True,type=Path,help="A new, previously absent prepared JSON request")
+            else:
+                cmd.add_argument("--job",required=True,type=Path,help="A new owned job directory for new; the exact existing directory otherwise")
+            if name in ("grip-rebind-new","grip-rebind-recover"):
+                cmd.add_argument("--stop-after",choices=("registered","donor","map","compose","restore","cold"))
+            if name=="grip-rebind-recover":
+                cmd.add_argument("--expected-state",required=True,type=digest)
+            if name in ("grip-rebind-new","grip-rebind-prepare"):
+                cmd.add_argument("--request",required=True,type=Path)
+                cmd.add_argument("--expected-sha256",required=True,type=digest)
+                for executable in ("blender","core","rebind"):
+                    cmd.add_argument("--"+executable,required=True,type=Path,help="Trusted matching Linux executable")
+                    cmd.add_argument("--"+executable+"-sha256",required=True,type=digest)
+            continue
         cmd.add_argument("--request", required=True, type=Path)
         cmd.add_argument("--expected-sha256", required=True, type=digest)
         cmd.add_argument("--output", required=True, type=Path, help="Previously absent file in a trusted private directory")
@@ -133,7 +153,23 @@ def main(argv):
         raise Failure("UNSUPPORTED", "Linux x86_64 source checkout required")
     author, jobs, fs = tools()
     try:
-        if a.action in ("assembly-export-new","assembly-receive-new"):
+        if a.action in GRIP:
+            from contextlib import redirect_stdout
+            from grip_rebind_job import begin,recover,status,job_path
+            # Keep progress on stderr and one machine-readable envelope on stdout.
+            with redirect_stdout(sys.stderr):
+                if a.action=="grip-rebind-prepare":
+                    from grip_rebind_prepare import prepare
+                    result=prepare(a)
+                elif a.action=="grip-rebind-new":
+                    result=begin(a)
+                elif a.action=="grip-rebind-recover":
+                    result=recover(a)
+                else:
+                    path=job_path(a.job)
+                    with fs.directory(path) as fd:
+                        result=status(path,fd)
+        elif a.action in ("assembly-export-new","assembly-receive-new"):
             from assembly_portable_new import export, receive
             result=export(a) if a.action=="assembly-export-new" else receive(a)
         elif a.action=="revision-maps-check":

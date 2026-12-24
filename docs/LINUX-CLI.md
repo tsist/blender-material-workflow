@@ -26,7 +26,7 @@ R="$D/inputs/maps.json"
 
 ## Combined public routes on this source checkout
 
-This candidate advertises 46 actions. Fifteen have Linux implementations: the metadata entry, twelve local new-output or read-only operations, one existing-object Compose entry, and one multi-object Compose batch entry. The other 31 are original Windows-managed actions: none should be run as a Windows job on Linux. See the per-function comparison below for the limits of the supported alternatives.
+This candidate advertises 50 actions. Nineteen have Linux implementations: the metadata entry, sixteen local new-output or read-only operations, one existing-object Compose entry, and one multi-object Compose batch entry. The other 31 are original Windows-managed actions: none should be run as a Windows job on Linux. See the per-function comparison below for the limits of the supported alternatives.
 
 The Linux native and tile workflows both check out the same candidate commit
 and record its revision with their generated evidence. The native job builds
@@ -65,3 +65,7 @@ The original Blender-side assembly export workers and Rust map codec produce the
 `surface-local assembly-receive-new` accepts `{"schema":"surface.local-assembly.v1","package":{"path":"<absolute zip>","sha256":"<trusted digest>"}}` and outputs a previously absent .blend. It validates bounded archive entries and digests without arbitrary extraction and uses the existing standard receiver to build and cold-reopen a self-contained copy of the included white. It preserves verified geometry, hierarchy and assigned slots; standard maps are flattened and are not the author's original layered shader history. The receiving side is not an author-attestation service. Inputs are copied before Blender runs, and the publisher never overwrites a destination. Source bytes are checked again at publication; this Linux copy route does not substitute for the original Windows write-denying transaction or managed job authorization. No production publish, partial exchange, arbitrary animation/modifier stack, UV repair, 4K assembly, or unrestricted artist-file support is implied.
 
 For native layers on multiple meshes consult [checked Compose batches](LINUX-COMPOSE-BATCH.md). To check two versions of received maps and an untouched area see [measured revision comparison](LINUX-MAP-REVISIONS.md). Neither route changes an old managed job.
+
+For trust-bounded cross-mesh native grip materials: [four real preparation, creation, status and recovery routes](../skills/blender-material-authoring/references/linux-grip-rebind.md). Use the Linux job only; it does not import or resume Windows transactions.
+
+The matching [portable package workflow](../.github/workflows/linux-portable-runtime.yml) builds a new x86_64 package including the eight native ELF tools, CPython 3.12 vendor modules, extension, skill and manifest. A separate worker without source checkout relocates the package, makes its tree read-only and tests it on new data. CPython 3.12, compatible system libraries and the fixed official Blender 5.3 remain host prerequisites; existing in-flight jobs cannot be relocated.

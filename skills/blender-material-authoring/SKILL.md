@@ -9,6 +9,10 @@ description: 用 Surface Workflow 和 blenderctl.ps1 制作可平铺 PBR 材质�
 
 ## Linux 本地材质工具
 
+- **新电脑没有源码树**：使用与目标版本一致的 Linux 可移动 CLI 包，在空目录解包，先核 `release-manifest.json` 和随包说明。包含八个原生工具、扩展和技能；仍需兼容系统库、CPython 3.12 及固定 Blender 5.3。移动后的安装适用于新作业，不接续旧目录下的在途任务。
+
+- **把原生握持区的笔划与固定材质值换到有明确对应关系的新零件上**：读[Linux 握持材质换件与恢复](references/linux-grip-rebind.md)。先用只读准备核对两份工程，再以新作业制作、查询或继续；不能接管旧 Windows 作业。
+
 - **导出带多个材质槽的静态物件组合，或从收到的贴图和白模重建新工程**：读[Linux 静态多物体标准贴图交换](references/linux-assembly-portable.md)。扁平化标准贴图和每槽原生资料是两份不同的产物。
 
 - **同一工程里给多个对象分别上材质，或核对两版贴图是否改到保护区**：读[多对象材质批次与贴图差异检查](references/linux-multi-and-change.md)。已核过的中间工程不是整批成品。
