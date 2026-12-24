@@ -38,9 +38,17 @@ def main(root, evidence):
     def x(*args):
         subprocess.run(["xdotool",*map(str,args)],check=True,timeout=5)
     def move_click(px,py, count=1):
-        x("mousemove","--sync",int(px),int(py))
-        x("click","--repeat",count,"--delay",90,1)
-        time.sleep(.40)
+        # XWarpPointer completion is not Blender redraw completion. Allow the
+        # CPU-rendered hover frame and separate the press/release across frames.
+        x("mousemove",int(px),int(py))
+        time.sleep(.45)
+        for _ in range(count):
+            x("mousedown",1)
+            time.sleep(.09)
+            x("mouseup",1)
+            if count>1:
+                time.sleep(.07)
+        time.sleep(.50)
     def image():
         return ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
     def color_bounds(im,typ):
@@ -137,9 +145,15 @@ def main(root, evidence):
             action_y=round(reuse+pitch)
         move_click(x1,action_y)
         wait(lambda s:s.get("materials")==["ZincFinish"] and s["active"]!="ZincFinish","append without assignment")
-        move_click(x2,action_y)
-        wait(lambda s:s.get("materials")==["ZincFinish"] and s["active"]=="ZincFinish" and abs(s["gain"]-1)<1e-5,
-             "assign existing editable material")
+        assigned=lambda s:s.get("materials")==["ZincFinish"] and s["active"]=="ZincFinish" and abs(s["gain"]-1)<1e-5
+        for attempt in range(3):
+            if assigned(status()): break
+            move_click(x2,action_y)
+            try:
+                wait(assigned,"assign existing editable material",timeout=3)
+                break
+            except RuntimeError:
+                if attempt==2: raise
         clickbox=(panel[0],action_y,panel[2],panel[3])
         screenshot("04-assigned")
         _,yy=locate("Roughness",clickbox)
