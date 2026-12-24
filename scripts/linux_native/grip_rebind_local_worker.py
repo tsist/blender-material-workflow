@@ -214,6 +214,29 @@ def donor_snapshot():
     require(all(sha(Path(grip["maps"][k]["path"]))==grip["maps"][k]["sha256"] for k in MAPS),"Invalid real source map")
     write(root/"snapshot.json",dict(author=author,journal=log,body=body,grip=grip,source=src,uv=raw_uv(),
         others=host.other_slots(o,slot),actual=curr))
+def prepare_target():
+    # This mode reads only the pinned source snapshots and native records. It
+    # never writes corrections, changes material assignment or saves a .blend.
+    inp=read(d/"inputs.json");old=read(d/"donor-snapshot/snapshot.json")
+    t=deepcopy(inp["target"]);p=Path(t["source"])
+    opened(p,t["sha256"]);o=host._object(p,t["sha256"],t["object"],t["slot"])
+    before=raw_uv();others=host.other_slots(o,t["slot"]);body=host._profile(o,t["slot"],t["grip"])
+    bounded(o,body);require(rebind.INHERITED_MATERIAL not in bpy.data.materials,"Inherited name already used")
+    t.update(geometry=digest(body["geometry"]),fields=digest(body["fields"]))
+    binary(rebind_exe,rebind_sha)
+    projected,mapped,expected,evidence,copies=host._correspond(rt,rebind_exe,old,o,t["slot"],t,inp["chart"])
+    require(encode(raw_uv())==encode(before) and encode(host.other_slots(o,t["slot"]))==encode(others)
+        and host._profile(o,t["slot"],t["grip"])==body and rebind.LOG not in o,
+        "Read-only preparation changed recipient or protected fields")
+    require(sha(p)==t["sha256"] and sha(Path(old["source"]["path"]))==old["source"]["sha256"],
+        "Pinned original snapshot changed")
+    write(d/"prepared-identity.json",dict(donor_record=old["actual"]["family"]["record_sha256"],
+        donor_geometry=digest(old["body"]["geometry"]),donor_fields=digest(old["body"]["fields"]),
+        target_geometry=t["geometry"],target_fields=t["fields"],chart_sha256=digest(inp["chart"]),
+        parents=mapped["parents"],children=mapped["children"],events=len(old["journal"]["events"]),
+        mapping_sha256=evidence["to"],maps={k:v["raw_sha256"] for k,v in expected["maps"].items()},
+        source_size=old["body"]["size"],target_size=body["size"],read_only=True,verified_native_chart=True))
+
 def map_target():
     inp=read(d/"inputs.json");old=read(d/"donor-snapshot/snapshot.json");t=inp["target"];p=Path(t["source"])
     require(all(sha(Path(old["grip"]["maps"][k]["path"]))==old["grip"]["maps"][k]["sha256"] for k in MAPS),"Donor files changed")
@@ -305,4 +328,4 @@ def cold():
         family_restored=True,independent_reopen=True,actual_source_size=old["body"]["size"],actual_target_size=body["size"],
         original_target_uv_and_slots=True,negative=stage["negative"],candidate_sha256=sha(final)))
 
-{"fixture":fixture,"donor":donor_snapshot,"map":map_target,"compose":compose_target,"restore":restore_target,"cold":cold}[mode]()
+{"fixture":fixture,"donor":donor_snapshot,"prepare-target":prepare_target,"map":map_target,"compose":compose_target,"restore":restore_target,"cold":cold}[mode]()
