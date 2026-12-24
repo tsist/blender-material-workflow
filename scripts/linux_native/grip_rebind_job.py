@@ -151,9 +151,13 @@ def checkpoint(d,fd,i,e,prior,files):
 
 def status(d,fd):
     check_job(d,fd);prev=None;states=[]
-    for i,stage in enumerate(STAGES):
-        p=d/f"state-{i}.json"
-        if not os.path.lexists(p):break
+    # Atomic state entries are immutable. Snapshot directory names once so a
+    # legitimately committed next stage during a read never looks discontinuous.
+    seen={name for name in os.listdir(fd) if name.startswith("state-") and name.endswith(".json")}
+    require(seen=={f"state-{i}.json" for i in range(len(seen))} and 1<=len(seen)<=len(STAGES),
+        "Unregistered or discontinuous grip job")
+    for i in range(len(seen)):
+        stage=STAGES[i];p=d/f"state-{i}.json"
         h=owned(p,1<<20);s=read(p,h)
         require(fields(s,"schema job index stage prior engine files")
             and s["schema"]=="surface.grip-local-state.v1" and s["job"]==str(d)
@@ -161,8 +165,7 @@ def status(d,fd):
             and (not states or states[0]["engine"]==s["engine"]),"Corrupt grip stage chain")
         require(s["files"]==stage_files(d,i),"Committed grip stage files changed")
         states.append(s);prev=h
-    require(states and not any(os.path.lexists(d/f"state-{j}.json") for j in range(len(states),len(STAGES))),
-        "Unregistered or discontinuous grip job")
+    require(states,"Unregistered grip job")
     q=dict(stage=states[-1]["stage"],state_sha256=prev,steps=[s["stage"] for s in states],
         original_windows_transfer=False,accepted=False,engine=states[0]["engine"])
     if len(states)==len(STAGES):
@@ -233,7 +236,9 @@ def begin(a):
 def recover(a):
     d=job_path(a.job)
     with directory(d) as fd:
-        check_job(d,fd);fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        check_job(d,fd)
+        try:fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        except BlockingIOError as exc:raise Failure("Grip job already running; committed status is read-only","CONFLICT") from exc
         state=status(d,fd)
         require(state["state_sha256"]==a.expected_state and state["stage"]!="cold","Stale or already complete grip recovery")
         require(a.stop_after is None or STAGES.index(a.stop_after)>STAGES.index(state["stage"]),

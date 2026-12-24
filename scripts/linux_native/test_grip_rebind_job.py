@@ -42,8 +42,12 @@ def invoke(a):
     with log.open("wb") as f:
         p=subprocess.Popen(begin(job),stdout=f,stderr=subprocess.STDOUT,start_new_session=True)
         observed=False;until=time.monotonic()+300
+        live_status=live_recover=None
         try:
             while time.monotonic()<until and p.poll() is None:
+                if live_status is None and (job/"state-0.json").is_file():
+                    live_status=subprocess.Popen(cli+["status","--job",str(job)],stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+                    live_recover=subprocess.Popen(cli+["recover","--job",str(job),"--expected-state",sha(job/"state-0.json")],stdout=subprocess.PIPE,stderr=subprocess.PIPE)
                 if (job/"state-2.json").is_file() and (job/"composed").is_dir() and not (job/"state-3.json").exists():
                     observed=True;os.killpg(p.pid,signal.SIGKILL);break
                 time.sleep(.002)
@@ -52,6 +56,13 @@ def invoke(a):
         finally:
             if p.poll() is None:os.killpg(p.pid,signal.SIGKILL);p.wait()
     need(observed and rc==-signal.SIGKILL,"Did not interrupt actual partial composition")
+    need(live_status is not None and live_recover is not None,"Missing live concurrency probes")
+    live_out,live_err=live_status.communicate(timeout=30);locked_out,locked_err=live_recover.communicate(timeout=30)
+    (out/"live-status.log").write_bytes(live_out+live_err);(out/"live-recover.log").write_bytes(locked_out+locked_err)
+    live=json.loads(live_out.decode().splitlines()[-1])
+    need(live_status.returncode==0 and live["steps"] in (["registered"],["registered","donor"],["registered","donor","map"])
+        and "candidate" not in live and live_recover.returncode==1 and b"already running" in locked_err,
+        "Read-only active status or competing recovery lock was not enforced")
     prefix=call("before-recovery",cli+["status","--job",str(job)])
     need(prefix["steps"]==["registered","donor","map"] and "candidate" not in prefix,
         "Interrupted candidate unexpectedly visible")
@@ -91,6 +102,7 @@ def invoke(a):
     report=dict(schema="surface.grip-local-recovery.qualification.v1",actual_sigkill=rc,
         real_uncommitted_compose_retained=True,immutable_prefix_file_count=len(immutable),original_unchanged=True,
         stale_state_refused=True,completed_refused=True,tamper_refused=True,wrong_input_no_job=True,
+        actual_live_status=True,competing_writer_refused=True,
         final=good,actual_seven_equal_to_uninterrupted=True,actual_independent_blender=True,
         original_windows_transfer=False,accepted=False)
     (out/"recovery-report.json").write_bytes(encode(report));print("RECOVERED_REAL_GRIP",json.dumps(report),flush=True)
