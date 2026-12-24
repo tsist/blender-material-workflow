@@ -42,6 +42,9 @@ def discover(argv):
                             product="Surface Workflow", version="0.9.0", status="source route",
                             host_supported=True, host_scope="Linux x86_64 private single-project Compose only",
                             evidence_file="docs/LINUX-PROJECT.md"))
+        catalog.append(dict(action_id="surface-batch.compose",cli_command="surface-batch",label="Pause and resume checked multi-object Compose on one new candidate",
+                            product="Surface Workflow",version="0.9.0",status="source route",host_supported=True,
+                            host_scope="Linux private native-layer batch, 2–8 independent meshes",evidence_file="docs/LINUX-COMPOSE-BATCH.md"))
     rows = [attach_launcher(row) for row in catalog
             if args.action is None or row["action_id"] == args.action]
     if not rows:
@@ -55,7 +58,7 @@ def discover(argv):
 def main(argv):
     if not argv or argv == ["--help"]:
         if linux():
-            print("blenderctl surface-project --help  |  blenderctl surface-local --help  |  blenderctl discover --product surface --actions")
+            print("blenderctl surface-batch --help  |  blenderctl surface-project --help  |  blenderctl surface-local --help  |  blenderctl discover --product surface --actions")
             return 0
         print("blenderctl.ps1 [--jobs-dir DIR] [--timeout SECONDS] [--compact] surface --help")
         print("blenderctl.ps1 discover --product surface --actions --limit 100")
@@ -80,6 +83,10 @@ def main(argv):
                     options.append(key)
             else:
                 raise Failure("INVALID_REQUEST", f"Unsupported option {key}")
+        if linux() and args and args[0]=="surface-batch":
+            if options or seen:raise Failure("INVALID_REQUEST","Use settings after surface-batch")
+            import subprocess
+            return subprocess.run([sys.executable,"-B",str(ROOT/"scripts/linux_native/compose_batch.py"),*args[1:]]).returncode
         if linux() and args and args[0] == "surface-project":
             if options or seen:
                 raise Failure("INVALID_REQUEST", "Use explicit project settings after surface-project")

@@ -1,0 +1,75 @@
+name: Linux assembly portable standard-map exchange
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portable-assembly:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Confirm candidate and prepare dependencies
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-pil python3-numpy fonts-dejavu-core
+      - name: Fetch the exact official Linux Blender 5.3.0 build
+        shell: bash
+        run: |
+          set -euo pipefail
+          D="$RUNNER_TEMP/surface-assembly"; mkdir -m 700 "$D"
+          test "$(awk '/^MemAvailable:/{print $2}' /proc/meminfo)" -ge 2097152
+          test "$(df -Pk "$D" | awk 'NR==2{print $4}')" -ge 3145728
+          for host in https://mirror.blender.org/release https://mirrors.ocf.berkeley.edu/blender/release https://download.blender.org/release; do
+            if curl -fsSL --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 140 --max-filesize 406944100 "$host/Blender5.3/blender-5.3.0-linux-x64.tar.xz" -o "$D/blender.tar.xz" &&
+               test "$(stat -c %s "$D/blender.tar.xz")" = 406944100 &&
+               echo "dacb8264197a3f7fda6001285a5a506fc97ee943881261c2c3bd63c882f22e05  $D/blender.tar.xz" | sha256sum --check --strict; then
+              verified=1; break
+            fi
+          done
+          test "${verified:-0}" = 1
+          tar -xJf "$D/blender.tar.xz" --no-same-owner -C "$D"
+          "$D/blender-5.3.0-linux-x64/blender" --version > "$D/version.txt"
+          grep -Fx 'Blender 5.3.0' "$D/version.txt"
+          grep -F 'build hash: 02f0899d78e3' "$D/version.txt"
+      - name: Build and test real Linux Rust exchange codec
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          D="$RUNNER_TEMP/surface-assembly"
+          rustc --version
+          cargo test --locked --manifest-path tools/surface_workflow/exchange/Cargo.toml --target-dir "$D/rust"
+          cargo build --locked --release --manifest-path tools/surface_workflow/exchange/Cargo.toml --target-dir "$D/rust"
+          file "$D/rust/release/surface-exchange"
+      - name: Test real two-object export-receive, exact input PNG retention, independent rebuild and bad packages
+        timeout-minutes: 15
+        shell: bash
+        env:
+          OMP_NUM_THREADS: '2'
+        run: |
+          set -euo pipefail
+          umask 077
+          D="$RUNNER_TEMP/surface-assembly"
+          /usr/bin/python3 -B scripts/linux_native/test_assembly_portable.py --blender "$D/blender-5.3.0-linux-x64/blender" --exchange "$D/rust/release/surface-exchange" --evidence "$D/report"
+          /usr/bin/python3 -B scripts/linux_native/test_public_linux.py -v
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-assembled-public-fixture
+          path: |
+            ${{ runner.temp }}/surface-assembly/report/*.png
+            ${{ runner.temp }}/surface-assembly/report/*.json
+            ${{ runner.temp }}/surface-assembly/report/*.log
+            ${{ runner.temp }}/surface-assembly/report/independent/new.blend
+            ${{ runner.temp }}/surface-assembly/report/independent/handoff.zip
+          retention-days: 5
+          if-no-files-found: warn

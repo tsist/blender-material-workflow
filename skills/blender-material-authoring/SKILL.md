@@ -9,6 +9,10 @@ description: 用 Surface Workflow 和 blenderctl.ps1 制作可平铺 PBR 材质�
 
 ## Linux 本地材质工具
 
+- **导出带多个材质槽的静态物件组合，或从收到的贴图和白模重建新工程**：读[Linux 静态多物体标准贴图交换](references/linux-assembly-portable.md)。扁平化标准贴图和每槽原生资料是两份不同的产物。
+
+- **同一工程里给多个对象分别上材质，或核对两版贴图是否改到保护区**：读[多对象材质批次与贴图差异检查](references/linux-multi-and-change.md)。已核过的中间工程不是整批成品。
+
 先运行 `./blenderctl discover --product surface --actions` 和目标子命令的 `--help`，核对实际安装或检出的发行支持该入口，再使用明确的、可信的 Blender 二进制文件。已有工程、正式托管作业和材质库发布仍按各自保护流程。以下工具只针对独立新样本或受限的数据，不能绕过原有 Windows 保护。
 
 - **检查既有对象各槽、提取已打包材质、再验证接收包或在新副本赋材质**：读[Linux 工程材质检查与交换](references/linux-project-materials.md)，按需要选择只读报告、材质库或有保护的新工程。

@@ -1,14 +1,14 @@
 # Surface 0.9.0 on Linux: actual capabilities, not command-count parity
 
-Use `./blenderctl discover --product surface --actions`. Of 42 entries, eleven are
+Use `./blenderctl discover --product surface --actions`. Of 46 entries, fifteen are
 host-supported: metadata (`surface.describe`), three new material/mask tools
-(`author-new`, `maps-new`, `mask-new`), `periodic-bake-new`, `mesh-pair-bake-new`, `inspect-object`, `extract-slot-new`, `catalog-apply-new`, `portable-slot-check`, and
+(`author-new`, `maps-new`, `mask-new`), `periodic-bake-new`, `mesh-pair-bake-new`, `inspect-object`, `extract-slot-new`, `catalog-apply-new`, `portable-slot-check`, `assembly-export-new`, `assembly-receive-new`, `revision-maps-check`, `surface-batch.compose`, and
 `surface-project.compose`. All 31 legacy `blenderctl surface <action>` commands
 below still reject Linux before writing a job. Use an alternate command only
 in its documented input, output, and review scope. **No alternate reproduces
 the entire original Windows job contract.**
 
-Of the 31 old actions, the categories below are **6 scoped substitutes, 15 partial alternatives, and 10 without a corresponding Linux operation**. Discovery counts are not a compatibility percentage.
+Of the 31 old actions, the categories below are **6 scoped substitutes, 22 partial alternatives, and 3 without a corresponding Linux operation**. Discovery counts are not a compatibility percentage.
 
 ### Practical substitutes within one qualified Linux job
 
@@ -39,12 +39,13 @@ Original action | Linux route and limit
 `tile-bake` | `surface-local periodic-bake-new`: bounded numeric height grid to one quad and six packed maps, with +Y tangent normal, geometric AO and physically measured centre-ray height. Raw Cycles height is kept for comparison. A separate [geometric pair action](LINUX-MESH-PAIR.md) accepts one trusted, smooth high/low OBJ pair and publishes a packed low receiver plus true tangent normal and AO. Full single-island UV square and opt-in separated rectangular UV atlases are separate contracts; neither accepts arbitrary artist UV unwraps. Neither route replaces an arbitrary high/low artist .blend, managed Windows job, residual normal/displacement split or production bake authority. The separate paired-render test compares a real native vs reconstructed periodic material in actual Cycles CPU and EEVEE software OpenGL, not all materials, physical GPUs or other engines.
 `tile-direction` | The Linux directional renderer compares 0/90/180 degree physical UV with a mapping-only counterexample. Cycles elongated reflections respond; EEVEE software OpenGL does **not** reproduce this anisotropic response. A fixed real 22-degree standing-seam sample also identifies correctly downhill, cross-slope and uphill streaks in the actual roughness signal. These are exactly scoped optical/material direction tests, not the original general Windows audit command.
 
+`batch-plan`, `batch`, `batch-status`, `batch-recover` | [Linux Compose batch](LINUX-COMPOSE-BATCH.md) checks a single source, preflights the registered targets, produces one verified final candidate, and can resume an already verified native step without duplicating it. Only unique mesh objects with empty slot 0 and analytic ordinary layers; two targets tested, up to eight allowed; no recovery of an incomplete Blender write or Windows receipt.
+`assembly-export`, `assembly-receive` | [Static exchange](LINUX-CLI.md) exports the shared white file, declared standard maps and per-slot original libraries, and independently reconstructs the scene on another Blender process. Limited to supported static local geometry, used unit-compatible slots and bounded square maps through 512; not arbitrary geometry, high resolutions or shader stacks.
+`revision-check` | [Local revision comparison](LINUX-MAP-REVISIONS.md) verifies named slot geometry across the same white and two pinned artist projects, existing published map pixels, and an optional nonzero 8/16-bit protection mask. Not a recook of the author's graph, a look comparison, or legacy-job acceptance.
+
 ### No Linux replacement for the requested original operation
 
 - `transfer`, `transfer-status`, `transfer-recover`: no cross-mesh managed transfer job, progress or recovery.
-- `batch-plan`, `batch`, `batch-status`, `batch-recover`: independent per-target actions or a sequential two-object test are not transactional batch execution, tracking or recovery.
-- `assembly-export`, `assembly-receive`: no complete pre-existing model assembly export, reimport and source-independent receipt.
-- `revision-check`: protecting original geometry/masks in a bounded operation is not a general change audit on authored revisions.
 
 
 ### How to verify this candidate

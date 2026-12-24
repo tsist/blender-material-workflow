@@ -26,12 +26,7 @@ R="$D/inputs/maps.json"
 
 ## Combined public routes on this source checkout
 
-On Linux, action discovery returns 38 rows: original `surface.describe` (metadata);
-five new-output `surface-local` actions (`author-new`, `maps-new`, `mask-new`,
-`periodic-bake-new`, `mesh-pair-bake-new`); and `surface-project.compose` for the explicitly
-bounded [existing-object workflow](LINUX-PROJECT.md), including opt-in pinned
-grayscale coating masks. The remaining 31 managed Windows actions are not Linux
-operations. Seven supported discovery entries do not mean 38 usable host actions.
+This candidate advertises 46 actions. Fifteen have Linux implementations: the metadata entry, twelve local new-output or read-only operations, one existing-object Compose entry, and one multi-object Compose batch entry. The other 31 are original Windows-managed actions: none should be run as a Windows job on Linux. See the per-function comparison below for the limits of the supported alternatives.
 
 The Linux native and tile workflows both check out the same candidate commit
 and record its revision with their generated evidence. The native job builds
@@ -59,3 +54,14 @@ For one eligible existing mesh, use the separate [reviewed single-project Compos
 See [the full per-function comparison, including the 31 original actions](LINUX-FUNCTION-COVERAGE.md).
 
 Use [read-only existing-object inspection](LINUX-OBJECT-INSPECTION.md) to diagnose a named artist mesh without creating or modifying a model.
+
+
+## New bounded static assembly (Linux, independent portable result)
+
+`surface-local assembly-export-new` accepts the original standard assembly export request fields (`file`, `expected_sha256`, `white`, `white_sha256`, `targets`, `resolution`). The bounded Linux route accepts 1–4 used slots, no partial coverage, modifier-free local static mesh/empty assemblies, square 64/128/256/512 maps, and only material graphs supported **both** by the original standard exporter and by `extract-slot-new`. No separate-height mode is included. Source and white must be distinct pinned, directly owned local files; all geometry, named UV, face-slot, object transforms and hierarchy must match. The output is a previously absent ZIP under a trusted private directory. Supply the trusted Blender executable and the Linux `surface-exchange` ELF (`--exchange-core`).
+
+The original Blender-side assembly export workers and Rust map codec produce the standard `surface.assembly.v1` manifest and actual standard map PNGs. The ZIP additionally contains its exact white file, hierarchy witness and one existing `extract-slot-new` verified source archive per slot (preserved unmodified input PNG and native material graph, plus the source slot's separate receiver). The extra source archives are provenance attachments, not required during standard-map rebuild.
+
+`surface-local assembly-receive-new` accepts `{"schema":"surface.local-assembly.v1","package":{"path":"<absolute zip>","sha256":"<trusted digest>"}}` and outputs a previously absent .blend. It validates bounded archive entries and digests without arbitrary extraction and uses the existing standard receiver to build and cold-reopen a self-contained copy of the included white. It preserves verified geometry, hierarchy and assigned slots; standard maps are flattened and are not the author's original layered shader history. The receiving side is not an author-attestation service. Inputs are copied before Blender runs, and the publisher never overwrites a destination. Source bytes are checked again at publication; this Linux copy route does not substitute for the original Windows write-denying transaction or managed job authorization. No production publish, partial exchange, arbitrary animation/modifier stack, UV repair, 4K assembly, or unrestricted artist-file support is implied.
+
+For native layers on multiple meshes consult [checked Compose batches](LINUX-COMPOSE-BATCH.md). To check two versions of received maps and an untouched area see [measured revision comparison](LINUX-MAP-REVISIONS.md). Neither route changes an old managed job.

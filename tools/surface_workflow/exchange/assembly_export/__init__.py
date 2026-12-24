@@ -9,7 +9,6 @@ import uuid
 
 from ..cli import worker
 from ..common import HOST, check, encode, local, native, read, required_sha, save, sha, spec
-from ...transfer.frozen import Frozen, local as absolute
 
 HERE = Path(__file__).resolve().parent
 CORE = HERE.parent/"target/release/surface-exchange.exe"
@@ -20,6 +19,8 @@ ROLES = ("base_color","roughness","metallic","normal","ao","coat_weight","coat_r
 
 
 def _request(p, files):
+    # The managed Windows transaction still requires its original handles.
+    from ...transfer.frozen import local as absolute
     check(type(p) is dict and set(p)=={"file","white","white_sha256","expected_sha256","targets","resolution"},
           "EXPECTED_ASSEMBLY_REQUEST")
     check(type(p["resolution"]) is int and 64<=p["resolution"]<=2048, "BAD_RESOLUTION")
@@ -74,6 +75,7 @@ def _verify(root, manifest, stats, files, core):
 
 
 def _execute(run, p, blender, timeout, core, files, outputs):
+    from ...transfer.frozen import Frozen, local as absolute
     request_sha = files.pin(run/"request.json",sha256(encode(p)).hexdigest())
     binary = absolute(blender,".exe")
     core = absolute(core if core is not None else CORE,".exe")
@@ -164,6 +166,7 @@ def _execute(run, p, blender, timeout, core, files, outputs):
 
 def execute(params, *, blender, jobs_dir, timeout=600, core=None):
     """Return committed manifest and digest. Failure raises and leaves only private diagnostics."""
+    from ...transfer.frozen import Frozen
     start = time.monotonic()
     check(Path(jobs_dir).is_absolute(), "ABSOLUTE_JOBS_DIR_REQUIRED")
     check(type(timeout) in (float,int) and 0<timeout<float("inf"), "BAD_TIMEOUT")

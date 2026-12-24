@@ -101,6 +101,13 @@ def test(a):
         need(r["independent_reopen"] and r["protected_unchanged"] and r["slot_link"]==link
             and r["old_material"]==old and r["new_material"]["maps"]==maps and sha(new)==r["candidate_sha256"],"Wrong slot variant")
         variants[label]=(new,expected,r)
+    first_sha=sha(dest);second=out/"receiver-second-application.blend"
+    repeated=apply("apply-to-protected-frame-next",dict(base,source=str(dest),expected_source=first_sha,
+         object="Protected frame",slot=0,expected_material="Original finish"),True,destination=second)
+    need(repeated["protected_unchanged"] and repeated["source_sha256"]==first_sha and
+        repeated["new_material"]["maps"]==maps and repeated["new_material"]["name"]!=proof["new_material"]["name"]
+        and repeated["protected_counts"]["materials"]==proof["protected_counts"]["materials"]+1
+        and sha(dest)==first_sha,"Second material did not independently preserve previous source")
     keep=sha(dest);apply("refuse-overwrite",base,False,"Destination already exists")
     need(sha(dest)==keep,"Overwrite changed receiver")
     for p,key in original.items():need(sha(p)==key,"Changed source/catalog file: "+p.name)
@@ -112,6 +119,12 @@ def test(a):
     iso=out/"independent";iso.mkdir(mode=0o700);shutil.copyfile(dest,iso/"receiver.blend")
     shutil.copyfile(held/"expected.json",iso/"expected.json");write(iso/"maps.json",maps)
     blender("independent-open-only-new-project","check",iso)
+    repeat_iso=out/"independent-repeat";repeat_iso.mkdir(mode=0o700);shutil.copyfile(second,repeat_iso/"receiver.blend")
+    shutil.copyfile(held/"expected.json",repeat_iso/"expected.json");write(repeat_iso/"maps.json",maps)
+    blender("independent-open-two-distinct-applied-slots","check-repeat",repeat_iso)
+    repeat_check=load(repeat_iso/"verified.json")
+    need(repeat_check["repeat"]["controls_independent"] and repeat_check["repeat"]["maps_second"]==maps
+        and sha(dest)==first_sha,"Independent sequential source failed")
     final=load(iso/"verified.json")
     need(final["independent_geometry_uv_material_scene_exact"] and final["maps"]==maps,"Independent original witness failed")
     alternative={}
@@ -123,8 +136,8 @@ def test(a):
         need(additional["independent_geometry_uv_material_scene_exact"] and additional["maps"]==maps,
              "Alternative slot independent witness failed")
         alternative[label]=dict(actual=r,independent=additional)
-    write(out/"report.json",dict(actual=proof,nonauthor_inputs=final,additional=alternative,source_unchanged=True,negative_tests=12))
-    print("REAL_CATALOG_PROJECT",json.dumps(dict(actual=proof,independent=final,additional=alternative)),flush=True)
+    write(out/"report.json",dict(actual=proof,nonauthor_inputs=final,additional=alternative,sequential_application=dict(actual=repeated,independent=repeat_check),source_unchanged=True,negative_tests=12))
+    print("REAL_CATALOG_PROJECT",json.dumps(dict(actual=proof,independent=final,additional=alternative,sequential_application=dict(actual=repeated,independent=repeat_check))),flush=True)
 
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--blender",type=Path,required=True)
