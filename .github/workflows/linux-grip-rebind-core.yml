@@ -1,0 +1,104 @@
+name: Linux native grip corner rebind qualification
+on:
+  pull_request:
+  push:
+    branches: [linux/surface-090-public-grip-jobs]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  real-grip-rebind:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Confirm the exact installation-candidate revision
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Fetch the fixed official Blender release and check its digest
+        timeout-minutes: 8
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          D="$RUNNER_TEMP/surface-grip-rebind-ci"; mkdir -m 700 "$D"
+          available_kib=$(awk '/^MemAvailable:/{print $2}' /proc/meminfo)
+          free_kib=$(df -Pk "$D" | awk 'NR==2{print $4}')
+          test "$available_kib" -ge 2097152
+          test "$free_kib" -ge 3145728
+          # Public mirrors are listed by Blender at
+          # https://projects.blender.org/infrastructure/mirror/wiki
+          # The official download page now directs users to mirror.blender.org.
+          # A different transport is permitted, never a different executable.
+          downloaded=no
+          for URL in \
+            https://mirror.blender.org/release/Blender5.3/blender-5.3.0-linux-x64.tar.xz \
+            https://mirrors.ocf.berkeley.edu/blender/release/Blender5.3/blender-5.3.0-linux-x64.tar.xz \
+            https://download.blender.org/release/Blender5.3/blender-5.3.0-linux-x64.tar.xz
+          do
+            echo "Trying published Blender transport: $URL"
+            if curl --fail --location --silent --show-error --proto '=https' --proto-redir '=https' \
+                --connect-timeout 15 --max-time 145 --max-filesize 406944100 \
+                --write-out '%{http_code} %{url_effective}\n' "$URL" -o "$D/blender.tar.xz"
+            then
+              downloaded=yes
+              break
+            fi
+          done
+          test "$downloaded" = yes
+          echo "dacb8264197a3f7fda6001285a5a506fc97ee943881261c2c3bd63c882f22e05  $D/blender.tar.xz" | sha256sum --check --strict
+          tar --extract --xz --no-same-owner --file "$D/blender.tar.xz" --directory "$D"
+          B="$D/blender-5.3.0-linux-x64/blender"
+          "$B" --version > "$D/blender-version.txt"
+          grep -Fx 'Blender 5.3.0' "$D/blender-version.txt"
+          grep -F 'build hash: 02f0899d78e3' "$D/blender-version.txt"
+      - name: Build the unmodified locked Linux native core and grip rebind
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          D="$RUNNER_TEMP/surface-grip-rebind-ci"
+          cargo build --release --locked --manifest-path tools/surface_workflow/native/Cargo.toml --target-dir "$D/native"
+          cargo build --release --locked --manifest-path tools/surface_workflow/rebind/native/Cargo.toml --target-dir "$D/native"
+          cargo test --release --locked --manifest-path tools/surface_workflow/rebind/native/Cargo.toml --target-dir "$D/native"
+          file "$D/native/release/surface-core" "$D/native/release/surface-rebind"
+      - name: Rebind actual authored corner events to changed topology and UV, build, restore and reopen the real material
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          D="$RUNNER_TEMP/surface-grip-rebind-ci"; B="$D/blender-5.3.0-linux-x64/blender"
+          python -B scripts/linux_native/test_grip_rebind_core.py --blender "$B" --core "$D/native/release/surface-core" --rebind "$D/native/release/surface-rebind" --evidence "$D/report"
+          git rev-parse HEAD > "$D/report/source-revision.txt"
+      - name: Independently inspect actual donor and recipient geometry, UV, corner history and packed shader
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          D="$RUNNER_TEMP/surface-grip-rebind-ci"; B="$D/blender-5.3.0-linux-x64/blender"
+          available_kib=$(awk '/^MemAvailable:/{print $2}' /proc/meminfo)
+          free_kib=$(df -Pk "$D" | awk 'NR==2{print $4}')
+          test "$available_kib" -ge 2097152
+          test "$free_kib" -ge 3145728
+          "$B" -b -t 1 --factory-startup --offline-mode --disable-autoexec --python-exit-code 5 --python scripts/linux_native/grip_rebind_independent_scene.py -- "$D/report" | tee "$D/report/nonauthor-actual-scene.log"
+      - name: Interrupt a real local grip job, verify the immutable prefix and recover a genuinely new suffix
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          D="$RUNNER_TEMP/surface-grip-rebind-ci"; B="$D/blender-5.3.0-linux-x64/blender"
+          python -B scripts/linux_native/test_grip_rebind_job.py --blender "$B" --core "$D/native/release/surface-core" --rebind "$D/native/release/surface-rebind" --core-evidence "$D/report" --evidence "$D/report/recovery-job"
+      - name: Preserve actual public grip project and seven source/recipient maps
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: real-native-grip-rebind-qualification
+          path: ${{ runner.temp }}/surface-grip-rebind-ci/report/
+          if-no-files-found: warn
+          retention-days: 5
