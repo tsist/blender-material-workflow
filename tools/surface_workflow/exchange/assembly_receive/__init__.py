@@ -24,6 +24,12 @@ def environment(root):
         path = root / name
         path.mkdir()
         env[name] = str(path)
+    if sys.platform == "linux":
+        for variable, name in (("HOME","home"),("TMPDIR","tmp"),("XDG_CONFIG_HOME","xdg-config"),
+                               ("XDG_DATA_HOME","xdg-data"),("XDG_CACHE_HOME","xdg-cache")):
+            folder = root / name
+            folder.mkdir()
+            env[variable] = str(folder)
     env.update(PYTHONDONTWRITEBYTECODE="1", OMP_NUM_THREADS="2", OPENBLAS_NUM_THREADS="1",
                MKL_NUM_THREADS="1", CUDA_CACHE_DISABLE="1", __GL_SHADER_DISK_CACHE="0")
     return env

@@ -11,7 +11,18 @@ import tempfile
 from protocol import CODES, Failure, ROOT, envelope
 from surface_cli import Parser, digest
 
-LOCAL = {"mesh-pair-bake-new": "Bake real normal and AO from one pinned high OBJ to an existing correctly unwrapped low OBJ",
+GRIP={"grip-rebind-prepare":"Read both registered native mesh fields, validate an explicit correspondence and write only a ready JSON request",
+      "grip-rebind-new":"Create a checked native grip material on a different, explicitly matched local mesh",
+      "grip-rebind-status":"Read the last registered material-transfer checkpoint and its actual retained files",
+      "grip-rebind-recover":"Resume the remaining local grip stages against a verified registered prefix"}
+LOCAL = {**GRIP,"assembly-export-new": "Export a bounded original static assembly and its packed material slots to a new portable archive",
+         "assembly-receive-new": "Rebuild standard maps on the included white model and verify the new project after reopening",
+         "revision-maps-check": "Read and compare both published assembly map sets, real source meshes and protected pixels",
+         "portable-slot-check": "Verify a prior trusted local slot exchange by reopening its receiver and independently reconstructing from the real library",
+         "extract-slot-new": "Extract a supported local packed PBR slot into a new verified library, original PNGs and receiver",
+         "catalog-apply-new": "Assign a pinned catalog asset to one named existing slot on a new protected project copy",
+         "inspect-object": "Inspect every slot, graph and texture of one pinned existing mesh twice; create only a report",
+         "mesh-pair-bake-new": "Bake real normal and AO from one pinned high OBJ to an existing correctly unwrapped low OBJ",
          "periodic-bake-new": "Bake a new six-map packed material from a pinned periodic height grid (no input project)",
          "author-new": "Build a NEW editable layered sphere and check it in another Blender 5.3.0 process",
          "maps-new": "Build a new editable UV sphere with pinned PBR PNGs, check packed bytes and scalar controls after reopening",
@@ -40,11 +51,29 @@ def arguments():
     sub = p.add_subparsers(dest="action", required=True)
     for name, description in LOCAL.items():
         cmd = sub.add_parser(name, help=description)
+        if name in GRIP:
+            if name=="grip-rebind-prepare":
+                cmd.add_argument("--output",required=True,type=Path,help="A new, previously absent prepared JSON request")
+            else:
+                cmd.add_argument("--job",required=True,type=Path,help="A new owned job directory for new; the exact existing directory otherwise")
+            if name in ("grip-rebind-new","grip-rebind-recover"):
+                cmd.add_argument("--stop-after",choices=("registered","donor","map","compose","restore","cold"))
+            if name=="grip-rebind-recover":
+                cmd.add_argument("--expected-state",required=True,type=digest)
+            if name in ("grip-rebind-new","grip-rebind-prepare"):
+                cmd.add_argument("--request",required=True,type=Path)
+                cmd.add_argument("--expected-sha256",required=True,type=digest)
+                for executable in ("blender","core","rebind"):
+                    cmd.add_argument("--"+executable,required=True,type=Path,help="Trusted matching Linux executable")
+                    cmd.add_argument("--"+executable+"-sha256",required=True,type=digest)
+            continue
         cmd.add_argument("--request", required=True, type=Path)
         cmd.add_argument("--expected-sha256", required=True, type=digest)
         cmd.add_argument("--output", required=True, type=Path, help="Previously absent file in a trusted private directory")
-        if name in ("author-new","maps-new","periodic-bake-new","mesh-pair-bake-new"):
+        if name in ("assembly-export-new","assembly-receive-new","revision-maps-check","portable-slot-check","catalog-apply-new","extract-slot-new","inspect-object","author-new","maps-new","periodic-bake-new","mesh-pair-bake-new"):
             cmd.add_argument("--blender", required=True, type=Path, help="Trusted Blender 5.3.0 binary")
+            if name=="assembly-export-new":cmd.add_argument("--exchange-core",required=True,type=Path,help="Trusted Linux surface-exchange ELF from this checkout")
+            if name=="revision-maps-check":cmd.add_argument("--core",required=True,type=Path,help="Trusted native surface-core comparator")
             if name == "author-new":
                 cmd.add_argument("--layers", required=True, type=Path, help="Trusted surface-layers ELF from this build")
         else:
@@ -124,7 +153,41 @@ def main(argv):
         raise Failure("UNSUPPORTED", "Linux x86_64 source checkout required")
     author, jobs, fs = tools()
     try:
-        if a.action == "mesh-pair-bake-new":
+        if a.action in GRIP:
+            from contextlib import redirect_stdout
+            from grip_rebind_job import begin,recover,status,job_path
+            # Keep progress on stderr and one machine-readable envelope on stdout.
+            with redirect_stdout(sys.stderr):
+                if a.action=="grip-rebind-prepare":
+                    from grip_rebind_prepare import prepare
+                    result=prepare(a)
+                elif a.action=="grip-rebind-new":
+                    result=begin(a)
+                elif a.action=="grip-rebind-recover":
+                    result=recover(a)
+                else:
+                    path=job_path(a.job)
+                    with fs.directory(path) as fd:
+                        result=status(path,fd)
+        elif a.action in ("assembly-export-new","assembly-receive-new"):
+            from assembly_portable_new import export, receive
+            result=export(a) if a.action=="assembly-export-new" else receive(a)
+        elif a.action=="revision-maps-check":
+            from revision_maps_check import revision
+            result=revision(a)
+        elif a.action == "portable-slot-check":
+            from portable_slot_check import check
+            result=check(a)
+        elif a.action == "extract-slot-new":
+            from extract_slot_new import extract
+            result=extract(a)
+        elif a.action == "catalog-apply-new":
+            from catalog_apply_new import apply
+            result=apply(a)
+        elif a.action == "inspect-object":
+            from inspect_object import inspect
+            result=inspect(a)
+        elif a.action == "mesh-pair-bake-new":
             from mesh_pair_bake_new import bake
             result=bake(a)
         elif a.action == "periodic-bake-new":

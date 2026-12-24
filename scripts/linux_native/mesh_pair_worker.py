@@ -70,6 +70,9 @@ if mode=="bake":
         need(kind=="EMIT","Low footprint must be an actual native EMIT pass")
         for row in footprint:
             need(not np.any((row[:,0]>.5)&(row[:,3]<=.5)),"Uncovered white low footprint pixel")
+        # The last ndarray view would retain the complete previous native
+        # bake buffer while the next pass allocates its own buffer.
+        del row
         write_png(d/"native-footprint.png","coverage",footprint)
         maps["native-footprint.png"]=sha(d/"native-footprint.png")
         del footprint
@@ -93,6 +96,7 @@ if mode=="bake":
                     missing+=int(np.count_nonzero(chosen&~actual))
                 elif chosen.any():
                     need(float(row[:,3][chosen].min())>.5,"Missing "+k+" texel in an actual UV island")
+            del row
             if k=="coverage":
                 need(missing==0,f"INCOMPLETE_ISLAND_PROJECTION: missing={missing}")
                 write_png(d/"native-coverage.png","coverage",rgba)

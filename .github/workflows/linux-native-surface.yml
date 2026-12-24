@@ -95,6 +95,7 @@ jobs:
             python -B scripts/linux_native/compose_observation_probe.py "$(dirname "$STATE")" | tee "$evidence/five-pngs.txt"
             "$B" -b -t 1 --factory-startup --offline-mode --disable-autoexec --python-exit-code 5 --python scripts/linux_native/compose_reopen_probe.py -- "$CASE/Hand off.blend" "$CANDIDATE" "$STATE" | tee "$evidence/independent-reopen.txt"
             if test "$label" = spatial-two-layer; then
+              python -B scripts/linux_native/test_inspect_native_material.py --source "$CANDIDATE" --blender "$B" --object "Review Sphere" --slot 0 --kind layers --evidence "$evidence/actual-material-report"
               python -B scripts/linux_native/compose_mask_probe.py "$evidence" --low .1 --high .9 --strength .8 --base .34 --coat .84 | tee "$evidence/spatial-weight.txt"
               "$B" -b -t 1 --factory-startup --offline-mode --disable-autoexec --python-exit-code 5 --python scripts/linux_native/compose_mask_graph_probe.py -- "$CANDIDATE" | tee "$evidence/layer-graph.txt"
             fi

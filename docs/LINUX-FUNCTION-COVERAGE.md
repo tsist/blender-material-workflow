@@ -1,12 +1,14 @@
 # Surface 0.9.0 on Linux: actual capabilities, not command-count parity
 
-Use `./blenderctl discover --product surface --actions`. Of 38 entries, seven are
+Use `./blenderctl discover --product surface --actions`. Of 50 entries, nineteen are
 host-supported: metadata (`surface.describe`), three new material/mask tools
-(`author-new`, `maps-new`, `mask-new`), `periodic-bake-new`, `mesh-pair-bake-new`, and
+(`author-new`, `maps-new`, `mask-new`), `periodic-bake-new`, `mesh-pair-bake-new`, `inspect-object`, `extract-slot-new`, `catalog-apply-new`, `portable-slot-check`, `assembly-export-new`, `assembly-receive-new`, the checked grip preparation/new/status/recover routes, `revision-maps-check`, `surface-batch.compose`, and
 `surface-project.compose`. All 31 legacy `blenderctl surface <action>` commands
 below still reject Linux before writing a job. Use an alternate command only
 in its documented input, output, and review scope. **No alternate reproduces
 the entire original Windows job contract.**
+
+Of the 31 old actions, the categories below are **6 scoped substitutes and 25 partial alternatives; no legacy action lacks a documented scoped alternative, but the original Windows contracts are not Linux operations**. Discovery counts are not a compatibility percentage.
 
 ### Practical substitutes within one qualified Linux job
 
@@ -23,26 +25,27 @@ Original Windows action | Linux source command | What can actually be used
 
 Original action | Linux route and limit
 ---|---
-`inspect` | The single-object planning/reopening operation inspects the named target; no equivalent general read-only Windows project inspection command.
+`inspect` | The [Linux read-only inspector](LINUX-OBJECT-INSPECTION.md) reports all slots and actual shader graphs of one pinned, explicitly named local mesh; it does not enumerate the scene, certify external paths, or mean every Windows inspection result is reproduced.
 `recover` | Same-request replay and recovery of the interrupted accept/head transition are tested. No general recovery/import of old ledgers or Windows work in flight.
 `rebuild` | `surface-local maps-new` reconstructs an independent, packed material on a new UV sphere; not the original exchanged scene, object hierarchy or receipt.
-`portable`, `portable-check` | New local material libraries/sphere outputs independently reopen with the loose PNGs absent. No portable job identity, licence/distribution check or interchange handoff.
+`export` | [extract-slot-new](LINUX-SLOT-EXCHANGE.md) extracts actual packed PNGs and one supported native Principled material from one named artist slot into an exact library and independently reopened receiver. Not the Windows signed arbitrary scene, mesh and map exchange.
+`portable`, `portable-check` | The new material exchange includes packed bytes and matching socket/UV proof after library and loose PNG removal; `portable-slot-check` separately rebuilds and compares another receiver from an independently hash-pinned material library/manifest, after loose images have been removed. No portable job identity, licence/distribution check or interchange handoff.
 `reuse` | Installed extension catalog assignment/reuse and trusted catalogue receiver can recover a known editable tile material. Not arbitrary authored layer stacks onto another existing mesh.
 `inspection` | Single-target five-view Compose evidence and review only, not manifest-driven whole-asset inspection.
 `recipe`, `procedural` | `author-new` creates an editable layer graph on a new sphere; `surface-project` can apply UV analytic/registered coverage to one target. No production bulk compiling/saving stations or arbitrary UV-free mixed shaders.
 `strokes` | `mask-new`: digest-pinned original/protection PNG, add/subtract stroke list, replay/undo and exact 8/16-bit PNG output. Does not overwrite the original, author Windows receipts or paint back into the artist's existing material.
 `tile-finish` | Editable scalar controls plus tested real export of half roughness, conversion of original/changed map packages, and separate reopen. Not the complete managed finish/submit/accept job or arbitrary finishes.
-`tile-retrieve` | Use the installed extension with a known library, or digest-pinned catalogue receiver on a fresh UV sphere; retain packed maps after source removal. Not arbitrary catalogues or a managed handoff.
-`tile-bake` | `surface-local periodic-bake-new`: bounded numeric height grid to one quad and six packed maps, with +Y tangent normal, geometric AO and physically measured centre-ray height. Raw Cycles height is kept for comparison. A separate [geometric pair action](LINUX-MESH-PAIR.md) accepts one trusted, smooth high/low OBJ pair and publishes a packed low receiver plus true tangent normal and AO. Full-disk and opt-in separated rectangular UV atlases are separate contracts; neither accepts arbitrary artist UV unwraps. Neither route replaces an arbitrary high/low artist .blend, managed Windows job, residual normal/displacement split, dual-engine proof or production bake authority.
+`tile-retrieve` | Use the installed extension with a known library, a digest-pinned catalogue receiver on a fresh UV sphere, or [catalog-apply-new](LINUX-CATALOG-PROJECT-APPLY.md) for a precisely named slot of a supported self-contained static project; retain packed maps after source removal. Not arbitrary catalogues or a managed handoff.
+`tile-bake` | `surface-local periodic-bake-new`: bounded numeric height grid to one quad and six packed maps, with +Y tangent normal, geometric AO and physically measured centre-ray height. Raw Cycles height is kept for comparison. A separate [geometric pair action](LINUX-MESH-PAIR.md) accepts one trusted, smooth high/low OBJ pair and publishes a packed low receiver plus true tangent normal and AO. Full single-island UV square and opt-in separated rectangular UV atlases are separate contracts; neither accepts arbitrary artist UV unwraps. Neither route replaces an arbitrary high/low artist .blend, managed Windows job, residual normal/displacement split or production bake authority. The separate paired-render test compares a real native vs reconstructed periodic material in actual Cycles CPU and EEVEE software OpenGL, not all materials, physical GPUs or other engines.
+`tile-direction` | The Linux directional renderer compares 0/90/180 degree physical UV with a mapping-only counterexample. Cycles elongated reflections respond; EEVEE software OpenGL does **not** reproduce this anisotropic response. A fixed real 22-degree standing-seam sample also identifies correctly downhill, cross-slope and uphill streaks in the actual roughness signal. These are exactly scoped optical/material direction tests, not the original general Windows audit command.
 
-### No Linux replacement for the requested original operation
+`batch-plan`, `batch`, `batch-status`, `batch-recover` | [Linux Compose batch](LINUX-COMPOSE-BATCH.md) checks a single source, preflights the registered targets, produces one verified final candidate, and can resume an already verified native step without duplicating it. Only unique mesh objects with empty slot 0 and analytic ordinary layers; two targets tested, up to eight allowed; no recovery of an incomplete Blender write or Windows receipt.
+`assembly-export`, `assembly-receive` | [Static exchange](LINUX-CLI.md) exports the shared white file, declared standard maps and per-slot original libraries, and independently reconstructs the scene on another Blender process. Limited to supported static local geometry, used unit-compatible slots and bounded square maps through 512; not arbitrary geometry, high resolutions or shader stacks.
+`revision-check` | [Local revision comparison](LINUX-MAP-REVISIONS.md) verifies named slot geometry across the same white and two pinned artist projects, existing published map pixels, and an optional nonzero 8/16-bit protection mask. Not a recook of the author's graph, a look comparison, or legacy-job acceptance.
+`transfer` | [Grip preparation/new](../skills/blender-material-authoring/references/linux-grip-rebind.md) reads actual native registered donor and recipient identities, validates an explicitly supplied face-corner chart and creates a candidate on a separate existing recipient. Limited to the specified constant-base native grip, bounded local meshes and complete 1:1 or centroid splits; not arbitrary material transfer or an old Windows receipt.
+`transfer-status` | Reports only committed stages and checked file identities of this specific new Linux job. A live query cannot expose an unfinished candidate and cannot inspect another host's job.
+`transfer-recover` | After a real interruption, requires the latest registered state digest, retains previous files and isolates partial outputs before running the missing suffix; verifies the final candidate in a separate process. No Windows-job recovery or loss of the original job directory is supported.
 
-- `export`: no signed standard-map-and-mesh exchange package from an arbitrary artist project. Exporting a finish or a new periodic tile is a different input and output.
-- `transfer`, `transfer-status`, `transfer-recover`: no cross-mesh managed transfer job, progress or recovery.
-- `batch-plan`, `batch`, `batch-status`, `batch-recover`: independent per-target actions or a sequential two-object test are not transactional batch execution, tracking or recovery.
-- `assembly-export`, `assembly-receive`: no complete pre-existing model assembly export, reimport and source-independent receipt.
-- `revision-check`: protecting original geometry/masks in a bounded operation is not a general change audit on authored revisions.
-- `tile-direction`: measured +Y normal/negative-control pixels and periodic geometric boundaries are not the original controlled UV/tangent/light comparison environment.
 
 ### How to verify this candidate
 

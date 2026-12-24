@@ -1,0 +1,14 @@
+# Compare published textures between two author versions (Linux, read-only)
+
+Use **surface-local revision-maps-check** when the question is whether a declared material-map change really happened, and whether pixels in a protected region stayed unchanged. This is **not** a visual look review, render comparison, re-bake, licensed distribution or Windows managed revision receipt. Never use it to infer that a set of supplied exchange PNGs was rendered from the supplied shader graphs. Both assembly manifests and authors must be trusted.
+
+The pinned JSON input schema is **surface.revision-maps.v1** with **white** = {path, sha256}, **before** and **after** = {manifest, manifest_sha256, author, author_sha256}, and **changes** = [{object, slot, roles, protect}]. Each **manifest** is the original **surface.assembly.v1** manifest.json plus the relative PNGs described by that manifest; it must actually identify the shared white file and the stated author version. The two author files must be different. **protect** is null only if that target requires no protected region, otherwise {path, sha256} for a registered 8/16-bit non-interlaced grayscale PNG. Every nonzero mask value is protected. Origin is bottom left, even though physical PNG rows start at the top.
+
+~~~sh
+./blenderctl surface-local revision-maps-check --request "$REQUEST" --expected-sha256 "$REQUEST_SHA" --blender "$BLENDER" --core "$SURFACE_CORE" --output "$PRIVATE_NEW/report.json"
+~~~
+
+For each target, the native exchange validator checks the original roles, interpretation, UV name, resolutions and physically bounded PNG encoding. Every undeclared role must be byte-identical. For declared roles, the native surface-core revision implementation reads the actual 16-bit grayscale or RGB exchange samples, not their hashes: it counts changed, protected and violating pixels, their first bottom-left coordinates and maximum code-value differences. A recompressed but visually identical declared role is **not** a meaningful change. A re-encoded undeclared PNG is **not** byte-identical. All declared roles must genuinely change outside the protected region. Any protected change suppresses the success report.
+
+Source and both author snapshots are opened in three separate, fixed offline Blender 5.3 processes; each target must have the same actual coordinates, positions, topology, per-face slot and per-corner UV. Known static local source only, no linked/animated/modified inputs. Scope is at most 16 target slots, 64–2048px bounded standard assembly maps, each PNG at most 32 MiB, all exchange maps at most 256 MiB, and each project at most 128 MiB. Resource floor 2 GiB memory/3 GiB working free space. Final output is a previously absent JSON report with the input identities; original sources, maps, manifests and protection masks stay untouched.
+

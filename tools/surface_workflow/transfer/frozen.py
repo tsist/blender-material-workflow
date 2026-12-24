@@ -1,5 +1,5 @@
 """Read commitments for one local Windows transaction. All handles close with the caller."""
-import _winapi
+import os
 from pathlib import Path
 import re
 
@@ -33,6 +33,10 @@ class Frozen:
         self.held = {}
 
     def pin(self, file, expected=None):
+        # Pure validation helpers are importable by isolated Blender workers.
+        # The actual write-denying transaction is still available only on Windows.
+        require(os.name == "nt", "Windows file-sharing transaction required", "UNSUPPORTED")
+        import _winapi
         path = Path(file)
         if path not in self.held:
             require(path.is_file() and path.resolve() == path, "missing or indirect file: " + str(path),
