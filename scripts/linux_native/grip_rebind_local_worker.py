@@ -247,7 +247,13 @@ def cold():
     curr=studio._actual(rt,o,slot);require(curr==q["restored"]["actual"],"Native independent final material differs")
     mat=o.material_slots[slot].material;author=studio._load(mat);spec=author["grip"]
     body=host._profile(o,slot,spec);journal=host.read_log(o,body);old=q["donor"];stage=q["mapped"]
-    require(raw_uv()==stage["uv"] and host.other_slots(o,slot)==stage["others"],"Recipient protected scene changed")
+    # Native Blender graph inspection intentionally returns tuples of nodes and
+    # sockets. The persisted JSON proof uses arrays. Compare exact canonical JSON
+    # (same bytes and recursively identical values), not Python container type.
+    require(encode(raw_uv())==encode(stage["uv"]),"Recipient protected geometry, UV, or transform changed")
+    actual_other=host.other_slots(o,slot)
+    require(encode(actual_other)==encode(stage["others"]),
+        "Recipient protected material slots or nodes changed: "+str({k:(digest(actual_other.get(k)),digest(stage["others"].get(k))) for k in set(actual_other)|set(stage["others"]) if encode(actual_other.get(k))!=encode(stage["others"].get(k))}))
     require(digest(body["geometry"])==stage["geometry"] and digest(body["fields"])==stage["fields"] and
         journal["events"]==stage["events"] and digest(journal)==stage["log"] and journal["provenance"]==stage["evidence"],
         "Cold target corner/log correspondence changed")
