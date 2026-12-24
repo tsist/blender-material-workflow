@@ -25,6 +25,7 @@ jobs:
           python -m pip install --only-binary=:all: Pillow
           python -B scripts/linux_native/ledger_smoke.py
           python -B scripts/linux_native/test_project_scope.py -v
+          python -B scripts/linux_native/test_project_mask_intake.py -v
           python -B scripts/linux_native/test_public_linux.py -v
           python -B -m unittest discover -v -s tools/blenderctl/tests
       - name: Prepare hashed metadata from real PNG fixtures
@@ -73,10 +74,11 @@ jobs:
           grep -Fx 'Blender 5.3.0' "$D/blender-version.txt"
           grep -F 'build hash: 02f0899d78e3' "$D/blender-version.txt"
           mkdir -m 700 "$D/result"
-          for label in single-layer spatial-two-layer; do
+          for label in single-layer spatial-two-layer gray-8 gray-16; do
             CASE="$D/$label"; evidence="$D/result/$label"
             extra=()
             if test "$label" = spatial-two-layer; then extra=(--two-layer); fi
+            case "$label" in gray-8) extra=(--mask-bits 8);; gray-16) extra=(--mask-bits 16);; esac
             python -B scripts/linux_native/project_smoke.py --core "$RUNNER_TEMP/surface-target/release/surface-core" --blender "$B" --keep "$CASE" "${extra[@]}" | tee "$D/$label.log"
             STATE="$CASE/run/surface/requests/id-first/state.json"
             CANDIDATE=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["head"]["candidate"])' "$STATE")
@@ -87,12 +89,18 @@ jobs:
               python -B scripts/linux_native/compose_mask_probe.py "$evidence" --low .1 --high .9 --strength .8 --base .34 --coat .84 | tee "$evidence/spatial-weight.txt"
               "$B" -b -t 1 --factory-startup --offline-mode --disable-autoexec --python-exit-code 5 --python scripts/linux_native/compose_mask_graph_probe.py -- "$CANDIDATE" | tee "$evidence/layer-graph.txt"
             fi
+            case "$label" in gray-8|gray-16)
+              bits=${label#gray-}
+              "$B" -b -t 1 --factory-startup --offline-mode --disable-autoexec --python-exit-code 5 --python scripts/linux_native/project_mask_packed_probe.py -- "$CANDIDATE" "$bits" | tee "$evidence/packed-mask-and-graph.txt"
+              "$B" -b -t 1 --factory-startup --offline-mode --disable-autoexec --python-exit-code 5 --python scripts/linux_native/project_mask_render_probe.py -- "$CASE/Hand off.blend" "$evidence" "$bits" | tee "$evidence/mask-render-check.txt"
+              cp "$CASE/artist-original-kept-offline.png" "$evidence/public-input-mask.png" ;;
+            esac
             cp "$D/$label.log" "$evidence/compose.log"
           done
           cp "$D/blender-version.txt" "$D/result/"
       - uses: actions/upload-artifact@v4
         with:
-          name: linux-compose-single-and-two-layer
+          name: linux-compose-and-pinned-gray-masks
           path: ${{ runner.temp }}/surface-compose-ci/result/
           if-no-files-found: error
           retention-days: 5

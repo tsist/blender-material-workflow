@@ -10,12 +10,17 @@ def direct(value, suffix):
     return path
 
 
-def check_request(req):
+def check_request(req, registered_root=None):
     if req.get("schema") != "surface.request.v2" or req.get("edit", {}).get("op") != "compose":
         raise ValueError("Linux project entry currently supports plain v2 compose")
     edit = req["edit"]
-    if set(edit) != {"op", "name", "layers"} or edit["layers"]["paths"] or edit["layers"]["recipe"]["images"]:
+    if set(edit) != {"op","name","layers"}:
         raise ValueError("Use a registered UV with native analytic layers, without external maps or a grip mask")
+    if edit["layers"]["paths"] or edit["layers"]["recipe"]["images"]:
+        if registered_root is None:
+            raise ValueError("External maps are not allowed in ordinary plan; use explicit plan-mask for one coverage PNG")
+        from .linux_mask_input import registered
+        registered(req, registered_root)
     direct(req["source"], ".blend")
 
 

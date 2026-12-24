@@ -30,7 +30,7 @@ project accept glaze RECEIPT_SHA256 /absolute/review.json
 ```
 
 Use `lookup` for the existing state and `verify` for an additional independent
-Blender process. Material layers are analytic only. External image inputs,
+Blender process. The ordinary plan accepts analytic layers only. For one restricted PNG mask, use the explicit method below. Other external image inputs,
 grip masks, saved unrelated directories, running-job cancellation, transfers,
 batch, arbitrary project baking, GPU and interactive GUI are not qualified.
 The other Windows-managed public actions remain unsupported on this host.
@@ -39,3 +39,21 @@ It is not a production visual approval.
 
 With a base layer only, the fifth diagnostic is **base_color.png**, not coverage.
 With a cover layer, **weight.png** shows a real graph weight (the first named `W:` output, or grip when present) under Raw. It is distinct from the PBR roughness image. The CI repeats the complete workflow on a known two-color coating with two roughness values and compares the two weight levels against roughness at the **same interior pixels**; the graph check traces the actual weight to both mixers.
+
+## One explicitly pinned grayscale coating mask
+
+`surface-project ... plan REQUEST.json` continues to reject external maps. For a
+registered two-layer existing-object coating only, use
+`surface-project ... plan-mask /absolute/request.json SHA256_OF_REQUEST`.
+Declare one grayscale 8- or 16-bit PNG in `edit.layers.recipe.images`, with its
+own SHA-256, the same UV and registration, a single Non-Color R binding to
+`<overlay>.coverage`, and its direct absolute filename in `edit.layers.paths`.
+The source must be an ordinary static non-interlaced grayscale PNG (1–4096 px
+per axis, at most 40 MiB; IHDR/IDAT/IEND only). Use no empty or unresolved maps.
+
+Only this explicit command reads and snapshots the mask. The packed source
+project stays untouched. The private job directory binds read-only copies of
+the request and PNG to this particular registration; run/observe/review use the
+snapshots even if the artist's original is unavailable. A changed or foreign
+snapshot is not a replacement. Other galleries, packed colour maps, arbitrary
+shaders, retouch or original protected Windows jobs are not enabled.

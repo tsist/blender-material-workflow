@@ -56,6 +56,8 @@ def main():
     p.add_argument("--timeout", type=int, default=240, choices=range(1,601), metavar="1-600")
     sub = p.add_subparsers(dest="action", required=True)
     sub.add_parser("plan").add_argument("request")
+    mask = sub.add_parser("plan-mask", help="Freeze one explicit 8/16-bit grayscale PNG as a two-layer coverage mask")
+    mask.add_argument("request"); mask.add_argument("expected_sha256")
     run = sub.add_parser("run")
     run.add_argument("request_id")
     run.add_argument("plan")
@@ -85,18 +87,25 @@ def main():
     from surface_workflow.api import execute
     from surface_workflow.jobs import read
     params = {k: v for k, v in vars(a).items() if k not in {"action", "blender", "core", "jobs", "timeout"}}
-    if a.action == "plan":
+    if a.action == "plan-mask":
+        from surface_workflow.linux_mask_input import intake, register
+        req, image = intake(a.request, a.expected_sha256)
+    elif a.action == "plan":
         request_guard(read(absolute_file(a.request, ".json")))
     elif a.action == "run":
         path = absolute_file(a.plan, ".json")
         if path.parent != jobs / "surface/plans":
             raise ValueError("Plan must have been registered by this jobs directory")
-        request_guard(read(path, a.expected_sha256)["request"])
+        request_guard(read(path, a.expected_sha256)["request"],jobs)
     elif a.action == "accept":
         absolute_file(a.review, ".json")
-    register_root(jobs, a.action)
+    register_root(jobs, "plan" if a.action=="plan-mask" else a.action)
     os.environ["SURFACE_PRIVATE_COMPOSE_JOBS"] = str(jobs)
-    r = execute(a.action, params, blender=str(blender), jobs_dir=str(jobs), timeout=a.timeout)
+    action=a.action
+    if action=="plan-mask":
+        staged=register(jobs,a.expected_sha256,req,image)
+        params={"request":str(staged)}; action="plan"
+    r = execute(action, params, blender=str(blender), jobs_dir=str(jobs), timeout=a.timeout)
     print(json.dumps(r, ensure_ascii=False, allow_nan=False))
     return 0 if r["ok"] else 1
 

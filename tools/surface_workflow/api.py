@@ -341,12 +341,12 @@ def dispatch(rt, action, p):
             from .linux_compose import check_request, direct
             if action == "plan":
                 request = read(direct(p["request"], ".json"))
-                check_request(request)
+                check_request(request,scope)
                 return preview(rt, request)
             else:
                 planfile = direct(p["plan"], ".json")
                 require(planfile.parent == rt.root/"plans", "Expected registered Compose plan")
-                check_request(read(planfile,p["expected_sha256"])["request"])
+                check_request(read(planfile,p["expected_sha256"])["request"],scope)
         if action not in ("plan", "run"):
             # Operations on an existing request must never create a new request directory.
             registered = Ledger(rt, p["request_id"])

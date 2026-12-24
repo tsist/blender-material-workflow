@@ -247,7 +247,7 @@ if __name__ == "__main__":
         from surface_workflow.linux_compose import check_request
         require(root.parent == compose_scope()/"surface/processes" and root.name == job["token"]["id"]
                 and job["token"]["mode"] in ("plan","write","verify","observe"), "unregistered Compose worker")
-        check_request(job["plan"]["request"])
+        check_request(job["plan"]["request"],compose_scope())
     standalone = job["token"]["mode"] in ("tile-reopen","finish-reopen","finish-rebuild")
     if not standalone:
         surface_workflow.register()
