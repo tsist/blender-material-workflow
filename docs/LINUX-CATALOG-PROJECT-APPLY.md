@@ -35,10 +35,13 @@ Run:
 
 The operation snapshots the exact source and selected catalog bytes without
 following path links, works with the native asset loader in one offline
-Blender process (only a newly introduced, entirely unreferenced temporary
-append Library ID may be discarded after proving every ID is local; actual
-linked data, text or animation is never accepted), and compares original state and source geometry before and
-after the one assignment. The staged project and library are removed before
+Blender process (only the newly introduced temporary append Library provenance may remain
+in memory before native save, after verifying there are no actual linked
+IDs or referencing users). Blender 5.3 assigns that new Library a virtual runtime
+user; the normal save omits unused unpacked libraries. No ID is removed or
+user count changed. The independent reopen must actually contain zero
+libraries or the candidate is rejected. The process compares original state
+and source geometry before and after the one assignment. The staged project and library are removed before
 another fresh Blender process reopens the packed candidate. The existing
 objects, geometry, face material indices, UV values and seam flags, supported
 mesh attributes, original materials and packed images, collection membership
@@ -76,3 +79,10 @@ an existing empty used slot), and checks the candidates from an empty directory 
 the disposable original fixture out of its location. Negative cases include
 bad pins, nonexistent and unused slots, stale expected material,
 shared geometry, unpacked original image, and overwrite.
+
+The exact Blender 5.3 source [creates a virtual user for a Library](https://github.com/blender/blender/blob/v5.3.0/source/blender/blenloader/intern/readfile.cc#L2435-L2450);
+[id_us_ensure_real](https://github.com/blender/blender/blob/v5.3.0/source/blender/blenkernel/intern/lib_id.cc#L355-L369)
+establishes that runtime count, and [ordinary save excludes unused unpacked libraries](https://github.com/blender/blender/blob/v5.3.0/source/blender/blenloader/intern/writefile.cc#L1285-L1342).
+Every candidate is still checked in a separate process after saving.
+
+The [dedicated Blender 5.3 qualification](https://github.com/tsist/blender-material-workflow/actions/runs/51495443585) tested replacement of a DATA slot, replacement of an OBJECT slot (its original mesh DATA material remains), and assignment to an already existing empty DATA slot. All three targeted three actual faces, retained the original five objects, two meshes, two materials and packed source image, and reopened with the six actual library PNGs and adjustable controls after moving away the source and catalog. Twelve invalid requests were refused separately. This does not cover arbitrary dynamic, linked or animated scenes.
