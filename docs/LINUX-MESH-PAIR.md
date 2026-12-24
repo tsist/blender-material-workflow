@@ -1,0 +1,42 @@
+# Nonperiodic, single high-to-low geometry projection
+
+This is a separate, source-checkout Linux action on trusted geometric files. It
+uses the actual supplied UV-bearing low mesh as the target, not a plane made
+by substituting the filename. Source OBJ files and their permissions do not
+change. Neither a Windows protected job, an arbitrary .blend, any shader code
+nor a production scene is opened. Use this exact checkout and pinned Blender
+5.3.0. No hardware GPU or display is required; the tests use Cycles CPU.
+
+```sh
+./blenderctl surface-local mesh-pair-bake-new \
+  --request /absolute/private/pair.json --expected-sha256 REQUEST_SHA256 \
+  --blender /absolute/trusted/blender --output /absolute/private/new-pair.zip
+```
+
+Request: `{"schema":"surface.mesh-pair.v1","low":{"path":"/abs/low.obj","sha256":"..."},"high":{"path":"/abs/high.obj","sha256":"..."},"resolution":256,"samples":48,"cage_m":0.014,"ray_distance_m":0.035,"shading":"smooth"}`.
+Specify real distances for the particular pair; the example distances belong
+only to the included test panel. Inputs must use metres, common world
+coordinates and one connected smooth triangle/quad mesh per file. Low OBJ
+uses direct positive `v/vt` indices on **one continuous full unit-square UV
+disk** with consistent positive orientation (no overlap, mirrored faces, UV
+islands, holes in the UV chart, or tiled images). High OBJ has positions and
+faces only; material references, custom normals, texture libraries and
+scripts are not read. This narrow first route does **not** qualify general
+production assemblies. 128, 256 and 512 are accepted sizes; report tested size
+separately. No 4K qualification.
+
+A real selected-to-active white coverage pass must hit every texel before
+normal and AO can be delivered. The transparent, open/absent silhouette is
+never home-filled. Blender's +X/+Y/+Z tangent normal and geometric AO are
+written as linear PNG16. The Blender receiver uses an OpenGL normal map on
+its original low UV, and retains AO independently, not multiplied into
+base colour. All loose OBJs and PNGs are removed from the worker's staging
+before a second offline Blender opens the packed low .blend. Only then is
+the new ZIP exclusively published with source digests, coverage, bake data,
+reopen proof and actual receiver. No original file is replaced.
+
+The public qualification uses an open cylindrical curved panel with a deep,
+directional groove and a localized bump; the separate constant-radius
+reference and a displaced/high-mesh miss are controls. See the actual
+workflow outputs for pixel angular error, true +Y vs reversed-G comparison,
+AO in the valley and shoulders, and checks of both original OBJ inputs.
