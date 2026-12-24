@@ -36,3 +36,6 @@ batch, arbitrary project baking, GPU and interactive GUI are not qualified.
 The other Windows-managed public actions remain unsupported on this host.
 `project_smoke.py` uses a labeled test-only decision to check receipt binding.
 It is not a production visual approval.
+
+With a base layer only, the fifth diagnostic is **base_color.png**, not coverage.
+With a cover layer, **weight.png** shows a real graph weight (the first named `W:` output, or grip when present) under Raw. It is distinct from the PBR roughness image. The CI repeats the complete workflow on a known two-color coating with two roughness values and compares the two weight levels against roughness at the **same interior pixels**; the graph check traces the actual weight to both mixers.

@@ -97,6 +97,13 @@ class Scope(unittest.TestCase):
                      image("TILED",1,128),image("SEQUENCE"),image("MOVIE",1,128)):
             with self.subTest(kind=item.source), self.assertRaises(ValueError):check_images([item])
 
+    def test_diagnostic_names_match_actual_number_of_layers(self):
+        register_root(self.d,"plan"); os.environ["SURFACE_PRIVATE_COMPOSE_JOBS"]=str(self.d)
+        for n in (1,2):
+            plan={"request":{"edit":{"layers":{"recipe":{"layers":[{}]*n}}}}}
+            expected="base_color.png" if n==1 else "weight.png"
+            self.assertEqual(api.view_files(plan),{"front.png","left.png","right.png","roughness.png",expected})
+
     def test_private_links_and_request(self):
         file=self.d/"input";file.write_bytes(b"x");file.chmod(0o600)
         os.link(file,self.d/"linked")

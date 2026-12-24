@@ -9,6 +9,14 @@ from .jobs import compose_scope, core_path, HERE, Runtime, Failure, digest, lock
 VIEW_FILES = {"front.png", "left.png", "right.png", "roughness.png", "weight.png"}
 
 
+def view_files(plan):
+    # The legacy Windows receipt keeps its original names. On Linux, never
+    # label a base-color fallback as evidence for a nonexistent cover layer.
+    if compose_scope() and len(plan["request"]["edit"]["layers"]["recipe"]["layers"]) == 1:
+        return (VIEW_FILES - {"weight.png"}) | {"base_color.png"}
+    return VIEW_FILES
+
+
 def engine():
     sources = sorted(p for folder in ("", "host", "grip", "layers", "studio", "lineage")
                      for p in (HERE/folder).glob("*.py"))
@@ -211,8 +219,8 @@ class Ledger:
                                 plan=plan, directory=str(folder))
             require(sha(candidate) == written["candidate_sha256"], "candidate changed during observation")
             images = []
-            require(len(view["images"]) == len(VIEW_FILES)
-                    and {item["file"] for item in view["images"]} == VIEW_FILES,
+            require(len(view["images"]) == len(view_files(plan))
+                    and {item["file"] for item in view["images"]} == view_files(plan),
                     "incomplete observation set")
             for item in view["images"]:
                 path = folder / item["file"]
@@ -294,7 +302,7 @@ class Ledger:
             view = read(folder / "view.json", review["observation_sha256"])
             require(view["candidate_sha256"] == receipt["candidate_sha256"]
                     and view["receipt_sha256"] == expected and len(view["images"]) == 5
-                    and {Path(i["path"]) for i in view["images"]} == {folder/n for n in VIEW_FILES}
+                    and {Path(i["path"]) for i in view["images"]} == {folder/n for n in view_files(plan)}
                     and view["sizes"] == self.rt.native("evidence", images=view["images"]),
                     "wrong observation or image")
             head = dict(branch=s["branch"], generation=s["generation"]+1, request_id=self.rid,

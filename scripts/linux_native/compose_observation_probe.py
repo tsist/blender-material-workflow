@@ -21,5 +21,7 @@ for i in report['images']:
         im.load(); std=ImageStat.Stat(im).stddev
         assert max(std)>1, (p.name,std)
         summary[p.name]=dict(independent_pixel_review=[round(x,2) for x in std], amount=p.stat().st_size)
-assert set(summary)=={'front.png','left.png','right.png','roughness.png','weight.png'} and len({i['sha256'] for i in report['images']})>=4
+layers=state['base']['request']['edit']['layers']['recipe']['layers']
+expected='weight.png' if len(layers)>1 else 'base_color.png'
+assert set(summary)=={'front.png','left.png','right.png','roughness.png',expected} and len({i['sha256'] for i in report['images']})>=4
 print('NONAUTHOR_EVIDENCE',json.dumps(summary))

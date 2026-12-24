@@ -135,8 +135,10 @@ def render(obj, index: int, directory: Path) -> dict:
         else:
             signal = next(((s.name, s.name) for s in stack.outputs if s.name.startswith("W:")),
                           ("Base Color", "基础色"))
+        from .jobs import compose_scope
+        diagnostic_name = "base_color" if compose_scope() and signal[0] == "Base Color" else "weight"
         for socket, name, label in (("Roughness", "roughness", "粗糙度"),
-                                    (signal[0], "weight", signal[1])):
+                                    (signal[0], diagnostic_name, signal[1])):
             tree.links.new(stack.outputs[socket], emission.inputs["Color"])
             capture(name, label, front)
         return {"images":images,

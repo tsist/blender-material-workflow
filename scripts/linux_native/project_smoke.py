@@ -22,6 +22,7 @@ def main():
     p.add_argument("--core", type=Path, required=True)
     p.add_argument("--blender", type=Path, required=True)
     p.add_argument("--keep", type=Path, help="New private directory for the fixture and resulting evidence")
+    p.add_argument("--two-layer",action="store_true",help="Apply a second, UV-masked contrasting coat")
     a = p.parse_args()
     if a.keep:
         a.keep.mkdir(mode=0o700)
@@ -61,6 +62,12 @@ def run(out, a):
         "expected_material":None, "edit": {
             "op":"compose", "name":"Review Paint",
             "layers":json.loads((ROOT / "tools/surface_workflow/layers/minimal.json").read_bytes())}}
+    if a.two_layer:
+        recipe=request["edit"]["layers"]["recipe"]
+        recipe["layers"].append(dict(id="weathered",kind="over",enabled=True,strength=.8,inputs=[
+            dict(port="weathered.coverage",channel="coverage",source=dict(kind="checker",scale=8,low=.1,high=.9)),
+            dict(port="weathered.base_color",channel="base_color",source=dict(kind="constant",value=[.82,.19,.018])),
+            dict(port="weathered.roughness",channel="roughness",source=dict(kind="constant",value=.84))]))
     req = out / "request.json"
     req.write_text(json.dumps(request), encoding="utf-8")
     # A real UDIM datablock is unsupported even if all other inputs are valid.
