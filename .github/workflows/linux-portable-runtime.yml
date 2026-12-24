@@ -1,0 +1,137 @@
+name: Portable Linux runtime package
+on:
+  push:
+    branches: ['linux/surface-portable-distribution-090']
+    paths:
+      - '.github/workflows/linux-portable-runtime.yml'
+      - 'scripts/linux_native/*portable_release*.py'
+  pull_request:
+    paths:
+      - '.github/workflows/linux-portable-runtime.yml'
+      - 'scripts/linux_native/*portable_release*.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify the fixed candidate and build all eight native tools
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          python -B scripts/linux_native/build.py --target-dir "$RUNNER_TEMP/native-target" --test
+      - name: Download pinned official CPython 3.12 manylinux dependency wheels
+        run: |
+          set -euo pipefail
+          D="$RUNNER_TEMP/wheels"; mkdir -m 700 "$D"
+          N=numpy-2.4.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
+          P=pillow-12.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
+          curl -fsSL --proto '=https' --proto-redir '=https' --max-time 180 "https://files.pythonhosted.org/packages/d9/7d/9c8a781c88933725445a859cac5d01b5871588a15969ee6aeb618ba99eee/$N" -o "$D/$N"
+          curl -fsSL --proto '=https' --proto-redir '=https' --max-time 180 "https://files.pythonhosted.org/packages/4f/87/424511bdcd02c8d7acf9f65caa09f291a519b16bd83c3fb3374b3d4ae951/$P" -o "$D/$P"
+          echo "7ad270f438cbdd402c364980317fb6b117d9ec5e226fff5b4148dd9aa9fc6e02  $D/$N" | sha256sum --check --strict
+          echo "b87843e225e74576437fd5b6a4c2205d422754f84a06942cfaf1dc32243e45a8  $D/$P" | sha256sum --check --strict
+      - name: Build source-pinned movable runtime, native ELF, Python vendor payload, skill and extension
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          python -B scripts/linux_native/build_portable_release.py --native "$RUNNER_TEMP/native-target/release" \
+            --wheels "$RUNNER_TEMP/wheels" --output "$RUNNER_TEMP/distribution" --expected-head "$EXPECTED" \
+            --qualified-base 79cd824eac0a31580633d490235ec1da415719db
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-portable-surface-runtime
+          path: |
+            ${{ runner.temp }}/distribution/*.tar.gz
+            ${{ runner.temp }}/distribution/SHA256SUMS.txt
+            ${{ runner.temp }}/distribution/release-manifest.json
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+  verify-no-checkout:
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    steps:
+      # This is intentionally a fresh GitHub runner, with no actions/checkout.
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-portable-surface-runtime
+          path: ${{ runner.temp }}/incoming
+      - name: Verify archive, relocate extracted runtime, and use its vendored dependencies
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test ! -e "$GITHUB_WORKSPACE/.git"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-dejavu-core
+          cd "$RUNNER_TEMP/incoming"
+          sha256sum --check --strict SHA256SUMS.txt
+          mkdir "$RUNNER_TEMP/unpacked"
+          set -- *.tar.gz; test "$#" = 1
+          tar -xzf "$1" --no-same-owner -C "$RUNNER_TEMP/unpacked"
+          set -- "$RUNNER_TEMP"/unpacked/surface-workflow-0.9.0-linux-x86_64-*
+          test "$#" = 1
+          P="$RUNNER_TEMP/移动 Surface 运行包"; mv "$1" "$P"
+          cmp release-manifest.json "$P/release-manifest.json"
+          chmod -R a-w "$P"
+          "$P/bin/surface-python" "$P/scripts/linux_native/verify_portable_release.py" --root "$P" \
+            --expected-commit "$EXPECTED" --ignore-write-bit
+      - name: Fetch the exact official Linux Blender 5.3.0 build
+        shell: bash
+        run: |
+          set -euo pipefail
+          D="$RUNNER_TEMP/portable-blender"; mkdir -m 700 "$D"
+          test "$(awk '/^MemAvailable:/{print $2}' /proc/meminfo)" -ge 2097152
+          test "$(df -Pk "$D" | awk 'NR==2{print $4}')" -ge 3145728
+          for host in https://mirror.blender.org/release https://mirrors.ocf.berkeley.edu/blender/release https://download.blender.org/release; do
+            if curl -fsSL --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 140 --max-filesize 406944100 "$host/Blender5.3/blender-5.3.0-linux-x64.tar.xz" -o "$D/blender.tar.xz" &&
+               test "$(stat -c %s "$D/blender.tar.xz")" = 406944100 &&
+               echo "dacb8264197a3f7fda6001285a5a506fc97ee943881261c2c3bd63c882f22e05  $D/blender.tar.xz" | sha256sum --check --strict; then
+              verified=1; break
+            fi
+          done
+          test "${verified:-0}" = 1
+          tar -xJf "$D/blender.tar.xz" --no-same-owner -C "$D"
+          "$D/blender-5.3.0-linux-x64/blender" --version > "$D/version.txt"
+          grep -Fx 'Blender 5.3.0' "$D/version.txt"
+          grep -F 'build hash: 02f0899d78e3' "$D/version.txt"
+      - name: Actual portable core functions, projection, assembly, project and extension reopen on fresh worker
+        timeout-minutes: 21
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          P="$RUNNER_TEMP/移动 Surface 运行包"
+          B="$RUNNER_TEMP/portable-blender/blender-5.3.0-linux-x64/blender"
+          test ! -e "$GITHUB_WORKSPACE/.git"
+          cd "$RUNNER_TEMP"
+          "$P/bin/surface-python" "$P/scripts/linux_native/test_portable_release.py" --root "$P" \
+            --blender "$B" --expected-commit "$EXPECTED" --evidence "$RUNNER_TEMP/portable-proof"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-portable-runtime-real-verification
+          path: |
+            ${{ runner.temp }}/portable-proof/*.json
+            ${{ runner.temp }}/portable-proof/*.log
+            ${{ runner.temp }}/portable-proof/new-sheen.blend
+            ${{ runner.temp }}/portable-proof/assembly/actual-assembly-comparison.png
+            ${{ runner.temp }}/portable-proof/assembly/assembly-summary.json
+            ${{ runner.temp }}/portable-proof/assembly/independent/handoff.zip
+            ${{ runner.temp }}/portable-proof/assembly/independent/new.blend
+            ${{ runner.temp }}/portable-proof/periodic/report.json
+          retention-days: 7
+          if-no-files-found: warn
