@@ -124,7 +124,17 @@ def main(root, evidence):
         history.append({"after_preview_rows":rows})
         action_y=next((y for t,y in rows if ("追加" in t or "活动槽" in t or "应用到" in t)),None)
         if action_y is None:
-            raise RuntimeError(f"Append/apply labels not found: {rows}")
+            # Blender 5.3.0's Chinese button labels sit inside two short
+            # adjacent buttons. OCR sometimes returns only their icons. The
+            # actual window capture shows this row one standard row below the
+            # reusable-material checkbox; use the visible menu-to-menu pitch.
+            reuse=next((y for t,y in rows if "复用" in t and "材质" in t),None)
+            _,material_y=locate("ZincFinish",(panel[0],panel[1],panel[2],magenta[1]))
+            _,category_y=locate("Zinc",(panel[0],panel[1],panel[2],int(material_y-5)))
+            pitch=material_y-category_y
+            if reuse is None or not 17 <= pitch <= 36:
+                raise RuntimeError(f"Append/apply row not identified: {rows}")
+            action_y=round(reuse+pitch)
         move_click(x1,action_y)
         wait(lambda s:s.get("materials")==["ZincFinish"] and s["active"]!="ZincFinish","append without assignment")
         move_click(x2,action_y)
