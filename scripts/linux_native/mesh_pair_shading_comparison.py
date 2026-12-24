@@ -43,6 +43,7 @@ report={}
 def pixels(p):
     img=bpy.data.images.load(str(p),check_existing=False)
     try:
+        img.colorspace_settings.name="Non-Color"  # read stored PNG display codes without a scene-linear transform
         f=np.empty(len(img.pixels),np.float32);img.pixels.foreach_get(f);return f.reshape(-1,4)
     finally:bpy.data.images.remove(img)
 for view,pos in [('front',(0,-.035,.4)),('oblique',(.185,.105,.33))]:
@@ -58,7 +59,7 @@ for view,pos in [('front',(0,-.035,.4)),('oblique',(.185,.105,.33))]:
     diff=np.abs(a[mask,:3]-b[mask,:3]).max(axis=1)
     q=float(np.quantile(diff,.9));changed=float(np.mean(diff>.008))
     assert q>.01 and changed>.05,('the actual normal map must visibly change the lit surface',view,q,changed)
-    report[view]=dict(opaque_pixels=int(mask.sum()),fraction_changed_over_008=changed,linear_max_channel_difference_p90=q)
+    report[view]=dict(opaque_pixels=int(mask.sum()),fraction_changed_over_008=changed,display_png_max_channel_difference_p90=q)
 assert sha(candidate)==before
 (out/'measurements.json').write_text(json.dumps(dict(receiver=before,no_resave=True,ao_not_multiplied=True,only_changed_input='Principled normal',views=report),indent=2))
 print('ACTUAL_LOW_MESH_SHADING_COMPARISON',json.dumps(report))

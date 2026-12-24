@@ -57,3 +57,5 @@ The first test invokes actual checkout entry points from outside the repository.
 For one eligible existing mesh, use the separate [reviewed single-project Compose workflow](LINUX-PROJECT.md). It does not enable the Windows-managed dispatcher.
 
 See [the full per-function comparison, including the 31 original actions](LINUX-FUNCTION-COVERAGE.md).
+
+Use [read-only existing-object inspection](LINUX-OBJECT-INSPECTION.md) to diagnose a named artist mesh without creating or modifying a model.

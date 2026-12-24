@@ -1,8 +1,8 @@
 # Surface 0.9.0 on Linux: actual capabilities, not command-count parity
 
-Use `./blenderctl discover --product surface --actions`. Of 38 entries, seven are
+Use `./blenderctl discover --product surface --actions`. Of 39 entries, eight are
 host-supported: metadata (`surface.describe`), three new material/mask tools
-(`author-new`, `maps-new`, `mask-new`), `periodic-bake-new`, `mesh-pair-bake-new`, and
+(`author-new`, `maps-new`, `mask-new`), `periodic-bake-new`, `mesh-pair-bake-new`, `inspect-object`, and
 `surface-project.compose`. All 31 legacy `blenderctl surface <action>` commands
 below still reject Linux before writing a job. Use an alternate command only
 in its documented input, output, and review scope. **No alternate reproduces
@@ -23,7 +23,7 @@ Original Windows action | Linux source command | What can actually be used
 
 Original action | Linux route and limit
 ---|---
-`inspect` | The single-object planning/reopening operation inspects the named target; no equivalent general read-only Windows project inspection command.
+`inspect` | The [Linux read-only inspector](LINUX-OBJECT-INSPECTION.md) reports all slots and actual shader graphs of one pinned, explicitly named local mesh; it does not enumerate the scene, certify external paths, or mean every Windows inspection result is reproduced.
 `recover` | Same-request replay and recovery of the interrupted accept/head transition are tested. No general recovery/import of old ledgers or Windows work in flight.
 `rebuild` | `surface-local maps-new` reconstructs an independent, packed material on a new UV sphere; not the original exchanged scene, object hierarchy or receipt.
 `portable`, `portable-check` | New local material libraries/sphere outputs independently reopen with the loose PNGs absent. No portable job identity, licence/distribution check or interchange handoff.

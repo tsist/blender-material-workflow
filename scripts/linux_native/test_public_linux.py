@@ -30,8 +30,8 @@ class LinuxCLI(unittest.TestCase):
     def test_registry_and_managed_calls(self):
         code,r=cli("discover","--product","surface","--actions")
         rows=r["data"]["actions"]["items"];self.assertEqual(code,0)
-        self.assertEqual({x["action_id"] for x in rows if x["host_supported"]},{"surface.describe","surface-local.author-new","surface-local.mask-new","surface-local.maps-new","surface-project.compose","surface-local.periodic-bake-new","surface-local.mesh-pair-bake-new"})
-        self.assertEqual(len(rows),38)
+        self.assertEqual({x["action_id"] for x in rows if x["host_supported"]},{"surface.describe","surface-local.author-new","surface-local.mask-new","surface-local.maps-new","surface-project.compose","surface-local.periodic-bake-new","surface-local.mesh-pair-bake-new","surface-local.inspect-object"})
+        self.assertEqual(len(rows),39)
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp); job=root/"jobs"; request=root/"request.json";key=dump(request,{})
             subs=next(a for a in surface_cli.parser()._actions if isinstance(a,argparse._SubParsersAction))

@@ -11,7 +11,8 @@ import tempfile
 from protocol import CODES, Failure, ROOT, envelope
 from surface_cli import Parser, digest
 
-LOCAL = {"mesh-pair-bake-new": "Bake real normal and AO from one pinned high OBJ to an existing correctly unwrapped low OBJ",
+LOCAL = {"inspect-object": "Inspect every slot, graph and texture of one pinned existing mesh twice; create only a report",
+         "mesh-pair-bake-new": "Bake real normal and AO from one pinned high OBJ to an existing correctly unwrapped low OBJ",
          "periodic-bake-new": "Bake a new six-map packed material from a pinned periodic height grid (no input project)",
          "author-new": "Build a NEW editable layered sphere and check it in another Blender 5.3.0 process",
          "maps-new": "Build a new editable UV sphere with pinned PBR PNGs, check packed bytes and scalar controls after reopening",
@@ -43,7 +44,7 @@ def arguments():
         cmd.add_argument("--request", required=True, type=Path)
         cmd.add_argument("--expected-sha256", required=True, type=digest)
         cmd.add_argument("--output", required=True, type=Path, help="Previously absent file in a trusted private directory")
-        if name in ("author-new","maps-new","periodic-bake-new","mesh-pair-bake-new"):
+        if name in ("inspect-object","author-new","maps-new","periodic-bake-new","mesh-pair-bake-new"):
             cmd.add_argument("--blender", required=True, type=Path, help="Trusted Blender 5.3.0 binary")
             if name == "author-new":
                 cmd.add_argument("--layers", required=True, type=Path, help="Trusted surface-layers ELF from this build")
@@ -124,7 +125,10 @@ def main(argv):
         raise Failure("UNSUPPORTED", "Linux x86_64 source checkout required")
     author, jobs, fs = tools()
     try:
-        if a.action == "mesh-pair-bake-new":
+        if a.action == "inspect-object":
+            from inspect_object import inspect
+            result=inspect(a)
+        elif a.action == "mesh-pair-bake-new":
             from mesh_pair_bake_new import bake
             result=bake(a)
         elif a.action == "periodic-bake-new":
