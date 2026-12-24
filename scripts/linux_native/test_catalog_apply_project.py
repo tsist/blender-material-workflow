@@ -45,13 +45,13 @@ def test(a):
     name=recipe["name"];write(index,dict(schema="surface.builtin.v1",items=[
         dict(id="periodic-fixture",name=name,material=name,file="material.blend",category="public-fixture",version="1",sha256=sha(lib))]))
     source=fixture/"source.blend"
-    original={p:sha(p) for p in [source,fixture/"unused.blend",fixture/"shared.blend",fixture/"loose.blend",fixture/"paint-original.png",lib,index]}
+    original={p:sha(p) for p in [source,fixture/"source-object.blend",fixture/"source-empty.blend",fixture/"unused.blend",fixture/"shared.blend",fixture/"timeline.blend",fixture/"loose.blend",fixture/"paint-original.png",lib,index]}
     dest=out/"receiver.blend"
     base=dict(schema=SCHEMA,source=str(source),expected_source=sha(source),object="Timber specimen",slot=1,
         expected_material="Original finish",index=str(index),expected_index=sha(index),asset="periodic-fixture",expected_asset=sha(lib))
     request=out/"request.json"
     def apply(label,r,ok,reason=None,destination=None):
-        write(request,r);target=destination or dest
+        write(request,r);(out/(label+'-request.json')).write_bytes(request.read_bytes());target=destination or dest
         cmd=([sys.executable,"-B",HERE/"catalog_apply_new.py"] if a.direct else
              [ROOT/"blenderctl","surface-local","catalog-apply-new"])
         p=run(label,[*cmd,"--request",request,"--expected-sha256",sha(request),
@@ -69,13 +69,24 @@ def test(a):
         ("stale-expected-material",dict(expected_material="Original panel paint"),"Expected material slot changed"),
         ("shared-geometry",dict(source=str(fixture/"shared.blend"),expected_source=sha(fixture/"shared.blend")),"shared, linked"),
         ("unused-slot",dict(source=str(fixture/"unused.blend"),expected_source=sha(fixture/"unused.blend")),"target slot has no assigned faces"),
-        ("unpacked-original-image",dict(source=str(fixture/"loose.blend"),expected_source=sha(fixture/"loose.blend")),"Original image must be packed FILE")]:
+        ("unpacked-original-image",dict(source=str(fixture/"loose.blend"),expected_source=sha(fixture/"loose.blend")),"Original image must be packed FILE"),
+        ("actual-populated-timeline",dict(source=str(fixture/"timeline.blend"),expected_source=sha(fixture/"timeline.blend")),"Unsupported populated sequence timeline")]:
         apply(label,dict(base,**update),False,reason)
         need(not dest.exists(),"Rejected job made output: "+label)
     proof=apply("apply-real-catalog-to-existing-slot",base,True)
     need(proof["independent_reopen"] and proof["protected_unchanged"] and proof["slot"]==1 and
         proof["object"]=="Timber specimen" and proof["new_material"]["maps"]==maps and not proof["accepted"] and
         proof["candidate_sha256"]==sha(dest),"Actual receiver proof failed")
+    variants={}
+    for label,original_name,old,link,expected in (
+        ("object","source-object.blend","Original finish","OBJECT","expected-object.json"),
+        ("empty","source-empty.blend",None,"DATA","expected-empty.json")):
+        old_source=fixture/original_name;new=out/("receiver-"+label+".blend")
+        r=apply("apply-real-"+label+"-slot",dict(base,source=str(old_source),expected_source=sha(old_source),
+            expected_material=old),True,destination=new)
+        need(r["independent_reopen"] and r["protected_unchanged"] and r["slot_link"]==link
+            and r["old_material"]==old and r["new_material"]["maps"]==maps and sha(new)==r["candidate_sha256"],"Wrong slot variant")
+        variants[label]=(new,expected,r)
     keep=sha(dest);apply("refuse-overwrite",base,False,"Destination already exists")
     need(sha(dest)==keep,"Overwrite changed receiver")
     for p,key in original.items():need(sha(p)==key,"Changed source/catalog file: "+p.name)
@@ -89,8 +100,17 @@ def test(a):
     blender("independent-open-only-new-project","check",iso)
     final=load(iso/"verified.json")
     need(final["independent_geometry_uv_material_scene_exact"] and final["maps"]==maps,"Independent original witness failed")
-    write(out/"report.json",dict(actual=proof,nonauthor_inputs=final,source_unchanged=True,negative_tests=10))
-    print("REAL_CATALOG_PROJECT",json.dumps(dict(actual=proof,independent=final)),flush=True)
+    alternative={}
+    for label,(new,expected,r) in variants.items():
+        iso=out/("independent-"+label);iso.mkdir(mode=0o700);shutil.copyfile(new,iso/"receiver.blend")
+        shutil.copyfile(held/expected,iso/"expected.json");write(iso/"maps.json",maps)
+        blender("independent-open-"+label+"-slot","check",iso)
+        additional=load(iso/"verified.json")
+        need(additional["independent_geometry_uv_material_scene_exact"] and additional["maps"]==maps,
+             "Alternative slot independent witness failed")
+        alternative[label]=dict(actual=r,independent=additional)
+    write(out/"report.json",dict(actual=proof,nonauthor_inputs=final,additional=alternative,source_unchanged=True,negative_tests=11))
+    print("REAL_CATALOG_PROJECT",json.dumps(dict(actual=proof,independent=final,additional=alternative)),flush=True)
 
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--blender",type=Path,required=True)

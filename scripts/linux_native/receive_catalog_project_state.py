@@ -76,7 +76,7 @@ def node_tree(tree):
                 # A non-default colour ramp is not silently omitted.
                 if hasattr(inner,"use_color_ramp"):require(not inner.use_color_ramp,"Unsupported original color ramp")
         rows[n.name]=row
-    links=sorted([l.from_node.name,l.from_socket.identifier,l.to_node.name,l.to_socket.identifier,l.is_muted] for l in tree.links)
+    links=sorted([l.from_node.name,l.from_socket.identifier,l.to_node.name,l.to_socket.identifier,l.is_muted,l.is_valid] for l in tree.links)
     return dict(nodes=rows,links=links,custom=custom(tree))
 
 def material(m):
@@ -86,27 +86,38 @@ def material(m):
 def image(im):
     require(im.source=="FILE" and len(im.packed_files)==1 and im.packed_file and im.packed_file.size>0 and not im.is_dirty,
             "Original image must be packed FILE: "+im.name)
-    return dict(digest=hashlib.sha256(im.packed_file.data).hexdigest(),path=im.filepath,
+    return dict(digest=hashlib.sha256(im.packed_file.data).hexdigest(),path=im.filepath,packed_path=im.packed_files[0].filepath,
         interpretation=im.colorspace_settings.name,props=properties(im,{"name","use_fake_user","use_extra_user"}),
         fake=im.use_fake_user,custom=custom(im))
 
 def name_or_none(v):return v.name if v else None
 
+def sequence_state(sc):
+    ed=sc.sequence_editor
+    if ed is None:return None
+    require(not ed.strips_all and not ed.meta_stack and ed.active_strip is None,"Unsupported populated sequence timeline")
+    return dict(props=properties(ed),channels=[properties(c) for c in ed.channels])
+
 def scene_state(sc):
     return dict(name=sc.name,props=properties(sc,{"name","frame_current"}),frame=sc.frame_current,
-        camera=name_or_none(sc.camera),world=name_or_none(sc.world),unit=properties(sc.unit_settings),
-        render=properties(sc.render),view=properties(sc.view_settings),custom=custom(sc),
+        camera=name_or_none(sc.camera),world=name_or_none(sc.world),unit=properties(sc.unit_settings),empty_sequence=sequence_state(sc),
+        render=properties(sc.render),image_settings=properties(sc.render.image_settings),
+        cycles={k:scalar(getattr(sc.cycles,k)) for k in ("samples","device")},view=properties(sc.view_settings),custom=custom(sc),
         layers={v.name:dict(props=properties(v),override=name_or_none(v.material_override)) for v in sc.view_layers})
 
 def eligible():
     sc=bpy.context.scene
     require(len(bpy.data.scenes)==1 and len(sc.view_layers)==1 and not sc.render.use_simplify
         and not any(v.material_override for v in sc.view_layers),"Supported one static scene without material override")
-    require(not bpy.data.libraries and not bpy.data.texts and not bpy.data.actions and not bpy.data.node_groups
-        and not bpy.data.movieclips and not bpy.data.sounds and not bpy.data.volumes
-        and not bpy.data.armatures and not bpy.data.curves and not getattr(bpy.data,"particles",())
-        and not bpy.data.lattices and not bpy.data.metaballs and not getattr(bpy.data,"grease_pencils",())
-        and not sc.sequence_editor and not sc.compositor_effects,"Unsupported linked, animated or non-static project data")
+    forbidden=("libraries","texts","actions","node_groups","movieclips","sounds","volumes","armatures","curves",
+               "particles","lattices","metaballs","grease_pencils")
+    occupied={name:len(getattr(bpy.data,name,())) for name in forbidden if len(getattr(bpy.data,name,()))}
+    require(not occupied,"Unsupported linked, animated or non-static project data: "+str(occupied))
+    # Blender's ordinary empty startup workspaces may manufacture an Editing
+    # container with default channels, without a single VSE strip. Preserve
+    # that empty container and its settings; still reject all actual strips.
+    sequence_state(sc)
+    require(not sc.compositor_effects,"Unsupported populated compositor effects")
     require(len(bpy.data.objects)<=256 and len(bpy.data.materials)<=128 and len(bpy.data.images)<=64,
         "Static project exceeds supported object/material/image limit")
     require(sum(len(m.vertices)+len(m.loops) for m in bpy.data.meshes)<=4_000_000,"Static mesh budget exceeded")
@@ -163,6 +174,9 @@ def snapshot(spec,original=None):
                 v["slots"].append(r)
         elif obj.data:
             v["data_props"]=dict(props=properties(obj.data,{"name"}),custom=custom(obj.data))
+            if obj.type=="CAMERA":
+                v["data_props"]["dof"]=dict(props=properties(obj.data.dof),focus=name_or_none(obj.data.dof.focus_object))
+            if obj.type=="LIGHT":require(not obj.data.use_nodes,"Unsupported pre-existing light node tree")
         objs[obj.name]=v
     collections={c.name:dict(objects=sorted(o.name for o in c.objects),children=sorted(a.name for a in c.children),
         props=properties(c,{"name"}),custom=custom(c)) for c in bpy.data.collections}

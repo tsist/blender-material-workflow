@@ -14,7 +14,8 @@ def test(a):
         request.write_text(json.dumps(data));cmd=[str(ROOT/'blenderctl'),'surface-local','inspect-object','--blender',str(B),'--request',str(request),'--expected-sha256',expected or sha(request),'--output',str(dst)]
         p=subprocess.run(cmd,capture_output=True,text=True,timeout=520);return p.returncode,json.loads(p.stdout)
     code,res=run(output,body);assert code==0,res;assert sha(output)==res['data']['sha256']
-    receipt=json.loads(output.read_text());report=receipt['object_report'];s=report['slots']
+    pos=d/'positive-inspect.json';pos.write_bytes(request.read_bytes())
+    receipt=json.loads(output.read_text());assert sha(pos)==receipt['request_sha256'];report=receipt['object_report'];s=report['slots']
     assert len(set(receipt['fresh_processes']))==2 and receipt['source_unchanged']
     assert report['object']=='Panel specimen' and report['geometry']==dict(mesh_users=1,faces=3,vertices=8)
     assert [(x['link'],x['assigned_faces']) for x in s]==[('DATA',1),('OBJECT',1),('DATA',1)] and s[2]['material'] is None

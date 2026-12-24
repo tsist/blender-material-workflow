@@ -26,7 +26,9 @@ def witness():
                     polygons=[list(q.vertices) for q in m.polygons],face_material=[q.material_index for q in m.polygons],
                     seams=[e.use_seam for e in m.edges],uv={u.name:[list(q.vector) for q in u.uv] for u in m.uv_layers},
                     active=m.uv_layers.active.name,render=[u.name for u in m.uv_layers if u.active_render]))
-            v["slots"]=[{"link":s.link,"material":s.material.name if s.material else None} for s in o.material_slots]
+            v["slots"]=[{"link":s.link,"material":s.material.name if s.material else None,
+                **({"backing":m.materials[i].name if m.materials[i] else None} if s.link=="OBJECT" else {})}
+                for i,s in enumerate(o.material_slots)]
             if o.name=="Timber specimen":v["slots"][1]["material"]="CHOSEN"
             v["active_slot"]=o.active_material_index
         elif o.type=="LIGHT":v["energy"]=o.data.energy
@@ -87,11 +89,20 @@ def generate(root):
         need(bpy.ops.wm.save_as_mainfile(filepath=str(p),compress=True,copy=True,relative_remap=False)=={"FINISHED"},"Save fixture")
     bpy.context.preferences.filepaths.save_version=0
     write(root/"expected.json",witness());save("source.blend")
+    slot=target.material_slots[1];slot.link="OBJECT";slot.material=original
+    write(root/"expected-object.json",witness());save("source-object.blend")
+    slot=target.material_slots[1];slot.link="DATA";slot.material=None
+    write(root/"expected-empty.json",witness());save("source-empty.blend")
+    slot.material=original
     shared=target.copy();shared.name="Shared reject";timber.objects.link(shared);save("shared.blend");bpy.data.objects.remove(shared,do_unlink=True)
     before=[q.material_index for q in target.data.polygons]
     for q in target.data.polygons:q.material_index=0
     save("unused.blend")
     for q,i in zip(target.data.polygons,before):q.material_index=i
+    editor=sc.sequence_editor or sc.sequence_editor_create()
+    strip=editor.strips.new_effect("Actual unsupported sequence",type="COLOR",channel=1,frame_start=1,length=12)
+    need(len(editor.strips_all)==1,"Negative fixture lacks actual strip")
+    save("timeline.blend");editor.strips.remove(strip)
     im.unpack(method="REMOVE");save("loose.blend")
 
 def check(root):
@@ -101,6 +112,8 @@ def check(root):
     # JSON round-trip both sides so tuple/list forms are unambiguous.
     need(json.loads(json.dumps(witness()))==expected,"Independent source geometry/placement/material witness changed")
     target=bpy.context.scene.objects["Timber specimen"];m=target.material_slots[1].material
+    if target.material_slots[1].link=="OBJECT":
+        need(target.data.materials[1].name=="Original finish","Original DATA backing changed")
     need(target.active_material_index==0 and m and m.asset_data and m.get("surface_builtin_id")=="periodic-fixture",
         "Wrong explicit target assignment")
     need(not bpy.data.libraries and not bpy.data.texts,"External library or script introduced")

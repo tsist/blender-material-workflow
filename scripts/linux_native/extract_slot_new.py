@@ -23,7 +23,7 @@ def extract(a):
         with tempfile.TemporaryDirectory(dir=dst.parent,prefix='.surface-slot-') as tmp:
             root=Path(tmp);pair_resources(root,128);source=root/'input.blend'
             original=snapshot(q['source'],source);source.chmod(0o400)
-            (root/'selection.json').write_bytes(encode({k:q[k] for k in ('object','slot')}));pids=[]
+            (root/'selection.json').write_bytes(encode(dict(object=q['object'],slot=q['slot'],request_sha256=a.expected_sha256)));pids=[]
             def run(mode):
                 pair_resources(root,128);profile=root/('profile-'+mode);profile.mkdir(mode=0o700)
                 env={k:v for k,v in os.environ.items() if not k.startswith(('BLENDER_','PYTHON','XDG_','SURFACE_'))}
@@ -34,6 +34,8 @@ def extract(a):
                 require(p.returncode==0,mode+': '+(p.stdout+p.stderr).decode(errors='replace')[-1800:])
                 pids.append(int((root/(mode+'.pid')).read_text()))
             run('extract');proof=json.loads((root/'manifest.json').read_bytes())
+            require(proof['request_sha256']==a.expected_sha256 and proof['source_sha256']==q['source']['sha256'] and
+                    proof['object']==q['object'] and proof['slot']==q['slot'],'Wrong preserved source selection')
             require(sha(source)==q['source']['sha256'] and source.stat().st_mode&0o777==0o400 and original==snapshot(q['source']),'Source changed')
             source.unlink()  # only our staged copy
             archive=root/'result.zip';names={'material.blend','manifest.json'}
@@ -50,7 +52,7 @@ def extract(a):
             report=json.loads((root/'reopen.json').read_bytes())
             require(len(set(pids))==3 and report['graph']==proof['graph'] and candidate==sha(root/'receiver.blend')
                     and report['receiver_sha256']==candidate and original==snapshot(q['source']),'Independent exchange mismatch')
-            report.update(fresh_processes=pids,original_sha256=q['source']['sha256'],source_unchanged=True)
+            report.update(fresh_processes=pids,request_sha256=a.expected_sha256,original_sha256=q['source']['sha256'],source_unchanged=True)
             (root/'reopen.json').write_bytes(encode(report))
             with zipfile.ZipFile(archive,'a',zipfile.ZIP_DEFLATED) as z:
                 for k in ('receiver.blend','reopen.json'):z.write(root/k,k);names.add(k)

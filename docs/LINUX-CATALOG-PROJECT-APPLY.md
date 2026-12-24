@@ -40,7 +40,9 @@ after the one assignment. The staged project and library are removed before
 another fresh Blender process reopens the packed candidate. The existing
 objects, geometry, face material indices, UV values and seam flags, supported
 mesh attributes, original materials and packed images, collection membership
-and original scene placement are compared. The new library material's packed
+and original static scene placement are compared, together with the listed
+render/image and color settings, lens/DOF, and light state. This does not
+claim validation of arbitrary renderer-specific or unsupported scene settings. The new library material's packed
 channels and editable controls are checked independently. No original files
 are changed, existing output names never overwritten, and a failed worker
 publishes no candidate.
@@ -50,11 +52,13 @@ at most 256 static mesh/empty/camera/light objects, 128 existing materials,
 64 original packed FILE images, and no more than four million aggregate
 source vertices plus loop corners; source file <=128 MiB. Shared target
 geometry, unused or invalid slots, instancers, modifiers, external data,
-script texts, animation, original node groups or unsupported node or attribute
+script texts, animation, actual VSE strips (empty default editor settings are retained), original node groups, original light-node trees or unsupported node or attribute
 types are rejected, rather than silently normalized. The previous material
 must remain retained via an existing other user or fake-user flag (or the
 target slot may already be empty). The command never mutates old data to
-force retention. It only applies a trusted installed Surface editable
+force retention. The first release does not support larger multi-scene or
+existing arbitrary node-group projects; use a separately supported workflow.
+It only applies a trusted installed Surface editable
 material using the object's existing active-render UV. It does not unwrap,
 certify visual quality, perform formal asset publication or replace protected
 managed material workflows.
@@ -62,7 +66,8 @@ managed material workflows.
 The independent public integration test creates a real multi-object
 static scene with an existing embedded texture and two slots, generates a
 real periodic material library with Cycles, applies the latter to the
-specified slot, and checks the candidate from an empty directory after moving
+specified slot (including an OBJECT link retaining original DATA backing and
+an existing empty used slot), and checks the candidates from an empty directory after moving
 the disposable original fixture out of its location. Negative cases include
 bad pins, nonexistent and unused slots, stale expected material,
 shared geometry, unpacked original image, and overwrite.

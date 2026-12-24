@@ -10,6 +10,7 @@ from pathlib import Path
 from author import publish
 from receive_catalog_material import stage
 from mesh_pair_bake_new import pair_resources
+from inspect_object import snapshot as source_identity
 from surface_workflow.jobs import Failure, require, sha, encode, _pairs
 from surface_workflow.tiling.posix_variant import directory, local, regular_at, checked_at
 
@@ -42,7 +43,8 @@ def receive(a):
         except FileNotFoundError:pass
         else:raise Failure("Destination already exists","CONFLICT")
         with tempfile.TemporaryDirectory(prefix=".surface-catalog-project-",dir=dest.parent) as temp:
-            d=Path(temp); source=d/"source.blend"; copy_source(a.source,a.expected_source,source)
+            d=Path(temp);pair_resources(d,512);source=d/"source.blend";copy_source(a.source,a.expected_source,source)
+            identity=source_identity({'path':str(a.source),'sha256':a.expected_source});source.chmod(0o400)
             pack=d/"pack";pack.mkdir(mode=0o700)
             row=stage(a.index,a.expected_index,a.asset,a.expected_asset,pack)
             target=dict(object=a.object,slot=a.slot,expected_material=None if a.expect_empty else a.expected_material,
@@ -68,6 +70,7 @@ def receive(a):
             candidate=d/"receiver.blend";proof=json.loads((d/"verified.json").read_bytes())
             require(proof["source_sha256"]==a.expected_source and proof["candidate_sha256"]==sha(candidate)
                 and proof["independent_reopen"] and proof["protected_unchanged"],"Wrong independent verification")
+            require(identity==source_identity({'path':str(a.source),'sha256':a.expected_source}),'Original project changed')
             current=os.stat(dest.parent,follow_symlinks=False)
             require((meta.st_dev,meta.st_ino)==(current.st_dev,current.st_ino),"Output parent changed")
             publish(candidate,fd,dest.name)

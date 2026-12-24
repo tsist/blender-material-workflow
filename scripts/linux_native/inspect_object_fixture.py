@@ -14,7 +14,18 @@ for p in m.polygons:p.material_index=p.index
 def tex(mat,name,pixel,packed=True):
     path=out/(name+'.png')
     def chunk(k,b):return struct.pack('>I',len(b))+k+b+struct.pack('>I',zlib.crc32(k+b))
-    path.write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>2I5B',4,4,8,2,0,0,0))+chunk(b'IDAT',zlib.compress((b'\0'+bytes(pixel)*4)*4))+chunk(b'IEND',b''))
+    w,h=(64,32) if '--clean-export' in sys.argv and name in {'Ochre','Tangent','Satin roughness'} else (4,4)
+    gray=(name=='Satin roughness');rows=[]
+    for y in range(h):
+        row=bytearray([0])
+        for x in range(w):
+            if gray:row.extend((4000+700*x+127*y).to_bytes(2,'big'))
+            elif (w,h)==(64,32):
+                row.extend(((x*3+11)%256,(y*7+31)%256,(x+y+73)%256) if name=='Ochre'
+                           else (118+x%19,111+y%28,254))
+            else:row.extend(pixel)
+        rows.append(row)
+    path.write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>2I5B',w,h,16 if gray else 8,0 if gray else 2,0,0,0))+chunk(b'IDAT',zlib.compress(b''.join(rows)))+chunk(b'IEND',b''))
     img=bpy.data.images.load(str(path));img.name=name
     if packed:img.pack()
     img.filepath='//'+path.name
@@ -23,7 +34,10 @@ t=a.node_tree;bs=t.nodes.get('Principled BSDF');al=tex(a,'Ochre',[159,85,48]);nm
 uv=t.nodes.new('ShaderNodeUVMap');uv.name='Use panel UV';uv.uv_map='PanelUV'
 for n in (al,nm):t.links.new(uv.outputs['UV'],n.inputs['Vector'])
 nc=t.nodes.new('ShaderNodeNormalMap');nc.uv_map='PanelUV';nc.space='TANGENT';nc.convention='OPENGL';t.links.new(nm.outputs['Color'],nc.inputs['Color']);t.links.new(nc.outputs['Normal'],bs.inputs['Normal']);t.links.new(al.outputs['Color'],bs.inputs['Base Color'])
-if '--clean-export' not in sys.argv:
+if '--clean-export' in sys.argv:
+    rough=tex(a,'Satin roughness',[0]);rough.image.colorspace_settings.name='Non-Color'
+    t.links.new(uv.outputs['UV'],rough.inputs['Vector']);t.links.new(rough.outputs['Color'],bs.inputs['Roughness'])
+else:
     tex(a,'Lost sample',[45,60,80],False)
     t.links.new(al.outputs['Alpha'],bs.inputs['Metallic'])
     ud=bpy.data.images.new('Referenced atlas',width=4,height=4,tiled=True);ud.filepath='//not-present.<UDIM>.png'

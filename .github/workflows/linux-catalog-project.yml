@@ -65,6 +65,7 @@ jobs:
           set -euo pipefail
           D="$RUNNER_TEMP/surface-catalog-project-ci"; B="$D/blender-5.3.0-linux-x64/blender"
           python -B scripts/linux_native/test_catalog_apply_project.py --blender "$B" --evidence "$D/report"
+          python -B scripts/linux_native/test_inspect_native_material.py --source "$D/report/receiver.blend" --blender "$B" --object "Timber specimen" --slot 1 --kind tile_finish --evidence "$D/report/actual-material-report"
           git rev-parse HEAD > "$D/report/source-revision.txt"
       - name: Preserve actual public fixture, candidate and independent checks
         uses: actions/upload-artifact@v4
