@@ -1,0 +1,81 @@
+name: Linux checked multi-object Compose batch
+on:
+  pull_request:
+  push:
+    branches: [main, linux/surface-090-compose-batch-qualification]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checked-composition-batch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Confirm the exact installation-candidate revision
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Fetch the fixed official Blender release and check its digest
+        timeout-minutes: 8
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          D="$RUNNER_TEMP/surface-compose-batch-ci"; mkdir -m 700 "$D"
+          available_kib=$(awk '/^MemAvailable:/{print $2}' /proc/meminfo)
+          free_kib=$(df -Pk "$D" | awk 'NR==2{print $4}')
+          test "$available_kib" -ge 2097152
+          test "$free_kib" -ge 3145728
+          # Public mirrors are listed by Blender at
+          # https://projects.blender.org/infrastructure/mirror/wiki
+          # The official download page now directs users to mirror.blender.org.
+          # A different transport is permitted, never a different executable.
+          downloaded=no
+          for URL in \
+            https://mirror.blender.org/release/Blender5.3/blender-5.3.0-linux-x64.tar.xz \
+            https://mirrors.ocf.berkeley.edu/blender/release/Blender5.3/blender-5.3.0-linux-x64.tar.xz \
+            https://download.blender.org/release/Blender5.3/blender-5.3.0-linux-x64.tar.xz
+          do
+            echo "Trying published Blender transport: $URL"
+            if curl --fail --location --silent --show-error --proto '=https' --proto-redir '=https' \
+                --connect-timeout 15 --max-time 145 --max-filesize 406944100 \
+                --write-out '%{http_code} %{url_effective}\n' "$URL" -o "$D/blender.tar.xz"
+            then
+              downloaded=yes
+              break
+            fi
+          done
+          test "$downloaded" = yes
+          echo "dacb8264197a3f7fda6001285a5a506fc97ee943881261c2c3bd63c882f22e05  $D/blender.tar.xz" | sha256sum --check --strict
+          tar --extract --xz --no-same-owner --file "$D/blender.tar.xz" --directory "$D"
+          B="$D/blender-5.3.0-linux-x64/blender"
+          "$B" --version > "$D/blender-version.txt"
+          grep -Fx 'Blender 5.3.0' "$D/blender-version.txt"
+          grep -F 'build hash: 02f0899d78e3' "$D/blender-version.txt"
+      - name: Build the pinned native Compose executable
+        run: cargo build --release --locked --manifest-path tools/surface_workflow/native/Cargo.toml --target-dir "$RUNNER_TEMP/surface-batch-native"
+      - name: Make a real two-target candidate, interrupt, recover, and independently reopen three scenes
+        timeout-minutes: 13
+        shell: bash
+        run: |
+          set -euo pipefail
+          D="$RUNNER_TEMP/surface-compose-batch-ci"; B="$D/blender-5.3.0-linux-x64/blender"
+          python -m pip install --only-binary=:all: numpy==2.4.1 Pillow
+          export SURFACE_TEST_CORE="$RUNNER_TEMP/surface-batch-native/release/surface-core"
+          python -B scripts/linux_native/test_public_linux.py -v
+          python -B scripts/linux_native/test_compose_batch_blender.py --blender "$B" --core "$SURFACE_TEST_CORE" --evidence "$D/real" | tee "$D/batch.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-verified-multiple-materials
+          path: |
+            ${{ runner.temp }}/surface-compose-batch-ci/batch.log
+            ${{ runner.temp }}/surface-compose-batch-ci/real/public-result/
+          if-no-files-found: warn
+          retention-days: 5
