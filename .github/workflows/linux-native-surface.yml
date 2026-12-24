@@ -12,6 +12,12 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Confirm the exact installation-candidate revision
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED"
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
@@ -74,6 +80,9 @@ jobs:
           grep -Fx 'Blender 5.3.0' "$D/blender-version.txt"
           grep -F 'build hash: 02f0899d78e3' "$D/blender-version.txt"
           mkdir -m 700 "$D/result"
+          git rev-parse HEAD > "$D/result/source-revision.txt"
+          python -B scripts/linux_extension/smoke.py --blender "$B" | tee "$D/result/installed-extension.txt"
+          python -B scripts/linux_native/sequence_smoke.py --core "$RUNNER_TEMP/surface-target/release/surface-core" --blender "$B" | tee "$D/result/two-project-assignments.txt"
           for label in single-layer spatial-two-layer gray-8 gray-16; do
             CASE="$D/$label"; evidence="$D/result/$label"
             extra=()

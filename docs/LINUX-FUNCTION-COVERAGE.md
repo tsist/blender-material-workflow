@@ -1,0 +1,57 @@
+# Surface 0.9.0 on Linux: actual capabilities, not command-count parity
+
+Use `./blenderctl discover --product surface --actions`. Of 37 entries, six are
+host-supported: metadata (`surface.describe`), three new material/mask tools
+(`author-new`, `maps-new`, `mask-new`), `periodic-bake-new`, and
+`surface-project.compose`. All 31 legacy `blenderctl surface <action>` commands
+below still reject Linux before writing a job. Use an alternate command only
+in its documented input, output, and review scope. **No alternate reproduces
+the entire original Windows job contract.**
+
+### Practical substitutes within one qualified Linux job
+
+Original Windows action | Linux source command | What can actually be used
+---|---|---
+`plan` | `surface-project ... plan /absolute/request.json` or `plan-mask REQUEST REQUEST_SHA` | One eligible mesh in an existing packed metre-based project, explicit UV and empty target slot; native layers, or exactly one registered 8/16-bit grayscale coverage mask. Produces a hash-bound plan in a new private, host-owned 0700 ledger. Arbitrary image recipes, grip and retouch are not admitted.
+`run` | `... run ID PLAN PLAN_SHA` | Reviewable candidate in a private working copy; original file unchanged. Replay is bound to the same input/plan. Not an asynchronous batch, not arbitrary edits.
+`verify` | `... verify ID` | Opens the exact candidate in a new offline Blender process, checks assigned graph, source topology, protected objects, and packed maps. A wrong candidate is not signed into a branch.
+`observe` | `... observe ID` | Three CPU target-only views and two Raw diagnostics: roughness plus actual layer weight, or explicitly base colour when there is no cover layer. This is not a GUI viewport, hardware GPU or whole-scene look check.
+`accept` | `... accept ID RECEIPT_SHA REVIEW.json` | Only a matching observation and explicit accept decision advance the original Linux branch; stale/damaged inputs reject. A test-only accept demonstrates the protocol, not artistic approval.
+`lookup` | `... lookup ID` | Reads existing private Linux state/receipt, without creating an unknown request. Cannot query historical Windows jobs.
+
+### Useful portions, not interchangeable protocols
+
+Original action | Linux route and limit
+---|---
+`inspect` | The single-object planning/reopening operation inspects the named target; no equivalent general read-only Windows project inspection command.
+`recover` | Same-request replay and recovery of the interrupted accept/head transition are tested. No general recovery/import of old ledgers or Windows work in flight.
+`rebuild` | `surface-local maps-new` reconstructs an independent, packed material on a new UV sphere; not the original exchanged scene, object hierarchy or receipt.
+`portable`, `portable-check` | New local material libraries/sphere outputs independently reopen with the loose PNGs absent. No portable job identity, licence/distribution check or interchange handoff.
+`reuse` | Installed extension catalog assignment/reuse and trusted catalogue receiver can recover a known editable tile material. Not arbitrary authored layer stacks onto another existing mesh.
+`inspection` | Single-target five-view Compose evidence and review only, not manifest-driven whole-asset inspection.
+`recipe`, `procedural` | `author-new` creates an editable layer graph on a new sphere; `surface-project` can apply UV analytic/registered coverage to one target. No production bulk compiling/saving stations or arbitrary UV-free mixed shaders.
+`strokes` | `mask-new`: digest-pinned original/protection PNG, add/subtract stroke list, replay/undo and exact 8/16-bit PNG output. Does not overwrite the original, author Windows receipts or paint back into the artist's existing material.
+`tile-finish` | Editable scalar controls plus tested real export of half roughness, conversion of original/changed map packages, and separate reopen. Not the complete managed finish/submit/accept job or arbitrary finishes.
+`tile-retrieve` | Use the installed extension with a known library, or digest-pinned catalogue receiver on a fresh UV sphere; retain packed maps after source removal. Not arbitrary catalogues or a managed handoff.
+`tile-bake` | `surface-local periodic-bake-new`: bounded numeric height grid to one quad and six packed maps, with +Y tangent normal, geometric AO and physically measured centre-ray height. Raw Cycles height is kept for comparison. No arbitrary high/low artist .blend, 4K managed route, residual normal/displacement split, dual-engine proof or production bake authority.
+
+### No Linux replacement for the requested original operation
+
+- `export`: no signed standard-map-and-mesh exchange package from an arbitrary artist project. Exporting a finish or a new periodic tile is a different input and output.
+- `transfer`, `transfer-status`, `transfer-recover`: no cross-mesh managed transfer job, progress or recovery.
+- `batch-plan`, `batch`, `batch-status`, `batch-recover`: independent per-target actions or a sequential two-object test are not transactional batch execution, tracking or recovery.
+- `assembly-export`, `assembly-receive`: no complete pre-existing model assembly export, reimport and source-independent receipt.
+- `revision-check`: protecting original geometry/masks in a bounded operation is not a general change audit on authored revisions.
+- `tile-direction`: measured +Y normal/negative-control pixels and periodic geometric boundaries are not the original controlled UV/tangent/light comparison environment.
+
+### How to verify this candidate
+
+The Linux native and tile workflow check the exact same commit before running.
+Use their separate fresh outputs for the extension ZIP install and real catalog
+operators, two-object material assignment, 8/16-bit external coverage,
+three-view evidence and roughness/weight, actual periodic six-map bake, edited
+roughness export, independent map receivers and the 512-square rectangular
+tile tests. Verify both workflow results and artifact revisions before marking
+the combination usable. GUI interaction, Windows live compatibility, hardware
+GPU and external engines are separate qualifications. None of these tests
+uses or modifies a production scene.
