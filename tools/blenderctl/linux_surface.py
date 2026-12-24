@@ -11,7 +11,8 @@ import tempfile
 from protocol import CODES, Failure, ROOT, envelope
 from surface_cli import Parser, digest
 
-LOCAL = {"author-new": "Build a NEW editable layered sphere and check it in another Blender 5.3.0 process",
+LOCAL = {"periodic-bake-new": "Bake a new six-map packed material from a pinned periodic height grid (no input project)",
+         "author-new": "Build a NEW editable layered sphere and check it in another Blender 5.3.0 process",
          "maps-new": "Build a new editable UV sphere with pinned PBR PNGs, check packed bytes and scalar controls after reopening",
          "mask-new": "Paint a NEW 8/16-bit scalar PNG from pinned original and optional protect map, replay twice"}
 MANAGED = "Existing-project / ledger actions require the Windows host; nothing was read, opened or submitted."
@@ -41,7 +42,7 @@ def arguments():
         cmd.add_argument("--request", required=True, type=Path)
         cmd.add_argument("--expected-sha256", required=True, type=digest)
         cmd.add_argument("--output", required=True, type=Path, help="Previously absent file in a trusted private directory")
-        if name in ("author-new","maps-new"):
+        if name in ("author-new","maps-new","periodic-bake-new"):
             cmd.add_argument("--blender", required=True, type=Path, help="Trusted Blender 5.3.0 binary")
             if name == "author-new":
                 cmd.add_argument("--layers", required=True, type=Path, help="Trusted surface-layers ELF from this build")
@@ -122,22 +123,26 @@ def main(argv):
         raise Failure("UNSUPPORTED", "Linux x86_64 source checkout required")
     author, jobs, fs = tools()
     try:
-        with tempfile.TemporaryDirectory(prefix="surface-local-") as tmp:
-            d=Path(tmp)
-            raw=fixed_input(fs,a.request,".json",a.expected_sha256, MIB if a.action=="author-new" else 2*MIB)
-            if a.action == "mask-new":
-                result=mask_new(a,d,raw,author,jobs,fs)
-            elif a.action == "maps-new":
-                from maps_new import build
-                result=build(a,d,raw,author,fs)
-            else:
-                if not a.blender.is_absolute() or not a.layers.is_absolute():
-                    raise Failure("INVALID_REQUEST", "Specify absolute trusted binary paths")
-                snap=d/"request.json"
-                snap.write_bytes(raw)
-                result=author.author(snap, a.output, a.blender, a.layers)
-                if result["request_sha256"] != a.expected_sha256:
-                    raise Failure("CONFLICT","Consumed a different request")
+        if a.action == "periodic-bake-new":
+            from periodic_bake_new import bake
+            result=bake(a)
+        else:
+            with tempfile.TemporaryDirectory(prefix="surface-local-") as tmp:
+                d=Path(tmp)
+                raw=fixed_input(fs,a.request,".json",a.expected_sha256, MIB if a.action=="author-new" else 2*MIB)
+                if a.action == "mask-new":
+                    result=mask_new(a,d,raw,author,jobs,fs)
+                elif a.action == "maps-new":
+                    from maps_new import build
+                    result=build(a,d,raw,author,fs)
+                else:
+                    if not a.blender.is_absolute() or not a.layers.is_absolute():
+                        raise Failure("INVALID_REQUEST", "Specify absolute trusted binary paths")
+                    snap=d/"request.json"
+                    snap.write_bytes(raw)
+                    result=author.author(snap, a.output, a.blender, a.layers)
+                    if result["request_sha256"] != a.expected_sha256:
+                        raise Failure("CONFLICT","Consumed a different request")
         reply=envelope(cmd,data=result)
     except (ValueError, TypeError, KeyError, OSError, RecursionError, RuntimeError, subprocess.TimeoutExpired, Failure, jobs.Failure) as exc:
         code=getattr(exc,"code",None)

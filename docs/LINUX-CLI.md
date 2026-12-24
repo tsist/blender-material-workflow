@@ -20,7 +20,25 @@ R="$D/inputs/maps.json"
 - **New layered material**: `author-new` compiles a pinned `surface.layers` request using the trusted ELF and builds an editable layered sample on a new UV sphere. A second Blender reopens the candidate without its staging PNGs. It does not edit the mesh or material in an existing project.
 - **New editable UV material from PNGs**: `maps-new` takes the `maps` mode of `surface.tile.v1` only. It uses the actual upstream shader builder and scalar finish controls. Source PNGs must have direct absolute paths and hashes. It checks bytes, PNG chunks/CRC and bounded scanline decode, dimensions and channel roles before Blender. Ordinary opaque, noninterlaced 8/16-bit PNGs with IDAT and standard sRGB/gAMA/cHRM/pHYs metadata are supported; no text, ICC or animated image chunks. At most 4096 pixels per axis, 20 Mi texels across inputs, 64 MiB per PNG and 160 MiB total. No unbounded studio, end projections, relief, micro layers or coordinate changes. This command uses only the maps/material parameters; it does not render preview/engine requests or bake geometry. After packing, all staged source PNGs are removed before a separate Blender process reopens the new file, checks the exact PNG bytes, sRGB vs Non-Color, active UV, OpenGL +Y node connection, independent AO if present, and edits/restores the actual gain pins.
 - **New editable mask PNG**: `./blenderctl surface-local mask-new --core "$CORE" --request /absolute/paint.json --expected-sha256 DIGEST --output "$D/edited.png"`. Use the [documented stroke brush parameters](../tools/surface_workflow/strokes/README.md) in a `surface.strokes.v1` **paint** body with direct POSIX paths. Both the original 8/16-bit grayscale PNG and any protection PNG must be digest-pinned. Set `undo` to the stroke IDs to omit; to reverse an edit, replay against the *original* source into another new output. The native process computes twice and compares data and actual file hash. It cannot accept legacy job receipts, patch an existing image or write to a .blend.
-- All three operations are explicit local source commands, not replacements for signed jobs, a sandbox around untrusted executable code, Windows transfer receipts or artistic sign-off. Provide only trusted native binaries. Inputs are held or copied using no-follow file descriptors, never arbitrary scripts. The destination is exclusively published after verification; an existing file is not replaced.
+- **New periodic projection:** [periodic-bake-new](LINUX-PERIODIC-GRID.md) projects a small pinned numeric height field onto a new UV quad (five Cycles channels plus measured pixel-centre geometric height), packs six maps, and checks them from another Blender. No user project is opened.
+- All four operations are explicit local source commands, not replacements for signed jobs, a sandbox around untrusted executable code, Windows transfer receipts or artistic sign-off. Provide only trusted native binaries. Inputs are held or copied using no-follow file descriptors, never arbitrary scripts. The destination is exclusively published after verification; an existing file is not replaced.
+
+## Combined public routes on this source checkout
+
+On Linux, action discovery returns 37 rows: original `surface.describe` (metadata);
+four new-output `surface-local` actions (`author-new`, `maps-new`, `mask-new`,
+`periodic-bake-new`); and `surface-project.compose` for the explicitly
+bounded [existing-object workflow](LINUX-PROJECT.md), including opt-in pinned
+grayscale coating masks. The remaining 31 managed Windows actions are not Linux
+operations. Six supported discovery entries do not mean 37 usable host actions.
+
+The Linux native and tile workflows both check out the same candidate commit
+and record its revision with their generated evidence. The native job builds
+and installs the extension ZIP into a disposable profile, invokes its actual
+catalog operators and reopens a material after the source catalog is removed.
+It also tests a two-object sequence bound to its inputs, not a managed batch.
+These are source-candidate qualification tests, not installation on an
+artist's production setup, hardware GPU certification, or release/merge.
 
 ## Managed Windows actions on Linux
 
@@ -36,3 +54,5 @@ python3 -B -m unittest discover -v -s tools/blenderctl/tests
 The first test invokes actual checkout entry points from outside the repository. The Windows routing tests mock the Windows domain adapter; neither is a Windows integration or GUI test.
 
 For one eligible existing mesh, use the separate [reviewed single-project Compose workflow](LINUX-PROJECT.md). It does not enable the Windows-managed dispatcher.
+
+See [the full per-function comparison, including the 31 original actions](LINUX-FUNCTION-COVERAGE.md).

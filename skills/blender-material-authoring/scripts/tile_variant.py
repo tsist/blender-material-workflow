@@ -68,11 +68,13 @@ def main():
     parser.add_argument("--expected-sha256",required=True)
     parser.add_argument("--profile",choices=("saved","uv","flat"),default="saved")
     parser.add_argument("--name")
-    parser.add_argument("--preview",type=int,default=512)
+    parser.add_argument("--maps-only", action="store_true",
+                        help="Prepare ordinary active-UV maps for surface-local maps-new; no preview or proof")
+    parser.add_argument("--preview",type=int)
     parser.add_argument("--proof",action="store_true")
     parser.add_argument("--both",action="store_true")
-    parser.add_argument("--samples",type=int,default=24)
-    parser.add_argument("--rig",choices=("neutral","strip","amber","glaze"),default="neutral")
+    parser.add_argument("--samples",type=int)
+    parser.add_argument("--rig",choices=("neutral","strip","amber","glaze"))
     parser.add_argument("--filter-width",type=float,
                         help="studio pixel filter width in pixels (0.5 to 2, default 1.15)")
     parser.add_argument("--eevee-filter-width",type=float,
@@ -86,16 +88,33 @@ def main():
         dst=local(a.out,".json")
         require(not dst.exists() and dst.parent.is_dir(), "new output file in existing directory required")
         req=variant(a.manifest,a.expected_sha256,a.profile,a.name)
-        req.update(preview=a.preview,engines=["CYCLES","BLENDER_EEVEE"] if a.both else ["CYCLES"],
-                   studio=dict(device="AUTO",proof=a.proof,samples=a.samples,rig=a.rig))
-        if a.smooth_level is not None:
-            req["studio"]["subdivision"]=a.smooth_level
-        if a.eevee_filter_width is not None or a.eevee_shadow_pool_mb is not None:
-            require(a.both,"EEVEE proof options require --both")
-        for key in ("filter_width","eevee_filter_width","eevee_shadow_pool_mb"):
-            value=getattr(a,key)
-            if value is not None:
-                req["studio"][key]=value
+        if a.maps_only:
+            require(not (a.proof or a.both or any(v is not None for v in
+                    (a.preview,a.samples,a.rig,a.smooth_level,a.filter_width,
+                     a.eevee_filter_width,a.eevee_shadow_pool_mb))),
+                    "--maps-only does not render; omit studio and preview options")
+            require(not set(req) & {"relief","micro","end_projection","tangent","mapping"},
+                    "maps-new needs ordinary active-UV maps; use an explicit uv/flat profile if appropriate")
+            # A saved preview rig is not part of an ordinary UV material. Never
+            # drop a projection, relief or tangent basis just to satisfy a client.
+            req.pop("studio",None)
+            req.update(preview=0,engines=["CYCLES"])
+            w,h=(req["resolution"],)*2 if type(req["resolution"]) is int else req["resolution"]
+            require(max(w,h)<=4096 and w*h*len(req["maps"])<=20*1024**2,
+                    "exceeds maps-new texture budget")
+        else:
+            req.update(preview=512 if a.preview is None else a.preview,
+                       engines=["CYCLES","BLENDER_EEVEE"] if a.both else ["CYCLES"],
+                       studio=dict(device="AUTO",proof=a.proof,samples=24 if a.samples is None else a.samples,
+                                   rig="neutral" if a.rig is None else a.rig))
+            if a.smooth_level is not None:
+                req["studio"]["subdivision"]=a.smooth_level
+            if a.eevee_filter_width is not None or a.eevee_shadow_pool_mb is not None:
+                require(a.both,"EEVEE proof options require --both")
+            for key in ("filter_width","eevee_filter_width","eevee_shadow_pool_mb"):
+                value=getattr(a,key)
+                if value is not None:
+                    req["studio"][key]=value
         validate(req)
         if sys.platform == "linux":
             digest = publish_request(dst, req)
