@@ -11,7 +11,9 @@ import tempfile
 from protocol import CODES, Failure, ROOT, envelope
 from surface_cli import Parser, digest
 
-LOCAL = {"portable-slot-check": "Verify a prior trusted local slot exchange by reopening its receiver and independently reconstructing from the real library",
+LOCAL = {"assembly-export-new": "Build a new movable static multi-slot standard-map exchange with original source slot archives",
+         "assembly-receive-new": "Rebuild the packed standard maps on the included pinned white file and independently reopen",
+         "portable-slot-check": "Verify a prior trusted local slot exchange by reopening its receiver and independently reconstructing from the real library",
          "extract-slot-new": "Extract a supported local packed PBR slot into a new verified library, original PNGs and receiver",
          "catalog-apply-new": "Assign a pinned catalog asset to one named existing slot on a new protected project copy",
          "inspect-object": "Inspect every slot, graph and texture of one pinned existing mesh twice; create only a report",
@@ -47,8 +49,10 @@ def arguments():
         cmd.add_argument("--request", required=True, type=Path)
         cmd.add_argument("--expected-sha256", required=True, type=digest)
         cmd.add_argument("--output", required=True, type=Path, help="Previously absent file in a trusted private directory")
-        if name in ("portable-slot-check","catalog-apply-new","extract-slot-new","inspect-object","author-new","maps-new","periodic-bake-new","mesh-pair-bake-new"):
+        if name in ("assembly-export-new","assembly-receive-new","portable-slot-check","catalog-apply-new","extract-slot-new","inspect-object","author-new","maps-new","periodic-bake-new","mesh-pair-bake-new"):
             cmd.add_argument("--blender", required=True, type=Path, help="Trusted Blender 5.3.0 binary")
+            if name == "assembly-export-new":
+                cmd.add_argument("--exchange-core", required=True, type=Path, help="Trusted Linux surface-exchange ELF from this checkout")
             if name == "author-new":
                 cmd.add_argument("--layers", required=True, type=Path, help="Trusted surface-layers ELF from this build")
         else:
@@ -128,7 +132,10 @@ def main(argv):
         raise Failure("UNSUPPORTED", "Linux x86_64 source checkout required")
     author, jobs, fs = tools()
     try:
-        if a.action == "portable-slot-check":
+        if a.action in ("assembly-export-new","assembly-receive-new"):
+            from assembly_portable_new import export, receive
+            result = export(a) if a.action == "assembly-export-new" else receive(a)
+        elif a.action == "portable-slot-check":
             from portable_slot_check import check
             result=check(a)
         elif a.action == "extract-slot-new":
