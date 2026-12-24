@@ -112,6 +112,28 @@ def generate(root):
     save("timeline.blend");editor.strips.remove(strip)
     im.unpack(method="REMOVE");save("loose.blend")
 
+def make_library(root):
+    """Use the actual Cycles maps, then the official editable finish builder."""
+    HERE=Path(__file__).resolve().parents[2]
+    sys.dont_write_bytecode=True;sys.path.insert(0,str(HERE/"tools"))
+    from surface_workflow.tiling.worker import _build
+    from surface_workflow.tiling import controls
+    from surface_workflow import builtin_library
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    src=root/"real-pbr-maps";recipe=json.loads((src/"manifest.json").read_bytes())["recipe"]
+    mat=_build(recipe,src);controls.equip(mat,recipe)
+    builtin_library._validate(mat);actual,gains=controls.state(mat)
+    need(actual==recipe and set(gains)=={"roughness","metallic"} and all(v==1 for v in gains.values()),
+         "Expected actual editable fixture")
+    maps={k:h(mat.node_tree.nodes[k].image.packed_file.data) for k in recipe["maps"]}
+    need(maps=={k:v["sha256"] for k,v in recipe["maps"].items()},"Real projected maps changed")
+    lib=root/"library"/"material.blend"
+    bpy.data.libraries.write(str(lib),{mat},fake_user=True,path_remap="NONE",compress=True)
+    write(root/"library"/"index.json",dict(schema=builtin_library.SCHEMA,items=[
+        dict(id="periodic-fixture",name=mat.name,material=mat.name,file=lib.name,version="1",category="public-fixture",sha256=file_sha(lib))]))
+    write(root/"library-proof.json",dict(maps=maps,gains=gains,library_sha256=file_sha(lib),
+        source_manifest_sha256=file_sha(src/"manifest.json"),operator="official _build + controls.equip"))
+
 def check(root):
     need({p.name for p in root.iterdir()}=={"receiver.blend","expected.json","maps.json"},"Independent reader received extra source")
     need(bpy.ops.wm.open_mainfile(filepath=str(root/"receiver.blend"),load_ui=False,use_scripts=False)=={"FINISHED"},"Reopen actual receiver")
@@ -142,4 +164,5 @@ need(bpy.app.version==(5,3,0) and bpy.app.build_hash==b"02f0899d78e3" and bpy.ap
 mode,out=sys.argv[sys.argv.index("--")+1:]
 if mode=="create":generate(Path(out))
 elif mode=="check":check(Path(out))
+elif mode=="library":make_library(Path(out))
 else:raise ValueError("Invalid operation")

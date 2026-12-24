@@ -35,17 +35,29 @@ def test(a):
         "--blender",binary,"--output",grid_zip]
     pair_resources(out,512);run("real-periodic-library-source",periodic)
     pack=fixture/"library";pack.mkdir(mode=0o700)
+    plain_pack=fixture/"plain-library";plain_pack.mkdir(mode=0o700)
+    raw_maps=fixture/"real-pbr-maps";raw_maps.mkdir(mode=0o700)
     with zipfile.ZipFile(grid_zip) as z:
         need(z.testzip() is None,"Generated pack CRC")
-        manifest=json.loads(z.read("manifest.json"));lib=pack/"material.blend"
-        lib.write_bytes(z.read("material.blend"))
-    need(sha(lib)==manifest["material_sha256"],"Generated library changed")
+        manifest=json.loads(z.read("manifest.json"))
+        plain=plain_pack/"material.blend";plain.write_bytes(z.read("material.blend"))
+        (raw_maps/"manifest.json").write_bytes(z.read("manifest.json"))
+        for key in manifest["recipe"]["maps"]:
+            name=key+".png";(raw_maps/name).write_bytes(z.read(name))
+    need(sha(plain)==manifest["material_sha256"],"Generated plain material changed")
     recipe=manifest["recipe"];maps={k:v["sha256"] for k,v in recipe["maps"].items()}
-    index=pack/"index.json"
-    name=recipe["name"];write(index,dict(schema="surface.builtin.v1",items=[
-        dict(id="periodic-fixture",name=name,material=name,file="material.blend",category="public-fixture",version="1",sha256=sha(lib))]))
+    need(all(sha(raw_maps/(k+".png"))==v for k,v in maps.items()),"Original actual baked map mismatch")
+    plain_index=plain_pack/"index.json";name=recipe["name"]
+    write(plain_index,dict(schema="surface.builtin.v1",items=[dict(id="periodic-fixture",name=name,material=name,
+        file="material.blend",category="public-fixture",version="1",sha256=sha(plain))]))
+    blender("build-actual-editable-catalog","library",fixture)
+    lib=pack/"material.blend";index=pack/"index.json";library_proof=load(fixture/"library-proof.json")
+    need(library_proof["library_sha256"]==sha(lib) and library_proof["maps"]==maps and
+        library_proof["source_manifest_sha256"]==sha(raw_maps/"manifest.json"),"Editable library provenance mismatch")
     source=fixture/"source.blend"
-    original={p:sha(p) for p in [source,fixture/"source-object.blend",fixture/"source-empty.blend",fixture/"unused.blend",fixture/"shared.blend",fixture/"timeline.blend",fixture/"loose.blend",fixture/"paint-original.png",lib,index]}
+    original={p:sha(p) for p in [source,fixture/"source-object.blend",fixture/"source-empty.blend",fixture/"unused.blend",
+        fixture/"shared.blend",fixture/"timeline.blend",fixture/"loose.blend",fixture/"paint-original.png",lib,index,
+        plain,plain_index,*raw_maps.iterdir()]}
     dest=out/"receiver.blend"
     base=dict(schema=SCHEMA,source=str(source),expected_source=sha(source),object="Timber specimen",slot=1,
         expected_material="Original finish",index=str(index),expected_index=sha(index),asset="periodic-fixture",expected_asset=sha(lib))
@@ -70,7 +82,9 @@ def test(a):
         ("shared-geometry",dict(source=str(fixture/"shared.blend"),expected_source=sha(fixture/"shared.blend")),"shared, linked"),
         ("unused-slot",dict(source=str(fixture/"unused.blend"),expected_source=sha(fixture/"unused.blend")),"target slot has no assigned faces"),
         ("unpacked-original-image",dict(source=str(fixture/"loose.blend"),expected_source=sha(fixture/"loose.blend")),"Original image must be packed FILE"),
-        ("actual-populated-timeline",dict(source=str(fixture/"timeline.blend"),expected_source=sha(fixture/"timeline.blend")),"Unsupported populated sequence timeline")]:
+        ("actual-populated-timeline",dict(source=str(fixture/"timeline.blend"),expected_source=sha(fixture/"timeline.blend")),"Unsupported populated sequence timeline"),
+        ("plain-asset-no-finish-controls",dict(index=str(plain_index),expected_index=sha(plain_index),
+            expected_asset=sha(plain)),"Selected material lacks native Surface finish controls")]:
         apply(label,dict(base,**update),False,reason)
         need(not dest.exists(),"Rejected job made output: "+label)
     proof=apply("apply-real-catalog-to-existing-slot",base,True)
@@ -109,7 +123,7 @@ def test(a):
         need(additional["independent_geometry_uv_material_scene_exact"] and additional["maps"]==maps,
              "Alternative slot independent witness failed")
         alternative[label]=dict(actual=r,independent=additional)
-    write(out/"report.json",dict(actual=proof,nonauthor_inputs=final,additional=alternative,source_unchanged=True,negative_tests=11))
+    write(out/"report.json",dict(actual=proof,nonauthor_inputs=final,additional=alternative,source_unchanged=True,negative_tests=12))
     print("REAL_CATALOG_PROJECT",json.dumps(dict(actual=proof,independent=final,additional=alternative)),flush=True)
 
 if __name__=="__main__":

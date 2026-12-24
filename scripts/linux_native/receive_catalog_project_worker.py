@@ -21,6 +21,7 @@ def read_asset(mat):
     require(mat and mat.asset_data and not mat.library and mat.get("surface_builtin_id")==row["id"]
             and mat.get("surface_builtin_sha256")==row["sha256"],"Wrong appended library material")
     builtin_library._validate(mat)
+    require(controls.META in mat,"Selected material lacks native Surface finish controls")
     recipe,gains=controls.state(mat)
     maps={}
     for k,info in recipe["maps"].items():

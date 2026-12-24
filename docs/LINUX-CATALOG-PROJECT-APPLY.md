@@ -58,7 +58,10 @@ must remain retained via an existing other user or fake-user flag (or the
 target slot may already be empty). The command never mutates old data to
 force retention. The first release does not support larger multi-scene or
 existing arbitrary node-group projects; use a separately supported workflow.
-It only applies a trusted installed Surface editable
+It only applies a trusted installed Surface editable finish with native
+controls (plain tile-only material assets without that control record are
+rejected by this bounded operation). The test uses real Cycles maps and the
+actual official native finish builder to create the qualified
 material using the object's existing active-render UV. It does not unwrap,
 certify visual quality, perform formal asset publication or replace protected
 managed material workflows.
