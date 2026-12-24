@@ -1,0 +1,38 @@
+# Linux: apply an editable layered coating to an existing mesh
+
+This is the **0.9 source port** of the single-project Linux Compose workflow in
+[#7](https://github.com/tsist/blender-material-workflow/pull/7), not a replacement
+for Windows batch, transfer, or arbitrary project editing. Check out this same
+source for every call. Source images must be generated/internal or ordinary FILE images with a single nonempty packed file; image sequences, movies and UDIMs are not supported, even when packed. Use trusted Blender 5.3.0 (build 02f0899d78e3), its
+matching native Linux surface-core, a trusted self-contained metre-scale project,
+an eligible mesh and an explicitly named UV, and a plain v2 Compose request.
+A complete disposable example is in [project_smoke.py](../scripts/linux_native/project_smoke.py).
+
+Start with a **new empty mode-0700 directory**, not an existing project or an old
+ledger. No other software should write there. Linux local storage must support
+advisory locks and exclusive hard-link publication. The directory is bound to
+its own identity: copying an old state tree is not a migration or recovery.
+The source, including other objects, is preserved. Only the candidate gets a
+new material. This route does not open a display, publish to an asset library,
+or authorize decision-making on another person's behalf.
+
+```sh
+JOBS="$(mktemp -d)"
+project() { ./blenderctl surface-project --jobs "$JOBS" --blender "$BLENDER" --core "$CORE" "$@"; }
+project plan /absolute/request.json
+project run glaze /absolute/returned/plan.json PLAN_SHA256
+project verify glaze
+project observe glaze
+# Inspect all five PNGs, then use the observation-bound review and a real decision.
+project accept glaze RECEIPT_SHA256 /absolute/review.json
+# Or cancel a verified, unaccepted candidate; the original/evidence stay intact.
+# project cancel glaze RECEIPT_SHA256
+```
+
+Use `lookup` for the existing state and `verify` for an additional independent
+Blender process. Material layers are analytic only. External image inputs,
+grip masks, saved unrelated directories, running-job cancellation, transfers,
+batch, arbitrary project baking, GPU and interactive GUI are not qualified.
+The other Windows-managed public actions remain unsupported on this host.
+`project_smoke.py` uses a labeled test-only decision to check receipt binding.
+It is not a production visual approval.

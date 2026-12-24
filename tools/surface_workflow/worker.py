@@ -174,6 +174,9 @@ def execute(job):
     require("FINISHED" in bpy.ops.wm.open_mainfile(filepath=str(source), load_ui=False, use_scripts=False),
             "project open failed")
     require(sha(source) == token["expected"], "project changed during open")
+    if sys.platform == "linux" and os.environ.get("SURFACE_PRIVATE_COMPOSE_JOBS"):
+        from surface_workflow.linux_compose import check_images
+        check_images(bpy.data.images)
     if mode == "inspect":
         if not job.get("object"):
             return {"meshes":[dict(object=o.name, uv=[u.name for u in o.data.uv_layers],
@@ -239,6 +242,12 @@ def execute(job):
 if __name__ == "__main__":
     root = Path(sys.argv[sys.argv.index("--")+1])
     job = read(root / "job.json")
+    if os.environ.get("SURFACE_PRIVATE_COMPOSE_JOBS") and sys.platform == "linux":
+        from surface_workflow.jobs import compose_scope
+        from surface_workflow.linux_compose import check_request
+        require(root.parent == compose_scope()/"surface/processes" and root.name == job["token"]["id"]
+                and job["token"]["mode"] in ("plan","write","verify","observe"), "unregistered Compose worker")
+        check_request(job["plan"]["request"])
     standalone = job["token"]["mode"] in ("tile-reopen","finish-reopen","finish-rebuild")
     if not standalone:
         surface_workflow.register()

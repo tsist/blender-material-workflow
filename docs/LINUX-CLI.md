@@ -34,3 +34,5 @@ python3 -B -m unittest discover -v -s tools/blenderctl/tests
 ```
 
 The first test invokes actual checkout entry points from outside the repository. The Windows routing tests mock the Windows domain adapter; neither is a Windows integration or GUI test.
+
+For one eligible existing mesh, use the separate [reviewed single-project Compose workflow](LINUX-PROJECT.md). It does not enable the Windows-managed dispatcher.

@@ -37,6 +37,11 @@ def discover(argv):
                         upstream_status=row["status"],
                         status="接口查询" if row["action_id"]=="surface.describe" else "本机不支持")
                    for row in catalog] + [dict(row, host_supported=True) for row in local_rows()]
+        catalog.append(dict(action_id="surface-project.compose", cli_command="surface-project",
+                            label="Existing project: single-object layered coating on a new private candidate",
+                            product="Surface Workflow", version="0.9.0", status="source route",
+                            host_supported=True, host_scope="Linux x86_64 private single-project Compose only",
+                            evidence_file="docs/LINUX-PROJECT.md"))
     rows = [attach_launcher(row) for row in catalog
             if args.action is None or row["action_id"] == args.action]
     if not rows:
@@ -50,7 +55,7 @@ def discover(argv):
 def main(argv):
     if not argv or argv == ["--help"]:
         if linux():
-            print("blenderctl surface-local --help  |  blenderctl discover --product surface --actions")
+            print("blenderctl surface-project --help  |  blenderctl surface-local --help  |  blenderctl discover --product surface --actions")
             return 0
         print("blenderctl.ps1 [--jobs-dir DIR] [--timeout SECONDS] [--compact] surface --help")
         print("blenderctl.ps1 discover --product surface --actions --limit 100")
@@ -75,6 +80,11 @@ def main(argv):
                     options.append(key)
             else:
                 raise Failure("INVALID_REQUEST", f"Unsupported option {key}")
+        if linux() and args and args[0] == "surface-project":
+            if options or seen:
+                raise Failure("INVALID_REQUEST", "Use explicit project settings after surface-project")
+            import subprocess
+            return subprocess.run([sys.executable,"-B",str(ROOT/"scripts/linux_native/project_cli.py"),*args[1:]]).returncode
         if linux() and args and args[0] == "surface-local":
             if options or seen:
                 raise Failure("INVALID_REQUEST", "surface-local does not accept global job options")

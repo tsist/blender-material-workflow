@@ -23,6 +23,8 @@ jobs:
           SURFACE_TEST_CORE: ${{ runner.temp }}/surface-target/release/surface-core
         run: |
           python -m pip install --only-binary=:all: Pillow
+          python -B scripts/linux_native/ledger_smoke.py
+          python -B scripts/linux_native/test_project_scope.py -v
           python -B scripts/linux_native/test_public_linux.py -v
           python -B -m unittest discover -v -s tools/blenderctl/tests
       - name: Prepare hashed metadata from real PNG fixtures
@@ -30,6 +32,41 @@ jobs:
       - name: Check upstream tile metadata and image contracts
         working-directory: tools
         run: python -B -m unittest discover -s surface_workflow/tests -t . -p 'test_ti*.py' -v
+      - name: Run real Blender 5.3 single-project Compose and five CPU evidence renders
+        timeout-minutes: 18
+        env:
+          OMP_NUM_THREADS: '1'
+          OPENBLAS_NUM_THREADS: '1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          D="$RUNNER_TEMP/surface-compose-ci"; mkdir -m 700 "$D"
+          available_kib=$(awk '/^MemAvailable:/{print $2}' /proc/meminfo)
+          free_kib=$(df -Pk "$D" | awk 'NR==2{print $4}')
+          test "$available_kib" -ge 2097152
+          test "$free_kib" -ge 3145728
+          URL=https://download.blender.org/release/Blender5.3/blender-5.3.0-linux-x64.tar.xz
+          curl --fail --location --silent --show-error --proto '=https' --proto-redir '=https' --retry 2 --connect-timeout 20 --max-time 300 "$URL" -o "$D/blender.tar.xz"
+          echo "dacb8264197a3f7fda6001285a5a506fc97ee943881261c2c3bd63c882f22e05  $D/blender.tar.xz" | sha256sum --check --strict
+          tar --extract --xz --no-same-owner --file "$D/blender.tar.xz" --directory "$D"
+          B="$D/blender-5.3.0-linux-x64/blender"
+          "$B" --version > "$D/blender-version.txt"
+          grep -Fx 'Blender 5.3.0' "$D/blender-version.txt"
+          grep -F 'build hash: 02f0899d78e3' "$D/blender-version.txt"
+          python -B scripts/linux_native/project_smoke.py --core "$RUNNER_TEMP/surface-target/release/surface-core" --blender "$B" --keep "$D/one" | tee "$D/compose.log"
+          STATE="$D/one/run/surface/requests/id-first/state.json"
+          CANDIDATE=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["head"]["candidate"])' "$STATE")
+          python -B scripts/linux_native/compose_observation_probe.py "$(dirname "$STATE")" | tee "$D/five-pngs.txt"
+          "$B" -b -t 1 --factory-startup --offline-mode --disable-autoexec --python-exit-code 5 --python scripts/linux_native/compose_reopen_probe.py -- "$D/one/Hand off.blend" "$CANDIDATE" "$STATE" | tee "$D/independent-reopen.txt"
+          python -B scripts/linux_native/collect_compose_evidence.py "$D/one" "$D/result"
+          cp "$D/blender-version.txt" "$D/compose.log" "$D/five-pngs.txt" "$D/independent-reopen.txt" "$D/result/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-compose-synthetic-five-images
+          path: ${{ runner.temp }}/surface-compose-ci/result/
+          if-no-files-found: error
+          retention-days: 5
       - name: Stage only the eight native binaries and hashes
         run: |
           mkdir "$RUNNER_TEMP/surface-tools"
