@@ -16,7 +16,7 @@ description: 用 Surface Workflow 和 blenderctl.ps1 制作可平铺 PBR 材质�
 - **取用可信内容包**：从已检查的本地库按精确材质 ID、目录清单摘要和材质文件摘要取用。源码可用 `scripts/linux_native/receive_catalog_material.py` 新建带材质的 UV 球并独立重开验证，只支持已知可信的可调 Surface 贴图材质，不是签署/发布正式材质库的托管 `tile-retrieve`。
 - 本地实际制作应沿用参考和物理分层要求，查覆盖、U/V、四角、半周期、法线方向和有效接线，并由非作者重开。官方公开 Linux CI 的数字样件检查证明指定路径真实运行，并不替代正式资产的双引擎、视觉和用户验收。已有工程的任意投射、4K 受管烘焙、完整工作室渲染、任意分层/外部引擎交换仍分别核对；工具明确拒绝时不能改用旧版绕过。
 - 已在公开 Linux CPU 测试分别实际跑通 128² 平面/非对称起伏、160×96 mm 非方形 64×64 网格的 512² 六图、真实面板改款和独立可编辑材质重建。后者 262,144 个实际中心射线全覆盖；Height 相对独立三角插值最大误差 0.160 微米，半周期两轴最大 0.315 微米，AO 两轴边缘分段均值差最大 0.0043。完整数字见 [对应公开测试](https://github.com/tsist/blender-material-workflow/actions/runs/51485341159)；具体作品仍需检查物理、视觉、引擎和任务要求，不保证随机 AO 逐像素完全相等。
-- 详细请求、限制、命令、复跑和 CI 证据见源码仓库 [Linux 数值周期](../../docs/LINUX-PERIODIC-GRID.md)、[贴图重建](../../docs/LINUX-TILE-MAPS.md)、[内容包取用](../../docs/LINUX-CATALOG-RECEIVER.md)。运行前确认实际源码发行；不要从技能文字推断本机已经安装或通过对应实现。
+- 详细请求、限制、命令、复跑和 CI 证据见[Linux 本地周期、贴图重建与取用](references/linux-local-periodic.md)。运行前确认实际源码发行；不要从技能文字推断本机已经安装或通过对应实现。
 
 ## 第一步，明确交付对象
 
