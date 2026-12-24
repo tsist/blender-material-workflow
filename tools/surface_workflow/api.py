@@ -4,16 +4,24 @@ import re
 import subprocess
 import uuid
 
-from .jobs import CORE, HERE, Runtime, Failure, digest, lock, read, require, sha, write
+from .jobs import compose_scope, core_path, HERE, Runtime, Failure, digest, lock, read, require, sha, write
 
 VIEW_FILES = {"front.png", "left.png", "right.png", "roughness.png", "weight.png"}
+
+
+def view_files(plan):
+    # The legacy Windows receipt keeps its original names. On Linux, never
+    # label a base-color fallback as evidence for a nonexistent cover layer.
+    if compose_scope() and len(plan["request"]["edit"]["layers"]["recipe"]["layers"]) == 1:
+        return (VIEW_FILES - {"weight.png"}) | {"base_color.png"}
+    return VIEW_FILES
 
 
 def engine():
     sources = sorted(p for folder in ("", "host", "grip", "layers", "studio", "lineage")
                      for p in (HERE/folder).glob("*.py"))
     sources.extend([HERE/"portable"/name for name in ("__init__.py", "guard.py")])
-    return digest(dict(core=sha(CORE), blender="5.3.0 02f0899d78e3",
+    return digest(dict(core=sha(core_path()), blender="5.3.0 02f0899d78e3",
                        adapter={str(p.relative_to(HERE)):sha(p) for p in sources}))
 
 
@@ -211,8 +219,8 @@ class Ledger:
                                 plan=plan, directory=str(folder))
             require(sha(candidate) == written["candidate_sha256"], "candidate changed during observation")
             images = []
-            require(len(view["images"]) == len(VIEW_FILES)
-                    and {item["file"] for item in view["images"]} == VIEW_FILES,
+            require(len(view["images"]) == len(view_files(plan))
+                    and {item["file"] for item in view["images"]} == view_files(plan),
                     "incomplete observation set")
             for item in view["images"]:
                 path = folder / item["file"]
@@ -249,6 +257,29 @@ class Ledger:
             self.update(phase="planning", job_id=None, permit=None, error=None)
             return self.attempt(base)
 
+    def cancel(self, expected):
+        # Retain evidence, but close the verified candidate before it can be accepted.
+        with lock(self.guard):
+            s = self.load()
+            require(s["phase"] in ("verified", "canceled") and expected == s["receipt_sha256"],
+                    "cancel requires a verified and unaccepted candidate receipt", "CONFLICT")
+            plan, written, candidate = self.verified_inputs()
+            receipt = self.result()["receipt"]
+            require(receipt["permit"] == s["permit"] and receipt["written_sha256"] == digest(written)
+                    and receipt["candidate"] == str(candidate)
+                    and receipt["candidate_sha256"] == written["candidate_sha256"],
+                    "receipt mismatch", "CONFLICT")
+            path = self.rt.root / "heads" / ("branch-" + s["branch"] + ".json")
+            with lock(path.with_suffix(".lock")):
+                # Accept can have published the head before updating this request state.
+                history = path.parent / "history" / path.stem / (str(s["generation"] + 1) + ".json")
+                for record in (path, history):
+                    require(not record.exists() or read(record)["request_id"] != self.rid,
+                            "candidate is already committed", "CONFLICT")
+                if s["phase"] != "canceled":
+                    self.update(phase="canceled")
+            return self.result()
+
     def accept(self, expected, review_path):
         with lock(self.guard):
             s = self.load()
@@ -271,7 +302,7 @@ class Ledger:
             view = read(folder / "view.json", review["observation_sha256"])
             require(view["candidate_sha256"] == receipt["candidate_sha256"]
                     and view["receipt_sha256"] == expected and len(view["images"]) == 5
-                    and {Path(i["path"]) for i in view["images"]} == {folder/n for n in VIEW_FILES}
+                    and {Path(i["path"]) for i in view["images"]} == {folder/n for n in view_files(plan)}
                     and view["sizes"] == self.rt.native("evidence", images=view["images"]),
                     "wrong observation or image")
             head = dict(branch=s["branch"], generation=s["generation"]+1, request_id=self.rid,
@@ -302,6 +333,27 @@ class Ledger:
 
 
 def dispatch(rt, action, p):
+    scope = compose_scope()
+    if scope:
+        require(rt.root == scope/"surface" and action in ("plan","run","lookup","verify","observe","accept","cancel"),
+                "Linux entry supports one plain registered Compose job only", "UNSUPPORTED")
+        if action == "plan" or action == "run":
+            from .linux_compose import check_request, direct
+            if action == "plan":
+                request = read(direct(p["request"], ".json"))
+                check_request(request,scope)
+                return preview(rt, request)
+            else:
+                planfile = direct(p["plan"], ".json")
+                require(planfile.parent == rt.root/"plans", "Expected registered Compose plan")
+                check_request(read(planfile,p["expected_sha256"])["request"],scope)
+        if action not in ("plan", "run"):
+            # Operations on an existing request must never create a new request directory.
+            registered = Ledger(rt, p["request_id"])
+            require(registered.file.is_file(), "No registered Compose request", "NOT_FOUND")
+            if action == "cancel":
+                return registered.cancel(p["expected_sha256"])
+
     if action == "describe":
         return dict(native=rt.native("describe"), schema="surface.request.v1", sync=True,
                     layered=dict(schema="surface.request.v2", edits=["compose","revise","retouch"],
