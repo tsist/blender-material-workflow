@@ -29,7 +29,11 @@ def asset_save(path, mat):
     bpy.data.libraries.write(str(path),{mat},path_remap="NONE",fake_user=True,compress=True)
 
 def select_maps(mat, expected):
-    assert mat.asset_data and not mat.library and not bpy.data.libraries
+    # A direct Append can retain its Library bookkeeping datablock until save,
+    # even for fully local appended data. Check the actual linked properties.
+    assert mat.asset_data is not None, "Asset marking was lost"
+    assert mat.library is None and mat.node_tree.library is None, "Material or node tree remains externally linked"
+    assert not any(n.type in {"GROUP","SCRIPT"} for n in mat.node_tree.nodes), "Unexpected external graph dependencies"
     for channel,digest in expected.items():
         tex=mat.node_tree.nodes[channel]
         i=tex.image
