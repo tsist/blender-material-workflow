@@ -1,0 +1,68 @@
+# Linux: apply a trusted installed material to a new static project copy
+
+`surface-local catalog-apply-new` is a new local-only operation, separate from
+the managed Windows tile-retrieve and project transactions. It uses the actual
+built-in library loader; it does not create a sample sphere or reconstruct
+the artwork. The existing project and material library must be explicitly
+trusted native Blender contents. Digest pinning is identity, not a sandbox
+for untrusted `.blend` files.
+
+Use a new existing private output directory, an exact trusted Blender
+5.3.0 build, the fixed source and library digests, and an explicit used
+mesh material slot. Example request:
+
+```json
+{
+  "schema": "surface.catalog-apply.v1",
+  "source": "/private/work/facade.blend",
+  "expected_source": "<actual SHA256>",
+  "object": "Timber specimen",
+  "slot": 1,
+  "expected_material": "Original finish",
+  "index": "/private/library/index.json",
+  "expected_index": "<actual SHA256>",
+  "asset": "wood",
+  "expected_asset": "<actual SHA256>"
+}
+```
+
+Use JSON null for an existing but empty used slot. Never guess the slot index.
+Run:
+
+```text
+./blenderctl surface-local catalog-apply-new --request /private/request.json --expected-sha256 <request SHA256> --blender /absolute/trusted/blender --output /private/new/facade-coated.blend
+```
+
+The operation snapshots the exact source and selected catalog bytes without
+following path links, works with the native asset loader in one offline
+Blender process, and compares original state and source geometry before and
+after the one assignment. The staged project and library are removed before
+another fresh Blender process reopens the packed candidate. The existing
+objects, geometry, face material indices, UV values and seam flags, supported
+mesh attributes, original materials and packed images, collection membership
+and original scene placement are compared. The new library material's packed
+channels and editable controls are checked independently. No original files
+are changed, existing output names never overwritten, and a failed worker
+publishes no candidate.
+
+This bounded initial scope supports one static local scene, one view layer,
+at most 256 static mesh/empty/camera/light objects, 128 existing materials,
+64 original packed FILE images, and no more than four million aggregate
+source vertices plus loop corners; source file <=128 MiB. Shared target
+geometry, unused or invalid slots, instancers, modifiers, external data,
+script texts, animation, original node groups or unsupported node or attribute
+types are rejected, rather than silently normalized. The previous material
+must remain retained via an existing other user or fake-user flag (or the
+target slot may already be empty). The command never mutates old data to
+force retention. It only applies a trusted installed Surface editable
+material using the object's existing active-render UV. It does not unwrap,
+certify visual quality, perform formal asset publication or replace protected
+managed material workflows.
+
+The independent public integration test creates a real multi-object
+static scene with an existing embedded texture and two slots, generates a
+real periodic material library with Cycles, applies the latter to the
+specified slot, and checks the candidate from an empty directory after moving
+the disposable original fixture out of its location. Negative cases include
+bad pins, nonexistent and unused slots, stale expected material,
+shared geometry, unpacked original image, and overwrite.

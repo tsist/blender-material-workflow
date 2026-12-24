@@ -1,0 +1,97 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Actual public catalog material application to a known multi-object scene."""
+import argparse,hashlib,json,os,shutil,subprocess,sys,zipfile
+from pathlib import Path
+from mesh_pair_bake_new import pair_resources
+from catalog_apply_new import SCHEMA
+
+HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[1]
+def need(ok,msg):
+    if not ok:raise RuntimeError(msg)
+def sha(p):
+    with p.open("rb") as f:return hashlib.file_digest(f,"sha256").hexdigest()
+def load(p):return json.loads(p.read_bytes())
+def write(p,v):p.write_text(json.dumps(v),encoding="utf8")
+
+def test(a):
+    out=a.evidence;out.mkdir(mode=0o700)
+    fixture=out/"fixture";fixture.mkdir(mode=0o700)
+    binary=a.blender.resolve(strict=True)
+    def run(label,cmd,ok=True):
+        p=subprocess.run([str(v) for v in cmd],cwd=ROOT,capture_output=True,text=True,timeout=400)
+        (out/(label+".log")).write_text(p.stdout+"\n"+p.stderr)
+        need((p.returncode==0)==ok,label+" wrong status")
+        return p
+    def blender(label,action,folder):
+        pair_resources(out,512)
+        return run(label,[binary,"-b","-t","1","--factory-startup","--offline-mode","--disable-autoexec",
+            "--python-exit-code","3","--python",HERE/"catalog_project_fixture.py","--",action,folder])
+    blender("create-existing-project","create",fixture)
+    grid=out/"grid.json";grid_zip=out/"generated-pbr.zip"
+    write(grid,dict(schema="surface.periodic-grid.v1",name="Public project coating",size_mm=[100,100],
+        heights_um=[[0,900,0,-900],[300,1200,300,-600],[0,900,0,-900],[-300,600,-300,-1200]],
+        resolution=64,samples=16,base_color_linear=[.41,.22,.08],metallic=.0,roughness=.48))
+    periodic=[ROOT/"blenderctl","surface-local","periodic-bake-new","--request",grid,"--expected-sha256",sha(grid),
+        "--blender",binary,"--output",grid_zip]
+    pair_resources(out,512);run("real-periodic-library-source",periodic)
+    pack=fixture/"library";pack.mkdir(mode=0o700)
+    with zipfile.ZipFile(grid_zip) as z:
+        need(z.testzip() is None,"Generated pack CRC")
+        manifest=json.loads(z.read("manifest.json"));lib=pack/"material.blend"
+        lib.write_bytes(z.read("material.blend"))
+    need(sha(lib)==manifest["material_sha256"],"Generated library changed")
+    recipe=manifest["recipe"];maps={k:v["sha256"] for k,v in recipe["maps"].items()}
+    index=pack/"index.json"
+    name=recipe["name"];write(index,dict(schema="surface.builtin.v1",items=[
+        dict(id="periodic-fixture",name=name,material=name,file="material.blend",category="public-fixture",version="1",sha256=sha(lib))]))
+    source=fixture/"source.blend"
+    original={p:sha(p) for p in [source,fixture/"unused.blend",fixture/"shared.blend",fixture/"loose.blend",fixture/"paint-original.png",lib,index]}
+    dest=out/"receiver.blend"
+    base=dict(schema=SCHEMA,source=str(source),expected_source=sha(source),object="Timber specimen",slot=1,
+        expected_material="Original finish",index=str(index),expected_index=sha(index),asset="periodic-fixture",expected_asset=sha(lib))
+    request=out/"request.json"
+    def apply(label,r,ok,reason=None,destination=None):
+        write(request,r);target=destination or dest
+        cmd=([sys.executable,"-B",HERE/"catalog_apply_new.py"] if a.direct else
+             [ROOT/"blenderctl","surface-local","catalog-apply-new"])
+        p=run(label,[*cmd,"--request",request,"--expected-sha256",sha(request),
+            "--blender",binary,"--output",target],ok)
+        if not ok:
+            need(reason in p.stdout+p.stderr,label+" wrong refusal: "+(p.stdout+p.stderr)[-400:])
+            return
+        item=json.loads(p.stdout);return item if a.direct else item["data"]
+    for label,update,reason in [
+        ("bad-source-hash",dict(expected_source="0"*64),"Project digest mismatch"),
+        ("bad-index-hash",dict(expected_index="0"*64),"digest mismatch"),
+        ("bad-asset",dict(expected_asset="0"*64),"Selected catalog"),
+        ("bad-object",dict(object="Missing"),"Target object/slot missing"),
+        ("bad-slot",dict(slot=8),"Target object/slot missing"),
+        ("stale-expected-material",dict(expected_material="Original panel paint"),"Expected material slot changed"),
+        ("shared-geometry",dict(source=str(fixture/"shared.blend"),expected_source=sha(fixture/"shared.blend")),"shared, linked"),
+        ("unused-slot",dict(source=str(fixture/"unused.blend"),expected_source=sha(fixture/"unused.blend")),"target slot has no assigned faces"),
+        ("unpacked-original-image",dict(source=str(fixture/"loose.blend"),expected_source=sha(fixture/"loose.blend")),"Original image must be packed FILE")]:
+        apply(label,dict(base,**update),False,reason)
+        need(not dest.exists(),"Rejected job made output: "+label)
+    proof=apply("apply-real-catalog-to-existing-slot",base,True)
+    need(proof["independent_reopen"] and proof["protected_unchanged"] and proof["slot"]==1 and
+        proof["object"]=="Timber specimen" and proof["new_material"]["maps"]==maps and not proof["accepted"] and
+        proof["candidate_sha256"]==sha(dest),"Actual receiver proof failed")
+    keep=sha(dest);apply("refuse-overwrite",base,False,"Destination already exists")
+    need(sha(dest)==keep,"Overwrite changed receiver")
+    for p,key in original.items():need(sha(p)==key,"Changed source/catalog file: "+p.name)
+    # Only public test fixture paths are moved. The CLI has already removed all
+    # staging inputs; this further independent process cannot open the real
+    # source project, catalog .blend, or the source PNG at their old paths.
+    held=out/"independent-source-hold";fixture.rename(held)
+    for p,key in original.items():need(not p.exists() and sha(held/p.relative_to(fixture))==key,"Original fixture altered")
+    iso=out/"independent";iso.mkdir(mode=0o700);shutil.copyfile(dest,iso/"receiver.blend")
+    shutil.copyfile(held/"expected.json",iso/"expected.json");write(iso/"maps.json",maps)
+    blender("independent-open-only-new-project","check",iso)
+    final=load(iso/"verified.json")
+    need(final["independent_geometry_uv_material_scene_exact"] and final["maps"]==maps,"Independent original witness failed")
+    write(out/"report.json",dict(actual=proof,nonauthor_inputs=final,source_unchanged=True,negative_tests=10))
+    print("REAL_CATALOG_PROJECT",json.dumps(dict(actual=proof,independent=final)),flush=True)
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser();p.add_argument("--blender",type=Path,required=True)
+    p.add_argument("--evidence",type=Path,required=True);p.add_argument("--direct",action="store_true");test(p.parse_args())

@@ -22,6 +22,8 @@ def test(a):
     a,b=[x['material'] for x in s[:2]];imgs={i['name']:i for i in a['images']}
     assert imgs['Ochre']['colorspace']=='sRGB' and imgs['Tangent']['colorspace']=='Non-Color'
     assert all(i['storage']=='packed_single_file' and i['packed_entries'][0]['bytes']>50 for i in (imgs['Ochre'],imgs['Tangent']))
+    assert imgs['Referenced atlas']['source']=='TILED' and imgs['Referenced atlas']['storage']=='external_unverified'
+    assert not any(v['kind']=='color_space_on_data_input' and v['node']=='Ochre' for v in a['issues'])
     assert imgs['Lost sample']['storage']=='external_unverified' and not imgs['Lost sample']['packed_entries']
     group=a['graphs']['material'];assert any(n.get('convention')=='OPENGL' and n['uv']=='PanelUV' for n in group['nodes'])
     edges={(q['source'][0],q['target'][0],q['target'][1]) for q in group['links'] if q['valid'] and not q['muted']}

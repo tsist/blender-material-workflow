@@ -23,7 +23,11 @@ t=a.node_tree;bs=t.nodes.get('Principled BSDF');al=tex(a,'Ochre',[159,85,48]);nm
 uv=t.nodes.new('ShaderNodeUVMap');uv.name='Use panel UV';uv.uv_map='PanelUV'
 for n in (al,nm):t.links.new(uv.outputs['UV'],n.inputs['Vector'])
 nc=t.nodes.new('ShaderNodeNormalMap');nc.uv_map='PanelUV';nc.space='TANGENT';nc.convention='OPENGL';t.links.new(nm.outputs['Color'],nc.inputs['Color']);t.links.new(nc.outputs['Normal'],bs.inputs['Normal']);t.links.new(al.outputs['Color'],bs.inputs['Base Color'])
-tex(a,'Lost sample',[45,60,80],False)
+if '--clean-export' not in sys.argv:
+    tex(a,'Lost sample',[45,60,80],False)
+    t.links.new(al.outputs['Alpha'],bs.inputs['Metallic'])
+    ud=bpy.data.images.new('Referenced atlas',width=4,height=4,tiled=True);ud.filepath='//not-present.<UDIM>.png'
+    tile=t.nodes.new('ShaderNodeTexImage');tile.image=ud;tile.name='Referenced atlas'
 q=b.node_tree;bs=q.nodes.get('Principled BSDF');r=tex(b,'Deliberately wrong',[85]*3);q.links.new(r.outputs['Color'],bs.inputs['Roughness'])
 g=bpy.data.node_groups.new('Named coordinate group','ShaderNodeTree');g.interface.new_socket(name='Coordinates',in_out='OUTPUT',socket_type='NodeSocketVector')
 u=g.nodes.new('ShaderNodeUVMap');u.uv_map='Absent UV';o=g.nodes.new('NodeGroupOutput');g.links.new(u.outputs['UV'],o.inputs['Coordinates']);n=q.nodes.new('ShaderNodeGroup');n.node_tree=g;q.links.new(n.outputs[0],r.inputs['Vector'])

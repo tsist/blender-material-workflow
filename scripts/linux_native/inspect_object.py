@@ -34,6 +34,8 @@ def inspect(a):
             'Expected surface.inspect-object.v1')
     name=req['object'];require(type(name)is str and name.isprintable() and name.strip()==name and 0<len(name.encode())<=255,
             'Expected exact mesh object name')
+    ref=req['source'];require(type(ref)is dict and set(ref)=={'path','sha256'} and isinstance(ref['sha256'],str) and re.fullmatch('[0-9a-f]{64}',ref['sha256']), 'Expected pinned source')
+    local(ref['path'],'.blend')
     binary=a.blender;require(binary.is_absolute() and binary.is_file() and os.access(binary,os.X_OK),'Need trusted Blender')
     dest=local(a.output,'.json')
     with directory(dest.parent) as fd:

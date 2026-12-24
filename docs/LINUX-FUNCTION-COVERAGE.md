@@ -1,8 +1,8 @@
 # Surface 0.9.0 on Linux: actual capabilities, not command-count parity
 
-Use `./blenderctl discover --product surface --actions`. Of 39 entries, eight are
+Use `./blenderctl discover --product surface --actions`. Of 41 entries, ten are
 host-supported: metadata (`surface.describe`), three new material/mask tools
-(`author-new`, `maps-new`, `mask-new`), `periodic-bake-new`, `mesh-pair-bake-new`, `inspect-object`, and
+(`author-new`, `maps-new`, `mask-new`), `periodic-bake-new`, `mesh-pair-bake-new`, `inspect-object`, `extract-slot-new`, `catalog-apply-new`, and
 `surface-project.compose`. All 31 legacy `blenderctl surface <action>` commands
 below still reject Linux before writing a job. Use an alternate command only
 in its documented input, output, and review scope. **No alternate reproduces
@@ -26,18 +26,19 @@ Original action | Linux route and limit
 `inspect` | The [Linux read-only inspector](LINUX-OBJECT-INSPECTION.md) reports all slots and actual shader graphs of one pinned, explicitly named local mesh; it does not enumerate the scene, certify external paths, or mean every Windows inspection result is reproduced.
 `recover` | Same-request replay and recovery of the interrupted accept/head transition are tested. No general recovery/import of old ledgers or Windows work in flight.
 `rebuild` | `surface-local maps-new` reconstructs an independent, packed material on a new UV sphere; not the original exchanged scene, object hierarchy or receipt.
-`portable`, `portable-check` | New local material libraries/sphere outputs independently reopen with the loose PNGs absent. No portable job identity, licence/distribution check or interchange handoff.
+`export` | [extract-slot-new](LINUX-SLOT-EXCHANGE.md) extracts actual packed PNGs and one supported native Principled material from one named artist slot into an exact library and independently reopened receiver. Not the Windows signed arbitrary scene, mesh and map exchange.
+`portable`, `portable-check` | The new material exchange includes packed bytes and matching socket/UV proof after library and loose PNG removal; new local material libraries/sphere outputs reopen with loose PNGs absent. No portable job identity, licence/distribution check or interchange handoff.
 `reuse` | Installed extension catalog assignment/reuse and trusted catalogue receiver can recover a known editable tile material. Not arbitrary authored layer stacks onto another existing mesh.
 `inspection` | Single-target five-view Compose evidence and review only, not manifest-driven whole-asset inspection.
 `recipe`, `procedural` | `author-new` creates an editable layer graph on a new sphere; `surface-project` can apply UV analytic/registered coverage to one target. No production bulk compiling/saving stations or arbitrary UV-free mixed shaders.
 `strokes` | `mask-new`: digest-pinned original/protection PNG, add/subtract stroke list, replay/undo and exact 8/16-bit PNG output. Does not overwrite the original, author Windows receipts or paint back into the artist's existing material.
 `tile-finish` | Editable scalar controls plus tested real export of half roughness, conversion of original/changed map packages, and separate reopen. Not the complete managed finish/submit/accept job or arbitrary finishes.
-`tile-retrieve` | Use the installed extension with a known library, or digest-pinned catalogue receiver on a fresh UV sphere; retain packed maps after source removal. Not arbitrary catalogues or a managed handoff.
+`tile-retrieve` | Use the installed extension with a known library, a digest-pinned catalogue receiver on a fresh UV sphere, or [catalog-apply-new](LINUX-CATALOG-PROJECT-APPLY.md) for a precisely named slot of a supported self-contained static project; retain packed maps after source removal. Not arbitrary catalogues or a managed handoff.
 `tile-bake` | `surface-local periodic-bake-new`: bounded numeric height grid to one quad and six packed maps, with +Y tangent normal, geometric AO and physically measured centre-ray height. Raw Cycles height is kept for comparison. A separate [geometric pair action](LINUX-MESH-PAIR.md) accepts one trusted, smooth high/low OBJ pair and publishes a packed low receiver plus true tangent normal and AO. Full-disk and opt-in separated rectangular UV atlases are separate contracts; neither accepts arbitrary artist UV unwraps. Neither route replaces an arbitrary high/low artist .blend, managed Windows job, residual normal/displacement split, dual-engine proof or production bake authority.
 
 ### No Linux replacement for the requested original operation
 
-- `export`: no signed standard-map-and-mesh exchange package from an arbitrary artist project. Exporting a finish or a new periodic tile is a different input and output.
+
 - `transfer`, `transfer-status`, `transfer-recover`: no cross-mesh managed transfer job, progress or recovery.
 - `batch-plan`, `batch`, `batch-status`, `batch-recover`: independent per-target actions or a sequential two-object test are not transactional batch execution, tracking or recovery.
 - `assembly-export`, `assembly-receive`: no complete pre-existing model assembly export, reimport and source-independent receipt.
