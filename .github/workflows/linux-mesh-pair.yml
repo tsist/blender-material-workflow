@@ -77,6 +77,14 @@ jobs:
             python -B scripts/linux_native/test_mesh_pair_large.py --blender "$D/blender-5.3.0-linux-x64/blender" \
               --evidence "$D/report/large-$N" --flat "$D/report/flat" --size "$N"
           done
+      - name: Compare the original low surface and its genuinely baked normal under two camera angles
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          D="$RUNNER_TEMP/surface-mesh-pair-ci"
+          "$D/blender-5.3.0-linux-x64/blender" -b -t 2 --factory-startup --offline-mode --disable-autoexec --python-exit-code 5 \
+            --python scripts/linux_native/mesh_pair_shading_comparison.py -- "$D/report/groove/low.blend" "$D/report/look"
       - name: Keep public inputs, genuine baked PNGs, Blender receivers and quantitative checks
         if: always()
         uses: actions/upload-artifact@v4

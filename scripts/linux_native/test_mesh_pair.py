@@ -1,17 +1,17 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Create real, open, cylindrical geometric high/low OBJ pairs, not a periodic plane or precomputed maps."""
-import argparse,hashlib,json,math,os,shutil,subprocess,sys,tempfile,unittest,zipfile
+import argparse,hashlib,json,math,os,re,shutil,subprocess,sys,tempfile,unittest,zipfile
 from pathlib import Path
 from mesh_pair_input import parse
 ROOT=Path(__file__).resolve().parents[2];HERE=Path(__file__).resolve().parent
 def key(raw):return hashlib.sha256(raw).hexdigest()
-def mesh(low,flat=False,offset=0.):
+def mesh(low,flat=False,offset=0.,partial=False):
     nx,ny=(32,8) if low else (64,64)
     v=[];tex=[];f=[]
     for j in range(ny+1):
         for i in range(nx+1):
             u=i/nx;t=j/ny
-            if not low:u=u*1.16-.08;t=t*1.16-.08
+            if not low:u=(u*(.68 if partial else 1.16))-.08;t=t*1.16-.08
             theta=(u-.5)*2*math.pi/3
             h=(.0005 if flat else .0024*math.sin(2*math.pi*(u+.35*t))-.008*math.exp(-((t-.5-.14*(u-.5))/.09)**2)+.0025*math.exp(-(((u-.72)/.1)**2+((t-.72)/.08)**2)))
             r=.075+(0 if low else h)
@@ -50,14 +50,18 @@ def integrate(B,e):
     e.mkdir(mode=0o700)
     with tempfile.TemporaryDirectory() as td:
         d=Path(td);l=d/"low.obj";l.write_bytes(mesh(True));l.chmod(0o400);low_sha=key(l.read_bytes())
-        for name,flat,offset in (("miss",False,1.),("flat",True,0.),("groove",False,0.)):
-            h=d/(name+"-high.obj");h.write_bytes(mesh(False,flat,offset));h.chmod(0o400)
+        for name,flat,offset in (("miss",False,1.),("partial",False,0.),("flat",True,0.),("groove",False,0.)):
+            h=d/(name+"-high.obj");h.write_bytes(mesh(False,flat,offset,partial=name=="partial"));h.chmod(0o400)
             hs=key(h.read_bytes());r=dict(schema="surface.mesh-pair.v1",low=dict(path=str(l),sha256=low_sha),high=dict(path=str(h),sha256=hs),
                  resolution=256,samples=48,cage_m=.014,ray_distance_m=.035,shading="smooth")
             raw=json.dumps(r).encode();q=d/(name+".json");q.write_bytes(raw);dst=e/(name+".zip")
             run=cli(q,raw,dst,B);(e/(name+'.log')).write_text(run.stdout+run.stderr)
-            if name=="miss":
-                assert run.returncode and "INCOMPLETE_PAIR_PROJECTION" in run.stdout and not dst.exists(),run.stdout
+            if name in ("miss","partial"):
+                assert run.returncode and not dst.exists(),run.stdout
+                match=re.search(r"INCOMPLETE_PAIR_PROJECTION: hit=(\d+)/(\d+)",run.stdout)
+                assert match is not None,run.stdout
+                hit,total=map(int,match.groups());assert total==256*256 and (hit==0 if name=="miss" else .3*total<hit<.85*total)
+                assert key(l.read_bytes())==low_sha and key(h.read_bytes())==hs
                 continue
             assert run.returncode==0,(run.stdout,run.stderr)
             data=json.loads(run.stdout)["data"];assert data["sha256"]==key(dst.read_bytes()) and not data["accepted"]

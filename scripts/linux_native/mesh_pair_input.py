@@ -6,7 +6,7 @@ from collections import defaultdict
 def need(test,msg):
     if not test:raise ValueError(msg)
 
-def parse(raw,low):
+def parse(raw,low,rect_islands=False):
     verts=[];uv=[];faces=[];face_uv=[];v_to_uv={}
     limit=40000 if low else 140000
     for line in raw.decode("utf-8-sig").splitlines():
@@ -32,7 +32,8 @@ def parse(raw,low):
                 v=value[0]-1;face.append(v)
                 if low:
                     t=value[1]-1;need(0<=t<len(uv),"UV index outside source")
-                    need(v_to_uv.setdefault(v,t)==t,"Single uncut UV chart required");tx.append(t)
+                    if not rect_islands:need(v_to_uv.setdefault(v,t)==t,"Single uncut UV chart required")
+                    tx.append(t)
             need(len(set(face))==len(face),"Degenerate face")
             faces.append(tuple(face));face_uv.append(tuple(tx))
         elif op in ("o","g"):
@@ -63,7 +64,7 @@ def parse(raw,low):
         for v in ns[remain.pop()]:
             if v not in seen:seen.add(v);remain.append(v)
     need(len(seen)==len(verts),"One connected mesh object required")
-    if low:
+    if low and not rect_islands:
         need(len(set(uv))==len(uv)==len(verts) and len(verts)-len(edges)+len(faces)==1 and abs(area-1)<1e-6,
              "A single full UV disk without overlaps, cuts or holes is required")
         sides=defaultdict(list)

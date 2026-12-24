@@ -3,6 +3,7 @@
 import hashlib,json,os,resource,shutil,stat,subprocess,sys,tempfile,time,zipfile
 from pathlib import Path
 from mesh_pair_input import need,parse
+from mesh_pair_uv_islands import SCHEMA,island_layout,verify_coverage_png
 from author import publish
 from periodic_bake_new import gate
 from surface_workflow.jobs import _pairs,encode,sha
@@ -43,9 +44,16 @@ def pair_resources(d,n):
 def bake(a):
     raw=pinned(a.request,".json",a.expected_sha256,1<<20)
     req=json.loads(raw.decode("utf-8-sig"),object_pairs_hook=_pairs);encode(req)
-    need(set(req)==set("schema low high resolution samples cage_m ray_distance_m shading".split()) and
-         req["schema"]=="surface.mesh-pair.v1" and req["shading"]=="smooth","Expected one smooth geometric pair")
+    need(isinstance(req,dict),"Expected one mesh-pair request object")
+    multi=req.get("schema")==SCHEMA
+    fields=set("schema low high resolution samples cage_m ray_distance_m shading".split())
+    if multi:fields.add("uv_padding_px")
+    need(set(req)==fields and req["schema"] in ("surface.mesh-pair.v1",SCHEMA) and
+         req["shading"]=="smooth","Expected one smooth geometric pair or explicit rectangular island atlas")
     n=req["resolution"];need(type(n)is int and n in (128,256,512,4096) and type(req["samples"]) is int and 8<=req["samples"]<=64,"128/256/512/4096 px and 8..64 samples")
+    if multi:
+        need(n in (128,256,512) and type(req["uv_padding_px"])is int and 4<=req["uv_padding_px"]<=64,
+             "Rectangular atlas opt-in supports 128/256/512 px and a 4..64 texel gutter")
     cage,ray=req["cage_m"],req["ray_distance_m"]
     need(all(type(v) in (float,int) and 0<v<=.5 for v in (cage,ray)) and ray>=cage,"Invalid metric projection distances")
     need(a.blender.is_absolute() and a.blender.is_file() and os.access(a.blender,os.X_OK),"Specify fixed trusted Blender")
@@ -59,8 +67,13 @@ def bake(a):
             d=Path(tmp);snap=dict(req);resources={}
             for k in ("low","high"):
                 row=req[k];need(set(row)=={"path","sha256"},"Both meshes must be explicitly pinned")
-                data=pinned(row["path"],".obj",row["sha256"],32<<20);parse(data,k=="low");(d/(k+".obj")).write_bytes(data)
-                snap[k]={"sha256":row["sha256"]};del data
+                data=pinned(row["path"],".obj",row["sha256"],32<<20)
+                parsed=parse(data,k=="low",rect_islands=multi and k=="low")
+                if multi and k=="low":
+                    layout=island_layout(*parsed,n,req["uv_padding_px"])
+                    (d/"uv-layout.json").write_bytes(encode(layout))
+                (d/(k+".obj")).write_bytes(data)
+                snap[k]={"sha256":row["sha256"]};del data,parsed
             (d/"request.json").write_bytes(encode(snap));worker=Path(__file__).with_name("mesh_pair_worker.py").resolve()
             def run(mode):
                 resources[mode]=pair_resources(d,n); started=time.monotonic(); pro=d/("profile-"+mode);pro.mkdir(mode=0o700)
@@ -73,10 +86,18 @@ def bake(a):
                       children_peak_rss_kib=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)
                 need(r.returncode==0,mode+": "+(r.stdout+r.stderr).decode(errors="replace")[-3000:])
             run("bake");report=json.loads((d/"bake.json").read_bytes())
-            need(report["coverage"]["hit"]==n*n and report["device"]=="CPU" and report["pass_types"]==["NORMAL","AO"],"Incomplete projection")
+            need(report["device"]=="CPU" and report["pass_types"]==["NORMAL","AO"],"Wrong bake device/pass")
+            if multi:
+                cov=report["coverage"]
+                need(report["uv_layout"]==layout and cov==dict(hit=layout["expected_hit"],total=layout["expected_hit"],
+                    image_total=n*n,unused=layout["unused"],unexpected=0),"Incomplete or unexpected island coverage")
+                need(verify_coverage_png(d/"coverage.png",layout)==layout["expected_hit"],"Wrong actual coverage map")
+            else:
+                need(report["coverage"]["hit"]==n*n,"Incomplete projection")
             maps=("normal.png","ao.png","coverage.png")
             for k in maps:need(sha(d/k)==report["maps"][k],"Wrong output map")
             archive=d/"result.zip"; allowed=set(maps)|{"request.json","bake.json","low.blend","reopen.json"}
+            if multi: allowed.add("uv-layout.json")
             with zipfile.ZipFile(archive,"x",zipfile.ZIP_DEFLATED) as z:
                 for f in sorted(allowed-{"reopen.json"}):z.write(d/f,f)
             for n0 in (*maps,"low.obj","high.obj"):(d/n0).unlink()
@@ -84,6 +105,7 @@ def bake(a):
             run("reopen");need(sha(d/"low.blend")==report["source_candidate_sha256"],"Candidate changed in verification");proof=json.loads((d/"reopen.json").read_bytes())
             need(proof["packed_normal"]==report["maps"]["normal.png"] and proof["packed_ao"]==report["maps"]["ao.png"]
                  and proof["mesh_uv_hash"]==report["mesh_uv_hash"] and proof["normal_linked"] and proof["ao_independent"],"Wrong packed receiver")
+            if multi: need(proof["uv_seams"]==layout["seam_edges"],"Changed seam edges")
             with zipfile.ZipFile(archive,"a",zipfile.ZIP_DEFLATED) as z:z.write(d/"reopen.json","reopen.json")
             with zipfile.ZipFile(archive) as z:
                 need(z.testzip() is None and set(z.namelist())==allowed and hashlib.sha256(z.read("low.blend")).hexdigest()==report["source_candidate_sha256"],"Wrong archive")

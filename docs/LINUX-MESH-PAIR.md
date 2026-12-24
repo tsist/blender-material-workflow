@@ -48,3 +48,18 @@ coverage requirements; its flat comparison is the 256 reference, not a second
 4K bake. See time, memory and free storage in the runner results, as well as
 pixel angular error, true +Y vs reversed-G comparison,
 AO in the valley and shoulders, and checks of both original OBJ inputs.
+
+For 2–16 positive, separated, pixel-aligned rectangular charts, see the separately opted-in [UV atlas request](LINUX-MESH-PAIR-ISLANDS.md). Its supported sizes are independent of the 4K full-disk test.
+
+
+Measured on the pinned public 5.3.0 Linux CPU build (2 threads, 48 samples):
+the single-chart groove projected all 262,144 texels at 512 and all
+16,777,216 texels at 4096. The 4K bake took 393.292 s in this runner; peak
+child RSS was 4,226,568 KiB (not a speed promise). Reopening compared both
+packed 4K images with the original linear 16-bit samples, all pixels, with
+less than 0.002 sample-code difference. Analytic tangent-normal error at
+4K was median 0.0703°, 95th percentile 1.0057°; negating green increased
+the groove median to 39.94°. Median groove-floor AO was 0.958, shoulders
+and the flat comparison 1.0. [Exact run and downloadable original sample](https://github.com/tsist/blender-material-workflow/actions/runs/51487954105).
+This does not qualify irregular/UDIM atlases, hard normals, arbitrary artist
+projects, AO compositing into base colour, or any production MU scene.
