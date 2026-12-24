@@ -72,6 +72,18 @@ def review(root,source,native='native-coverage.png',footprint='native-footprint.
     assert totals['certified_hits']==geometry['covered'] and totals['missing_centers']==totals['unexpected_raw']==totals['footprint_not_raw']==0
     assert totals['native_extra']==sum(sum(d.values()) for d in edge_counts)
     assert totals['footprint_extra']==sum(sum(d.values()) for d in foot_counts)
+    if 'rasterization' in rec:
+        declared=rec['rasterization']
+        assert declared['native_high_hit']==totals['native_hits'] and declared['native_footprint_hit']==totals['footprint_hits']
+        assert declared['certified_hit']==totals['certified_hits'] and declared['fringe_count']==totals['native_extra']
+        assert declared['high_equals_footprint'] and declared['center_missing']==declared['outside_footprint']==declared['footprint_outside_one_pixel']==0
+        for j,reported in enumerate(declared['fringe_by_island']):
+            l,r,b,t=rectangles[j];assert reported['rect_px']==[l,b,r,t]
+            dir_counts=dict(left=0,right=0,bottom=0,top=0,corners=0)
+            cardinal={'west':'left','east':'right','south':'bottom','north':'top'}
+            for label,count in reported['directions'].items():
+                dir_counts[cardinal[label] if label in cardinal else 'corners']+=count
+            assert dir_counts==edge_counts[j] and reported['count']==sum(edge_counts[j].values()),('receipt coordinates mismatch',j)
     return dict(resolution=n,independent_uv_geometry=geometry,island_rectangles=rectangles,threshold_codes=threshold,
                 native_code_range=raw_codes,footprint_code_range=foot_codes,totals=totals,
                 actual_extra_hits_by_island=edge_counts,actual_footprint_fringe_by_island=foot_counts,

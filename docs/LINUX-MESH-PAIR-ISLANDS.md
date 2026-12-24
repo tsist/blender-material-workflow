@@ -41,12 +41,11 @@ texel edges for the requested resolution. The supplied atlas is preserved,
 not regenerated. The receiver retains the source geometry, exact corner UV
 values, and marked actual seam edges.
 
-This first opt-in contract accepts 2–16 rectangular islands at 128/256/512
+This first opt-in contract accepts 2–16 rectangular islands at 128/256/512/4096
 pixels and explicit 4–64 texel perimeter gutters; each pair of rectangles
 must leave room for two gutters. It does not support concave free-form
 islands, arbitrary unwrap, mirrored/tiled/stacked charts, UDIM, open seam
-tips or actual multi-island 4K qualification. Do not infer those features
-from the original single-island command or an independent 4K test.
+tips. The 4096 mode requires the same host/cgroup 5 GiB available memory and 5 GiB working storage at every worker stage as the single-island 4K route. The 4096 multi-island capability must pass its separate representative real bake; do not infer it from a 512 atlas or an independent single-island 4K test.
 
 The UV topology proves a distinct pixel-centre domain. Even with zero margin,
 Blender may conservatively rasterize boundary edges. To measure this, bake the
@@ -78,3 +77,16 @@ Reopening and geometric coverage prove a numerical contract, not an artistic
 or renderer-specific acceptance of a production object.
 
 The Blender 5.3 source [rasterizes triangle edges conservatively before filling the triangle](https://github.com/blender/blender/blob/v5.3.0/source/blender/render/intern/bake.cc#L755-L809), separately from requested bake margin. This explains why a zero-margin request is not proof of exact centre coverage. The independent native low-only footprint and original high projection are retained and compared for this reason.
+
+
+The representative 4096 atlas test uses the same source geometry and UV
+rectangles as the validated 512 fixture. Their texel rectangles are
+[256,256,1792,3840] and [2304,256,3840,3840], with a 64-texel explicit
+gutter requirement. All 11,010,048 centre-domain pixels must be actual high
+hits; 5,767,168 texels are unassigned. The two native coverage maps and
+certified mask are verified streaming by scanline, and the receiver and
+normal/AO are independently checked. Use a previously measured 512 flat
+atlas as the negative texture reference; only one heavy 4096 relief sample
+is required for this bounded qualification.
+
+At 512 the [pinned official build](https://github.com/tsist/blender-material-workflow/actions/runs/51490526744) reported identical native high and independent low coverage (173,314 samples). Independent UV triangle rasterization identified 172,032 true centre hits, 90,112 unused. Each island contributed exactly 448 left, 192 bottom, and one corner outside-centre native samples: no missing or unexplained coordinates. The normal angular 95th percentile was 1.0081 degrees, and the paired seam residual 0.18785 degrees. The translated and partially trimmed high mesh were both rejected without publishing. This is zero margin, not an engine mipmap guarantee.

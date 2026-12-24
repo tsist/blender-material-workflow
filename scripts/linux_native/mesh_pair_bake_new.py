@@ -52,8 +52,8 @@ def bake(a):
          req["shading"]=="smooth","Expected one smooth geometric pair or explicit rectangular island atlas")
     n=req["resolution"];need(type(n)is int and n in (128,256,512,1024,2048,4096) and type(req["samples"]) is int and 8<=req["samples"]<=64,"128/256/512/1024/2048/4096 px and 8..64 samples")
     if multi:
-        need(n in (128,256,512) and type(req["uv_padding_px"])is int and 4<=req["uv_padding_px"]<=64,
-             "Rectangular atlas opt-in supports 128/256/512 px and a 4..64 texel gutter")
+        need(n in (128,256,512,4096) and type(req["uv_padding_px"])is int and 4<=req["uv_padding_px"]<=64,
+             "Rectangular atlas opt-in supports 128/256/512/4096 px and a 4..64 texel gutter")
     cage,ray=req["cage_m"],req["ray_distance_m"]
     need(all(type(v) in (float,int) and 0<v<=.5 for v in (cage,ray)) and ray>=cage,"Invalid metric projection distances")
     need(a.blender.is_absolute() and a.blender.is_file() and os.access(a.blender,os.X_OK),"Specify fixed trusted Blender")

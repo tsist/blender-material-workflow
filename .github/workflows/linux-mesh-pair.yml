@@ -87,6 +87,14 @@ jobs:
           unzip -p "$D/report/large-4096/groove.zip" low.blend > "$D/display-receiver/4k.blend"
           "$D/blender-5.3.0-linux-x64/blender" -b -t 2 --factory-startup --offline-mode --disable-autoexec --python-exit-code 5 \
             --python scripts/linux_native/mesh_pair_shading_comparison.py -- "$D/display-receiver/4k.blend" "$D/report/look"
+      - name: Keep the matched normal-map comparison as four small images
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: curved-mesh-shading-four-views
+          path: ${{ runner.temp }}/surface-mesh-pair-ci/report/look/
+          if-no-files-found: warn
+          retention-days: 5
       - name: Keep public inputs, genuine baked PNGs, Blender receivers and quantitative checks
         if: always()
         uses: actions/upload-artifact@v4
@@ -95,5 +103,6 @@ jobs:
           path: |
             ${{ runner.temp }}/surface-mesh-pair-ci/blender-version.txt
             ${{ runner.temp }}/surface-mesh-pair-ci/report/
+            !${{ runner.temp }}/surface-mesh-pair-ci/report/look/**
           if-no-files-found: warn
           retention-days: 5

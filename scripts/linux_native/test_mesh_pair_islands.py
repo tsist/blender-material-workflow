@@ -86,6 +86,12 @@ class InputTests(unittest.TestCase):
         for case,why in cases:
             with self.subTest(why=why):
                 with self.assertRaisesRegex(ValueError,why):layout(case)
+    def test_4k_expected_domain(self):
+        proof=island_layout(*parse(low_fixture(),True,rect_islands=True),4096,64)
+        self.assertEqual([r["rect_px"] for r in proof["charts"]],
+                         [[256,256,1792,3840],[2304,256,3840,3840]])
+        self.assertEqual((proof["expected_hit"],proof["unused"],len(proof["seam_edges"])),(11010048,5767168,8))
+        self.assertEqual(sum(sum(row) for row in expected_rows(proof)),11010048)
     def test_geometric_vertex_pinch(self):
         # Two separate quads touch only at their common geometry vertex; the
         # inherited edge-manifold check alone permits that pinch.
@@ -171,7 +177,7 @@ f 1/5 5/6 6/7 7/8
             old=make_request(low,high,schema="surface.mesh-pair.v1");del old["uv_padding_px"]
             req.write_text(json.dumps(old));res=cli(req,dest,"/bin/false")
             self.assertNotEqual(res.returncode,0);self.assertIn("Single uncut UV chart",res.stdout);self.assertFalse(dest.exists())
-            for arg,reason in ((dict(uv_padding_px=2),"gutter"), (dict(resolution=4096),"512"),
+            for arg,reason in ((dict(uv_padding_px=2),"gutter"), (dict(resolution=8192),"4096"),(dict(resolution=1024),"Rectangular atlas"),
                                (dict(uv_padding_px=float("nan")),"Out of range")):
                 req.write_text(json.dumps(make_request(low,high,**arg)))
                 res=cli(req,dest,"/bin/false")
