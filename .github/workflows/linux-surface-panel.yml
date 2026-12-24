@@ -1,0 +1,91 @@
+name: Linux Surface interactive catalog
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  software-window:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify exact candidate
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED"
+      - name: Set up an isolated software-rendered X11 screen
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth xdotool mesa-utils libgl1-mesa-dri python3-pil tesseract-ocr-chi-sim fonts-noto-cjk
+      - name: Fetch the exact official Linux Blender 5.3.0 build
+        shell: bash
+        run: |
+          set -euo pipefail
+          D="$RUNNER_TEMP/surface-window"; mkdir -m 700 "$D"
+          test "$(awk '/^MemAvailable:/{print $2}' /proc/meminfo)" -ge 2097152
+          test "$(df -Pk "$D" | awk 'NR==2{print $4}')" -ge 3145728
+          for host in https://mirror.blender.org/release https://mirrors.ocf.berkeley.edu/blender/release https://download.blender.org/release; do
+            if curl -fsSL --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 140 --max-filesize 406944100 "$host/Blender5.3/blender-5.3.0-linux-x64.tar.xz" -o "$D/blender.tar.xz" &&
+               test "$(stat -c %s "$D/blender.tar.xz")" = 406944100 &&
+               echo "dacb8264197a3f7fda6001285a5a506fc97ee943881261c2c3bd63c882f22e05  $D/blender.tar.xz" | sha256sum --check --strict; then
+              verified=1; break
+            fi
+          done
+          test "${verified:-0}" = 1
+          tar -xJf "$D/blender.tar.xz" --no-same-owner -C "$D"
+          "$D/blender-5.3.0-linux-x64/blender" --version > "$D/version.txt"
+          grep -Fx 'Blender 5.3.0' "$D/version.txt"
+          grep -F 'build hash: 02f0899d78e3' "$D/version.txt"
+      - name: Click the real catalog and finish controls; reopen the saved file separately
+        timeout-minutes: 8
+        shell: bash
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          GALLIUM_DRIVER: llvmpipe
+          LP_NUM_THREADS: '2'
+          OMP_NUM_THREADS: '1'
+          SURFACE_GUI_FIXTURE: '1'
+          PYTHONUNBUFFERED: '1'
+        run: |
+          set -euo pipefail
+          umask 077
+          D="$RUNNER_TEMP/surface-window"; export D
+          B="$D/blender-5.3.0-linux-x64/blender"; export B
+          private="$D/profile"; mkdir -m 700 -p "$private" "$D/report" "$D/test/exports"
+          export BLENDER_USER_RESOURCES="$private/blender" HOME="$private"
+          export XDG_CONFIG_HOME="$private/config" XDG_DATA_HOME="$private/data" XDG_CACHE_HOME="$private/cache"
+          export S="$PWD/scripts/linux_extension" E="$D/report" T="$D/test"
+          touch "$T/fixture-owner"
+          python3 -B scripts/build_release.py --output "$D/dist"
+          python3 -B scripts/build_release.py --output "$D/dist" --verify
+          "$B" -b -t 1 --offline-mode --disable-autoexec -c extension install-file -r user_default --enable "$D"/dist/surface_workflow-*.zip
+          "$B" -b -t 1 --offline-mode --disable-autoexec --python-exit-code 37 --python "$S/gui_worker.py" -- fixture "$T"
+          xvfb-run -a -s "-screen 0 1600x1000x24 -nolisten tcp +extension GLX" bash -eu -o pipefail <<'WINDOW'
+          glxinfo -B | tee "$E/software-gl.txt"
+          "$B" -W -t 2 --gpu-backend opengl --offline-mode --disable-autoexec --python-exit-code 37 --python "$S/gui_worker.py" -- ui "$T" >"$E/display.log" 2>&1 &
+          blender_pid=$!
+          trap 'kill "$blender_pid" 2>/dev/null || true' EXIT
+          /usr/bin/python3 -B "$S/gui_driver.py" "$T" "$E"
+          wait "$blender_pid"
+          WINDOW
+          mkdir -m 700 "$D/hidden"
+          mv "$T/catalog" "$T/original-maps" "$D/hidden/"
+          "$B" -b "$T/display-result.blend" -t 1 --offline-mode --disable-autoexec --python-exit-code 37 --python "$S/gui_worker.py" -- reopen "$T"
+          cp "$T/reopen.json" "$E/reopen.json"
+          cat "$E/window.json" "$E/reopen.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-surface-real-window
+          path: |
+            ${{ runner.temp }}/surface-window/report/*.png
+            ${{ runner.temp }}/surface-window/report/*.json
+            ${{ runner.temp }}/surface-window/report/*.log
+            ${{ runner.temp }}/surface-window/report/software-gl.txt
+            ${{ runner.temp }}/surface-window/version.txt
+          retention-days: 5
+          if-no-files-found: warn
