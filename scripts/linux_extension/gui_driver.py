@@ -153,7 +153,17 @@ def main(root, evidence):
         if yexp is None: raise RuntimeError(f"Export label not found: {rows}")
         screenshot("05-gain")
         move_click(panel[0]+r[2]*.48,yexp)
-        s=wait(lambda s:s.get("chooser"),"native file chooser")
+        try:
+            s=wait(lambda s:s.get("chooser"),"native file chooser",timeout=4)
+        except RuntimeError:
+            # The Return that commits a numeric field may consume the next
+            # click when focus is still leaving the field. Retry only on the
+            # same visible named button, never run the operator indirectly.
+            if status().get("chooser") or "FILE_BROWSER" in status().get("editor_types",[]):
+                raise
+            x("mousemove",int(panel[0]+20),int(yexp-15))
+            move_click(panel[0]+r[2]*.48,yexp)
+            s=wait(lambda s:s.get("chooser"),"native file chooser after focus correction")
         screenshot("06-file-chooser")
         # The observer has set only the disposable destination path. Confirm
         # using the native chooser's Return binding, not export_finish(EXEC).

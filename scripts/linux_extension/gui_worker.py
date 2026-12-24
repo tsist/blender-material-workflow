@@ -80,6 +80,9 @@ def ui():
     area = next(a for a in main.screen.areas if a.type == "VIEW_3D")
     area.spaces.active.show_region_ui = True
     view = bpy.context.preferences.view
+    # No physical desktop/window manager is assumed. Blender exposes SCREEN as
+    # a normal file-browser preference for a single-window workstation.
+    view.filebrowser_display_type = "SCREEN"
     view.show_splash = False
     view.show_tooltips = False
     state = wm.surface_builtin
@@ -94,8 +97,10 @@ def ui():
         try:
             if time.monotonic()-start > 155:
                 raise RuntimeError("Timed out in real Blender GUI")
-            reg = next(r for r in area.regions if r.type == "UI")
-            if reg.active_panel_category != "Surface":
+            # Maximized file browsing temporarily replaces the screen/region.
+            browsers = [(w,a) for w in wm.windows for a in w.screen.areas if a.type=="FILE_BROWSER"]
+            reg = next((r for r in area.regions if r.type == "UI"),None)
+            if not browsers and reg and reg.active_panel_category != "Surface":
                 try:
                     reg.active_panel_category = "Surface"
                 except (TypeError, RuntimeError):
@@ -104,7 +109,6 @@ def ui():
             ob = bpy.data.objects["Cube"]
             mat = ob.active_material
             mine = [m.name for m in bpy.data.materials if m.get("surface_builtin_id") == MATERIAL]
-            browsers = [(w,a) for w in wm.windows for a in w.screen.areas if a.type=="FILE_BROWSER"]
             file_ready = False
             if browsers:
                 _, a = browsers[0]
@@ -118,7 +122,8 @@ def ui():
                     if mat and controls.META in mat else None)
             data = dict(category=state.category, asset=state.asset, materials=mine, active=mat.name if mat else "",
                         gain=gain, renderer=renderer, window=[main.width,main.height],
-                        region=[reg.x,reg.y,reg.width,reg.height], category_tab=reg.active_panel_category,
+                        region=[reg.x,reg.y,reg.width,reg.height] if reg else [], category_tab=reg.active_panel_category if reg else "",
+                        editor_types=[a.type for w in wm.windows for a in w.screen.areas],
                         chooser=file_ready, pid=os.getpid())
             write_json(root/"ui.json", data)
             if (root/"save-request").exists():
