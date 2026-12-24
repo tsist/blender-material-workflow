@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """A real connected geometric pair, seam-split into two padded UV rectangles."""
-import argparse,hashlib,json,os,struct,subprocess,sys,tempfile,unittest,zipfile,zlib
+import argparse,hashlib,json,os,re,struct,subprocess,sys,tempfile,unittest,zipfile,zlib
 from pathlib import Path
 from mesh_pair_input import parse
-from mesh_pair_uv_islands import SCHEMA,island_layout,expected_rows,verify_coverage_png
+from mesh_pair_uv_islands import SCHEMA,island_layout,expected_rows,verify_coverage_png,certify
 from test_mesh_pair import mesh
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -35,6 +35,16 @@ def low_fixture(rects=RECTS,mirror=False,partial_seam=False):
         coords=[(a%width,a//width) for a in f]
         lines.append("f "+" ".join("%d/%d"%(a+1,lookup[chart,i,j]) for a,(i,j) in zip(f,coords)))
     return ("\n".join(xyz+uv+lines)+"\n").encode()
+
+def partial_high():
+    # Real connected subset of the already designed high mesh: remove every
+    # face and unused vertex beyond column 40 of the 64-cell high. The
+    # receiver still spans the whole cylinder, with two unchanged UV islands.
+    vertices,_,faces,_=parse(mesh(False),False)
+    keep=[f for f in faces if all(v%65<=40 for v in f)]
+    used=sorted({v for f in keep for v in f});index={v:i+1 for i,v in enumerate(used)}
+    return ("\n".join(["v %.12g %.12g %.12g"%vertices[i] for i in used]+
+             ["f "+" ".join(str(index[i]) for i in f) for f in keep])+"\n").encode()
 
 def layout(raw, padding=PADDING):
     return island_layout(*parse(raw,True,rect_islands=True),N,padding)
@@ -115,8 +125,45 @@ f 1/5 5/6 6/7 7/8
             for x,y,replace in ((32,32,0),(240,40,1)):
                 changed=rows.copy();row=bytearray(changed[y]);row[x]=replace;changed[y]=bytes(row)
                 file.write_bytes(png_for(changed))
-                with self.assertRaisesRegex(ValueError,"coverage pixels differ"):
+                with self.assertRaisesRegex(ValueError,"(?i)coverage pixels differ"):
                     verify_coverage_png(file,proof)
+    def test_calibrated_native_footprint_contract(self):
+        proof=layout(low_fixture());center=list(expected_rows(proof))
+        def png_for(rows):
+            def chunk(tag,data):return struct.pack(">I",len(data))+tag+data+struct.pack(">I",zlib.crc32(tag+data))
+            pix=b"".join(b"\0"+bytes(v for slot in row for v in (255*slot,255*slot)) for row in rows[::-1])
+            return b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",N,N,16,0,0,0,0))+chunk(b"IDAT",zlib.compress(pix))+chunk(b"IEND",b"")
+        def change(rows,x,y,code):
+            new=rows.copy(); row=bytearray(new[y]);row[x]=code;new[y]=bytes(row);return new
+        # These tiny synthetic maps test the gate only; no actual bake or
+        # coverage claim is supplied by the test. The real CI invokes Blender.
+        good=center.copy()
+        for x0,y0,x1,y1 in RECTS:
+            for y in range(y0,y1+1):
+                row=bytearray(good[y]);row[x0:x1+1]=b"\1"*(x1-x0+1);good[y]=bytes(row)
+        with tempfile.TemporaryDirectory() as folder:
+            p=Path(folder);hi=p/"native-coverage.png";fp=p/"native-footprint.png";out=p/"coverage.png"
+            def run(h,l,output=None,existing=None):
+                hi.write_bytes(png_for(h));fp.write_bytes(png_for(l))
+                return certify(hi,fp,proof,output=output,existing=existing)
+            report=run(good,good,output=out);self.assertEqual(report["fringe_count"],1282)
+            self.assertEqual(report["certified_hit"],172032)
+            self.assertEqual(verify_coverage_png(out,proof),172032)
+            self.assertEqual(run(good,good,existing=out),report)
+            # Rejected despite the same valid interior or even the same total:
+            cases=[
+                (change(good,32,32,0),good,"misses a geometric centre"),
+                (change(good,31,38,1),good,"outside calibrated"),
+                (change(good,226,38,1),change(good,226,38,1),"outside verified"),
+                (change(good,224,40,0),good,"disagree at the fringe"),
+                (good,change(good,32,32,0),"misses a geometric centre"),
+            ]
+            for raw,foot,reason in cases:
+                with self.assertRaisesRegex(ValueError,reason):run(raw,foot,existing=out)
+            out.write_bytes(png_for(good))
+            with self.assertRaisesRegex(ValueError,"not actual high coverage intersected"):
+                run(good,good,existing=out)
+
     def test_legacy_schema_and_new_invalid_request_do_not_publish(self):
         with tempfile.TemporaryDirectory() as folder:
             d=Path(folder); low=d/"low.obj"; high=d/"high.obj"; low.write_bytes(low_fixture());high.write_bytes(mesh(False))
@@ -133,9 +180,9 @@ f 1/5 5/6 6/7 7/8
 def fixtures(folder):
     folder.mkdir(mode=0o700,parents=False,exist_ok=False)
     lo=folder/"source-low.obj";lo.write_bytes(low_fixture());lo.chmod(0o400)
-    for label,flat,offset in (("relief",False,0.),("flat",True,0.),("miss",False,1.)):
+    for label,flat,offset in (("relief",False,0.),("flat",True,0.),("miss",False,1.),("partial",False,0.)):
         hi=folder/("source-"+label+"-high.obj")
-        hi.write_bytes(mesh(False,flat,offset));hi.chmod(0o400)
+        hi.write_bytes(partial_high() if label=="partial" else mesh(False,flat,offset));hi.chmod(0o400)
         q=folder/(label+".json");q.write_text(json.dumps(make_request(lo,hi)),encoding="utf8")
     (folder/"expected-layout.json").write_text(json.dumps(layout(lo.read_bytes()),indent=2),encoding="utf8")
 
@@ -143,13 +190,18 @@ def integration(blender,evidence):
     evidence.mkdir(mode=0o700)
     fixture=evidence/"public-fixture";fixtures(fixture)
     original={p.name:(key(p.read_bytes()),p.stat().st_mode&0o777) for p in fixture.glob("*.obj")}
-    for label in ("miss","flat","relief"):
+    for label in ("miss","partial","flat","relief"):
         req=fixture/(label+".json");output=evidence/(label+".zip")
         run=cli(req,output,blender);(evidence/(label+".log")).write_text(run.stdout+"\n"+run.stderr)
-        if label=="miss":
-            need(run.returncode!=0 and "INCOMPLETE_ISLAND_PROJECTION" in run.stdout+run.stderr and not output.exists(),
-                 "Translated high must actually fail coverage");continue
-        need(run.returncode==0,"Actual atlas projection failed, see "+label+".log")
+        if label in ("miss","partial"):
+            count=re.search(r"INCOMPLETE_ISLAND_PROJECTION: missing=(\d+)",run.stdout+run.stderr)
+            need(run.returncode!=0 and count is not None and not output.exists(),
+                 "Translated or partial high must actually fail centre coverage")
+            observed=int(count.group(1))
+            need(observed==172032 if label=="miss" else 0<observed<172032,
+                 "Negative control did not measure the intended complete/partial miss")
+            continue
+        need(run.returncode==0,"Actual atlas projection failed in "+label+": "+(run.stdout+run.stderr)[-3500:])
         rec=json.loads(run.stdout)["data"]
         need(rec["sha256"]==key(output.read_bytes()) and not rec["accepted"],"Wrong output archive")
         need(rec["bake"]["coverage"]==dict(hit=172032,total=172032,image_total=262144,unused=90112,unexpected=0),
@@ -157,11 +209,13 @@ def integration(blender,evidence):
         got=evidence/label;got.mkdir(mode=0o700)
         with zipfile.ZipFile(output) as z:
             need(set(z.namelist())=={"coverage.png","ao.png","normal.png","low.blend","request.json",
-                 "reopen.json","bake.json","uv-layout.json"} and z.testzip() is None,"Wrong native archive")
+                 "reopen.json","bake.json","uv-layout.json","native-coverage.png","native-footprint.png"} and z.testzip() is None,"Wrong native archive")
             for name in z.namelist():(got/name).write_bytes(z.read(name))
         actual=json.loads((got/"uv-layout.json").read_bytes())
         need(actual==layout((fixture/"source-low.obj").read_bytes()),"Wrong UV layout proof")
-        need(verify_coverage_png(got/"coverage.png",actual)==172032,"Wrong exact native coverage")
+        real=certify(got/"native-coverage.png",got/"native-footprint.png",actual,existing=got/"coverage.png")
+        need(verify_coverage_png(got/"coverage.png",actual)==172032 and real==rec["bake"]["rasterization"],
+             "Wrong actual calibrated or certified coverage")
         previous=key(output.read_bytes());reject=cli(req,output,blender)
         need(reject.returncode!=0 and key(output.read_bytes())==previous,"Overwrite happened")
     need(original=={p.name:(key(p.read_bytes()),p.stat().st_mode&0o777) for p in fixture.glob("*.obj")},

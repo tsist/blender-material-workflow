@@ -29,7 +29,7 @@ and add the explicit uv_padding_px field:
   --output /absolute/private/new-atlas.zip
 ```
 
-The low mesh is a connected manifold of smooth triangles/quads with positive
+The low mesh must have connected manifold geometric vertex fans and consist of smooth triangles/quads with positive
 OBJ indices; it may reuse one geometric vertex at distinct UV corners only
 through explicitly cut, fully split seam edges. Each island must be an
 oriented topological disk with manifold vertex fans, simple convex rectangle
@@ -48,17 +48,27 @@ islands, arbitrary unwrap, mirrored/tiled/stacked charts, UDIM, open seam
 tips or actual multi-island 4K qualification. Do not infer those features
 from the original single-island command or an independent 4K test.
 
-Coverage is derived before baking from the UV topology and aligned rectangle
-interiors. The actual native Cycles coverage pass must match this expected
-domain exactly, with no missing active texels or hit in unoccupied space.
-The host separately decodes the actual 16-bit coverage PNG and compares every
-sample to the UV proof. Normal and AO are actual Cycles selected-to-active
-passes at margin zero; no fake fill or padding is written and only
-coverage.png identifies valid samples. Blank texels are raw bake values, not
-missing hits. This is not an edge-dilation or mip-map filter safety guarantee;
+The UV topology proves a distinct pixel-centre domain. Even with zero margin,
+Blender may conservatively rasterize boundary edges. To measure this, bake the
+same low mesh alone with its unchanged UV, white EMIT, zero margin. Preserve
+native-footprint.png and the separate actual high projection native-coverage.png
+unaltered (16-bit). The native footprint must cover every geometric centre,
+and extras may lie only one pixel adjacent to the proven real rectangle edge.
+A successful native high projection must cover that calibrated footprint
+exactly, including every valid centre. Record real fringe counts, direction
+and coordinate bounds per island; reject any raw hit outside the footprint,
+a missing centre or a footprint/high disparity. The derived coverage.png
+certifies only actual high hits intersected with the independent centre domain.
+It is not the unmodified native map, and no missing coverage is invented.
+The host independently redecodes all three actual PNGs by scanline and
+checks their relationship. Normal and AO are actual Cycles selected-to-active
+passes at zero margin with their raw pixels unchanged; certified coverage.png
+identifies valid samples, not the native conservative fringe or unassigned
+texels. Blank texels are raw bake values, not missing hits. This is not an edge-dilation or mip-map filter safety guarantee;
 if required for delivery, implement and validate a distinct gutter expansion
 without modifying the actual coverage mask or claiming added geometry hits.
 
+The archive records all three separately named coverage maps and the measured native fringe.
 The new archive contains the low mesh with its original UV and packed actual
 tangent-space OpenGL +Y normal and independent AO. The independent
 reopen verifies the geometry, UV and seam signature and packed map hashes
@@ -66,3 +76,5 @@ with original OBJ and external PNG files absent. The uv-layout.json records
 rectangles, exact expected count, reserved empty texels and true seam edges.
 Reopening and geometric coverage prove a numerical contract, not an artistic
 or renderer-specific acceptance of a production object.
+
+The Blender 5.3 source [rasterizes triangle edges conservatively before filling the triangle](https://github.com/blender/blender/blob/v5.3.0/source/blender/render/intern/bake.cc#L755-L809), separately from requested bake margin. This explains why a zero-margin request is not proof of exact centre coverage. The independent native low-only footprint and original high projection are retained and compared for this reason.

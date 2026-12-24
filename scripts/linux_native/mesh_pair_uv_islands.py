@@ -86,9 +86,9 @@ def chart(uv,faces,ids,n,padding):
         lo0,hi0=(ymin,ymax) if axis==0 else (xmin,xmax)
         end=lo0
         for lo,hi in sorted(row):
-            need(abs(lo-end)<1e-9 and hi>lo,"Overlapping or incomplete island side")
+            need(lo==end and hi>lo,"Overlapping or incomplete island side")
             end=hi
-        need(abs(end-hi0)<1e-9,"Incomplete island rectangle boundary")
+        need(end==hi0,"Incomplete island rectangle boundary")
     need(abs(math.fsum(signed_area)-(xmax-xmin)*(ymax-ymin))<1e-9,
          "Island triangle area differs from rectangle area")
     pixels=tuple(round(n*x) for x in rect)
@@ -170,42 +170,156 @@ def island_layout(vertices,uv,geo_faces,face_uv,n,padding):
                 charts=charts,expected_hit=covered,unused=n*n-covered,
                 seam_edges=[list(e) for e,a,b in sorted(seam)])
 
-def expected_rows(layout):
+def expected_row(layout,y,png=False):
     n=layout["resolution"]
-    for y in range(n):
-        mask=bytearray(n)
-        for c in layout["charts"]:
-            x0,y0,x1,y1=c["rect_px"]
-            if y0<=y<y1: mask[x0:x1]=b"\1"*(x1-x0)
-        yield bytes(mask)
+    scale=2 if png else 1
+    mask=bytearray(n*scale)
+    for c in layout["charts"]:
+        x0,y0,x1,y1=c["rect_px"]
+        if y0<=y<y1:
+            mask[x0*scale:x1*scale]=(b"\xff\xff" if png else b"\1")*(x1-x0)
+    return bytes(mask)
+
+def expected_rows(layout):
+    for y in range(layout["resolution"]):yield expected_row(layout,y)
+
+def coverage_rows(path,n):
+    """Yield every actual PNG16 native/certified row, top to bottom, bounded."""
+    stride=1+2*n;count=0;seen_header=False;seen_idat=False
+    dec=zlib.decompressobj();pending=bytearray()
+    def exact(stream,size):
+        data=stream.read(size)
+        need(len(data)==size,"Truncated coverage PNG")
+        return data
+    with path.open("rb") as stream:
+        need(exact(stream,8)==b"\x89PNG\r\n\x1a\n","Invalid coverage PNG")
+        while True:
+            length,tag=struct.unpack(">I4s",exact(stream,8));crc=zlib.crc32(tag)
+            if tag==b"IHDR":
+                need(not seen_header and not seen_idat and length==13,"Invalid coverage PNG header")
+                data=exact(stream,length);crc=zlib.crc32(data,crc)
+                need(struct.unpack(">IIBBBBB",data)==(n,n,16,0,0,0,0),"Wrong coverage PNG shape")
+                seen_header=True
+            elif tag==b"IDAT":
+                need(seen_header and not dec.eof,"Unexpected coverage IDAT")
+                seen_idat=True;left=length
+                while left:
+                    part=exact(stream,min(left,1<<20));left-=len(part);crc=zlib.crc32(part,crc)
+                    while part:
+                        decoded=dec.decompress(part,stride*32);part=dec.unconsumed_tail
+                        need(not dec.unused_data,"Trailing coverage stream")
+                        pending.extend(decoded);pos=0
+                        while len(pending)-pos>=stride:
+                            need(count<n and pending[pos]==0,"Wrong coverage scanline or filter")
+                            row=bytes(pending[pos+1:pos+stride])
+                            high,low=row[::2],row[1::2]
+                            need(high==low and high.count(0)+high.count(255)==n,
+                                 "Coverage must contain actual 0 or 65535 codes only")
+                            yield high
+                            pos+=stride;count+=1
+                        if pos:del pending[:pos]
+                if dec.eof:need(not pending,"Wrong coverage scanline length")
+            elif tag==b"IEND":
+                need(length==0 and seen_header and seen_idat and dec.eof and not dec.unused_data
+                     and not dec.unconsumed_tail and not pending and count==n,"Incomplete coverage stream")
+                need(crc==struct.unpack(">I",exact(stream,4))[0] and stream.read(1)==b"",
+                     "Coverage end CRC/trailing bytes")
+                return
+            else:raise ValueError("Unexpected coverage PNG metadata")
+            need(crc==struct.unpack(">I",exact(stream,4))[0],"Coverage PNG CRC")
 
 def verify_coverage_png(path,layout):
-    """Host-side decode of actual native mask, not a generated replacement."""
-    raw=path.read_bytes();n=layout["resolution"];i=8;tags=[];data=[]
-    need(raw[:8]==b"\x89PNG\r\n\x1a\n","Invalid native coverage PNG")
-    while i+12<=len(raw):
-        length,tag=struct.unpack_from(">I4s",raw,i)
-        need(i+12+length<=len(raw),"Truncated coverage PNG")
-        body=raw[i+8:i+8+length]
-        need(zlib.crc32(tag+body)==struct.unpack_from(">I",raw,i+8+length)[0],"Coverage PNG CRC")
-        tags.append(tag)
-        if tag==b"IHDR":
-            need(struct.unpack(">IIBBBBB",body)==(n,n,16,0,0,0,0),"Wrong coverage PNG shape")
-        elif tag==b"IDAT":data.append(body)
-        elif tag==b"IEND":need(not body,"Bad coverage end")
-        else:raise ValueError("Unexpected native coverage metadata")
-        i+=12+length
-    need(tags and tags[0]==b"IHDR" and tags[-1]==b"IEND" and set(tags[1:-1])=={b"IDAT"} and i==len(raw),
-         "Invalid native coverage PNG chunks")
-    stride=1+2*n;dec=zlib.decompressobj();pixels=dec.decompress(b"".join(data),n*stride+1)
-    need(len(pixels)==n*stride and dec.eof and not dec.unused_data and not dec.unconsumed_tail,"Bad coverage PNG scanline length")
-    actual=0
-    for y,row in enumerate(expected_rows(layout)):
-        i=(n-1-y)*stride
-        need(pixels[i]==0,"Native coverage must have unfiltered PNG rows")
-        content=pixels[i+1:i+stride]
-        expected=bytes(x for slot in row for x in (255*slot,255*slot))
-        need(content==expected,"Native coverage pixels differ from proven UV layout")
-        actual+=sum(row)
+    """Verify the explicit *certified centre-domain* map independently."""
+    n=layout["resolution"];actual=0
+    for i,row in enumerate(coverage_rows(path,n)):
+        y=n-1-i;expected=expected_row(layout,y,png=True)[::2]
+        need(row==expected,"Coverage pixels differ from proven UV layout")
+        actual+=row.count(255)
     need(actual==layout["expected_hit"],"Coverage count differs")
     return actual
+
+def envelope_row(layout,y):
+    n=layout["resolution"];mask=bytearray(n)
+    for c in layout["charts"]:
+        x0,y0,x1,y1=c["rect_px"]
+        if y0-1<=y<=y1:mask[x0-1:x1+1]=b"\xff"*(x1-x0+2)
+    return bytes(mask)
+
+def _count(bits):return bits.bit_count()//8
+
+def _chunk(f,tag,data):
+    f.write(struct.pack(">I",len(data)));f.write(tag);f.write(data)
+    f.write(struct.pack(">I",zlib.crc32(data,zlib.crc32(tag))))
+
+def certify(native,footprint,layout,output=None,existing=None):
+    """Check two real unmodified native maps and derive the centre-domain map.
+
+    The low-only EMIT footprint is calibrated with the *same* low geometry,
+    UV and zero margin. A successful complete high projection must match
+    that raw footprint exactly. The certified map never invents a hit.
+    """
+    need((output is None)!=(existing is None),"Choose one new certified output or existing map verification")
+    n=layout["resolution"]
+    high=coverage_rows(native,n);low=coverage_rows(footprint,n)
+    cert=coverage_rows(existing,n) if existing is not None else None
+    writer=None;compress=None
+    summary=[dict(rect_px=c["rect_px"],count=0,coordinates_bounds=None,examples=[],directions={})
+             for c in layout["charts"]]
+    raw_hit=footprint_hit=valid_hit=fringe_count=0
+    try:
+        if output is not None:
+            writer=output.open("xb")
+            writer.write(b"\x89PNG\r\n\x1a\n")
+            _chunk(writer,b"IHDR",struct.pack(">IIBBBBB",n,n,16,0,0,0,0))
+            compress=zlib.compressobj(4)
+        for i in range(n):
+            y=n-1-i
+            hi=next(high);fp=next(low)
+            center=expected_row(layout,y,png=True)[::2]
+            envelope=envelope_row(layout,y)
+            hx,lx,cx,ex=(int.from_bytes(q,"little") for q in (hi,fp,center,envelope))
+            need(not (cx&~lx),"Native low footprint misses a geometric centre")
+            need(not (lx&~ex),"Native low footprint outside verified one-pixel geometric boundary")
+            need(not (cx&~hx),"Native high projection misses a geometric centre")
+            need(not (hx&~lx),"Native high coverage outside calibrated low footprint")
+            need(hx==lx,"Native high and calibrated footprint disagree at the fringe")
+            raw_hit+=_count(hx);footprint_hit+=_count(lx);valid=hx&cx;valid_hit+=_count(valid)
+            fringe=lx&~cx;fringe_count+=_count(fringe)
+            if fringe:
+                # The actual extra coordinates are partitioned by independently
+                # proven rectangle and boundary direction. Rect envelopes
+                # cannot overlap because the minimum inter-island gutter is 8.
+                fringe_row=fringe.to_bytes(n,"little")
+                for chart,stats in zip(layout["charts"],summary,strict=True):
+                    x0,y0,x1,y1=chart["rect_px"]
+                    if not y0-1<=y<=y1:continue
+                    for x in range(x0-1,x1+1):
+                        if not fringe_row[x]:continue
+                        direction=("-".join(v for v,test in (("south",y<y0),("north",y>=y1),("west",x<x0),("east",x>=x1)) if test))
+                        need(bool(direction),"Unexpected interior fringe pixel")
+                        stats["directions"][direction]=stats["directions"].get(direction,0)+1;stats["count"]+=1
+                        old=stats["coordinates_bounds"]
+                        stats["coordinates_bounds"]=[x,y,x,y] if old is None else [min(old[0],x),min(old[1],y),max(old[2],x),max(old[3],y)]
+                        if len(stats["examples"])<12:stats["examples"].append([x,y])
+            certified=valid.to_bytes(n,"little")
+            if cert is not None:need(next(cert)==certified,"Certified map is not actual high coverage intersected with true centre domain")
+            if writer is not None:
+                row=bytearray(2*n);row[::2]=certified;row[1::2]=certified
+                payload=compress.compress(b"\0"+row)
+                if payload:_chunk(writer,b"IDAT",payload)
+        need(next(high,None) is None and next(low,None) is None and
+             (cert is None or next(cert,None) is None),"Coverage decoder returned extra rows")
+        need(valid_hit==layout["expected_hit"] and raw_hit==footprint_hit==valid_hit+fringe_count and
+             sum(q["count"] for q in summary)==fringe_count,"Coverage counts differ")
+        if writer is not None:
+            payload=compress.flush()
+            if payload:_chunk(writer,b"IDAT",payload)
+            _chunk(writer,b"IEND",b"")
+    finally:
+        if writer is not None:writer.close()
+        high.close();low.close()
+        if cert is not None:cert.close()
+    return dict(native_high_hit=raw_hit,native_footprint_hit=footprint_hit,
+                certified_hit=valid_hit,fringe_count=fringe_count,fringe_by_island=summary,
+                high_equals_footprint=True,center_missing=0,outside_footprint=0,
+                footprint_outside_one_pixel=0)

@@ -67,13 +67,13 @@ jobs:
           python -m pip install --only-binary=:all: numpy==2.4.1
           python -B scripts/linux_native/test_mesh_pair.py --blender "$D/blender-5.3.0-linux-x64/blender" --evidence "$D/report"
           git rev-parse HEAD > "$D/report/source-revision.txt"
-      - name: Real 512 and 4096 curved-mesh tangent normal and AO
+      - name: Real 512, 1024, 2048 and 4096 curved-mesh tangent normal and AO
         timeout-minutes: 42
         shell: bash
         run: |
           set -euo pipefail
           D="$RUNNER_TEMP/surface-mesh-pair-ci"
-          for N in 512 4096; do
+          for N in 512 1024 2048 4096; do
             python -B scripts/linux_native/test_mesh_pair_large.py --blender "$D/blender-5.3.0-linux-x64/blender" \
               --evidence "$D/report/large-$N" --flat "$D/report/flat" --size "$N"
           done
@@ -83,8 +83,10 @@ jobs:
         run: |
           set -euo pipefail
           D="$RUNNER_TEMP/surface-mesh-pair-ci"
+          mkdir -m 700 "$D/display-receiver"
+          unzip -p "$D/report/large-4096/groove.zip" low.blend > "$D/display-receiver/4k.blend"
           "$D/blender-5.3.0-linux-x64/blender" -b -t 2 --factory-startup --offline-mode --disable-autoexec --python-exit-code 5 \
-            --python scripts/linux_native/mesh_pair_shading_comparison.py -- "$D/report/groove/low.blend" "$D/report/look"
+            --python scripts/linux_native/mesh_pair_shading_comparison.py -- "$D/display-receiver/4k.blend" "$D/report/look"
       - name: Keep public inputs, genuine baked PNGs, Blender receivers and quantitative checks
         if: always()
         uses: actions/upload-artifact@v4

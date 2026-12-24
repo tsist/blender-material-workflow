@@ -3,7 +3,7 @@
 import hashlib,json,os,resource,shutil,stat,subprocess,sys,tempfile,time,zipfile
 from pathlib import Path
 from mesh_pair_input import need,parse
-from mesh_pair_uv_islands import SCHEMA,island_layout,verify_coverage_png
+from mesh_pair_uv_islands import SCHEMA,island_layout,verify_coverage_png,certify
 from author import publish
 from periodic_bake_new import gate
 from surface_workflow.jobs import _pairs,encode,sha
@@ -36,7 +36,7 @@ def headroom(root):
 def pair_resources(d,n):
     gate(d)
     free_mem,free_disk=headroom(d)
-    min_mem,min_disk=((5,5) if n==4096 else (2,3))
+    min_mem,min_disk=((5,5) if n==4096 else (3,4) if n==2048 else (2,3))
     need(free_mem>=min_mem*(1<<30) and free_disk>=min_disk*(1<<30),
          f"Need {min_mem} GiB available memory and {min_disk} GiB free working storage for {n}px")
     return {"available_memory_bytes":free_mem,"free_storage_bytes":free_disk}
@@ -50,7 +50,7 @@ def bake(a):
     if multi:fields.add("uv_padding_px")
     need(set(req)==fields and req["schema"] in ("surface.mesh-pair.v1",SCHEMA) and
          req["shading"]=="smooth","Expected one smooth geometric pair or explicit rectangular island atlas")
-    n=req["resolution"];need(type(n)is int and n in (128,256,512,4096) and type(req["samples"]) is int and 8<=req["samples"]<=64,"128/256/512/4096 px and 8..64 samples")
+    n=req["resolution"];need(type(n)is int and n in (128,256,512,1024,2048,4096) and type(req["samples"]) is int and 8<=req["samples"]<=64,"128/256/512/1024/2048/4096 px and 8..64 samples")
     if multi:
         need(n in (128,256,512) and type(req["uv_padding_px"])is int and 4<=req["uv_padding_px"]<=64,
              "Rectangular atlas opt-in supports 128/256/512 px and a 4..64 texel gutter")
@@ -91,10 +91,13 @@ def bake(a):
                 cov=report["coverage"]
                 need(report["uv_layout"]==layout and cov==dict(hit=layout["expected_hit"],total=layout["expected_hit"],
                     image_total=n*n,unused=layout["unused"],unexpected=0),"Incomplete or unexpected island coverage")
-                need(verify_coverage_png(d/"coverage.png",layout)==layout["expected_hit"],"Wrong actual coverage map")
+                rasterization=certify(d/"native-coverage.png",d/"native-footprint.png",layout,existing=d/"coverage.png")
+                need(rasterization==report["rasterization"] and verify_coverage_png(d/"coverage.png",layout)==layout["expected_hit"],
+                     "Wrong native footprint or certified coverage map")
             else:
                 need(report["coverage"]["hit"]==n*n,"Incomplete projection")
             maps=("normal.png","ao.png","coverage.png")
+            if multi:maps+=("native-coverage.png","native-footprint.png")
             for k in maps:need(sha(d/k)==report["maps"][k],"Wrong output map")
             archive=d/"result.zip"; allowed=set(maps)|{"request.json","bake.json","low.blend","reopen.json"}
             if multi: allowed.add("uv-layout.json")

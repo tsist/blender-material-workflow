@@ -22,9 +22,9 @@ disk** with consistent positive orientation (no overlap, mirrored faces, UV
 islands, holes in the UV chart, or tiled images). High OBJ has positions and
 faces only; material references, custom normals, texture libraries and
 scripts are not read. This narrow first route does **not** qualify general
-production assemblies. 128, 256, 512 and 4096 are accepted sizes. For 4096 the host must
+production assemblies. 128, 256, 512, 1024, 2048 and 4096 are accepted full-chart sizes. For 4096 the host must
 provide at least 5 GiB available RAM (respecting any cgroup limit) and 5 GiB
-free storage for the private new output. A separate 25-minute worker limit
+free storage for the private new output. At 2048 the corresponding floors are 3 GiB of memory and 4 GiB of disk; smaller sizes use 2 GiB and 3 GiB. A separate 25-minute worker limit
 applies to the 4K bake. All sizes use real geometry and the same coverage
 barrier. A permitted size is not a passing result: review the exact commit
 workflow and its full-resolution outputs.

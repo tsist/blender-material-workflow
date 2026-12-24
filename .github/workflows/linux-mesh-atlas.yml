@@ -69,6 +69,7 @@ jobs:
           git rev-parse HEAD > "$D/report/source-revision.txt"
           python -B scripts/linux_native/mesh_pair_atlas_map_probe.py "$D/report/relief" "$D/report/public-fixture/source-low.obj" --flat "$D/report/flat" | tee "$D/report/check-atlas.jsonl"
           for variant in relief flat; do
+            python -B scripts/linux_native/mesh_pair_atlas_native_domain_probe.py "$D/report/$variant" "$D/report/public-fixture/source-low.obj" | tee "$D/report/native-fringe-$variant.jsonl"
             T=$(mktemp -d "$D/isolated-$variant-XXXXXX"); cp "$D/report/$variant/low.blend" "$T/receiver.blend"
             "$B" -b -t 1 --factory-startup --offline-mode --disable-autoexec --python-exit-code 5 \
               --python scripts/linux_native/mesh_pair_atlas_reopen_probe.py -- "$T/receiver.blend" \

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Run the actual public mesh-pair job at two larger sizes; no synthetic PNG or resize."""
+"""Run the actual public mesh-pair job at the common larger sizes; no synthetic PNG or resize."""
 import argparse,hashlib,json,os,shutil,subprocess,sys,tempfile,zipfile
 from pathlib import Path
 from test_mesh_pair import mesh,key,cli
@@ -49,5 +49,5 @@ def do(B,e,flat,n):
 
 if __name__=='__main__':
     a=argparse.ArgumentParser();a.add_argument('--blender',type=Path,required=True);a.add_argument('--evidence',type=Path,required=True)
-    a.add_argument('--flat',type=Path,required=True);a.add_argument('--size',type=int,required=True,choices=[512,4096])
+    a.add_argument('--flat',type=Path,required=True);a.add_argument('--size',type=int,required=True,choices=[512,1024,2048,4096])
     v=a.parse_args();do(v.blender,v.evidence,v.flat,v.size)

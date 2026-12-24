@@ -5,7 +5,7 @@ from pathlib import Path
 import bpy,numpy as np
 HERE=Path(__file__).resolve().parent;sys.path[:0]=[str(HERE),str(HERE.parents[1]/"tools")]
 from mesh_pair_input import need,parse
-from mesh_pair_uv_islands import SCHEMA,island_layout,expected_rows
+from mesh_pair_uv_islands import SCHEMA,island_layout,expected_rows,certify
 from surface_workflow.tiling.cycles import _pixels
 from surface_workflow.tiling.cycles_png import write_png
 from surface_workflow.tiling.cycles_signals import inspect
@@ -60,28 +60,54 @@ if mode=="bake":
     r=dict(mode="projection",resolution=n,uv="BakeUV",margin=0,cage_extrusion=req["cage_m"],ray_distance=req["ray_distance_m"])
     routes=[inspect(highmat,{})];counts={};maps={}
     if multi:
-        expected=np.frombuffer(b"".join(expected_rows(layout)),dtype=np.uint8).reshape(n,n).astype(bool)
-        need(int(np.count_nonzero(expected))==layout["expected_hit"],"Invalid UV layout")
+        # Blender's actual margin-zero bake may conservatively rasterize a
+        # boundary pixel. Independently calibrate only the selected low mesh's
+        # footprint with the identical UV and an actual white EMIT bake, not
+        # a generated UV mask or an inferred edge allowance.
+        high.select_set(False)
+        need(set(bpy.context.selected_objects)=={low},"Wrong standalone low footprint selection")
+        footprint,kind=_pixels(dict(r,mode="material"),"coverage",lowmat,[inspect(lowmat,{})])
+        need(kind=="EMIT","Low footprint must be an actual native EMIT pass")
+        for row in footprint:
+            need(not np.any((row[:,0]>.5)&(row[:,3]<=.5)),"Uncovered white low footprint pixel")
+        write_png(d/"native-footprint.png","coverage",footprint)
+        maps["native-footprint.png"]=sha(d/"native-footprint.png")
+        del footprint
+        high.select_set(True)
+        need(set(bpy.context.selected_objects)=={high,low},"Wrong high-to-low selection")
     for k in ("coverage","normal","ao"):
         rgba,kind=_pixels(r,k,lowmat,routes)
-        need(np.isfinite(rgba).all(),"Nonfinite "+k)
-        if k=="coverage":
-            actual=(rgba[...,0]>.5)&(rgba[...,3]>.5)
-            hit=int(np.count_nonzero(actual))
-            if multi:
-                missing=int(np.count_nonzero(expected&~actual));unexpected=int(np.count_nonzero(~expected&actual))
-                need(missing==unexpected==0,f"INCOMPLETE_ISLAND_PROJECTION: missing={missing}, unexpected={unexpected}")
-            else:
+        if multi:
+            # Check the actual active domain in rows; unoccupied samples in
+            # normal and AO remain untouched. Raw high coverage is preserved.
+            hit=0 if k=="coverage" else hit
+            missing=0
+            for y,wanted in enumerate(expected_rows(layout)):
+                row=rgba[y];need(np.isfinite(row).all(),"Nonfinite "+k)
+                chosen=np.frombuffer(wanted,dtype=np.uint8).astype(bool)
+                if k=="coverage":
+                    white=row[:,0]>.5
+                    need(not np.any(white&(row[:,3]<=.5)),"Uncovered white high projection pixel")
+                    actual=white&(row[:,3]>.5)
+                    hit+=int(np.count_nonzero(actual))
+                    missing+=int(np.count_nonzero(chosen&~actual))
+                elif chosen.any():
+                    need(float(row[:,3][chosen].min())>.5,"Missing "+k+" texel in an actual UV island")
+            if k=="coverage":
+                need(missing==0,f"INCOMPLETE_ISLAND_PROJECTION: missing={missing}")
+                write_png(d/"native-coverage.png","coverage",rgba)
+                maps["native-coverage.png"]=sha(d/"native-coverage.png")
+                rasterization=certify(d/"native-coverage.png",d/"native-footprint.png",layout,output=d/"coverage.png")
+                need(hit==rasterization["native_high_hit"],"Native alpha/PNG coverage count differs")
+            else:write_png(d/(k+".png"),k,rgba)
+        else:
+            need(np.isfinite(rgba).all(),"Nonfinite "+k)
+            if k=="coverage":
+                hit=int(np.count_nonzero((rgba[...,0]>.5)&(rgba[...,3]>.5)))
                 need(hit==n*n,f"INCOMPLETE_PAIR_PROJECTION: hit={hit}/{n*n}")
-            del actual
-        elif multi:
-            need(float(rgba[...,3][expected].min())>.5,"Missing "+k+" texel in an actual UV island")
-            # Outside texels are deliberately left as Cycles returned them.
-            # Only the actual checked coverage PNG defines usable texels;
-            # neither authored fill nor a full-canvas validity claim is used.
-        else:need(float(rgba[...,3].min())>.5,"Missing "+k+" texel")
-        write_png(d/(k+".png"),k,rgba);maps[k+".png"]=sha(d/(k+".png"));del rgba
-    if multi:del expected
+            else:need(float(rgba[...,3].min())>.5,"Missing "+k+" texel")
+            write_png(d/(k+".png"),k,rgba)
+        maps[k+".png"]=sha(d/(k+".png"));del rgba
     high_count=len(high.data.polygons);bpy.data.objects.remove(high,do_unlink=True)
     obj=low;tree=lowmat.node_tree;bsdf=next(z for z in tree.nodes if z.type=="BSDF_PRINCIPLED")
     uvnode=tree.nodes.new("ShaderNodeUVMap");uvnode.uv_map="BakeUV"
@@ -100,12 +126,15 @@ if mode=="bake":
              normal_space="TANGENT_POS_Y",uv="BakeUV",maps=maps,resolution=n,samples=req["samples"],cage_m=req["cage_m"],ray_distance_m=req["ray_distance_m"])
     if multi:
         rec["schema"]="surface.mesh-pair.rect-islands.bake.v1"
-        rec["coverage"]=dict(hit=hit,total=layout["expected_hit"],image_total=n*n,unused=layout["unused"],unexpected=0)
+        rec["coverage"]=dict(hit=rasterization["certified_hit"],total=layout["expected_hit"],image_total=n*n,unused=layout["unused"],unexpected=0)
         rec["uv_layout"]=layout
-        rec["outside_texels"]="Unoccupied, raw bake values; no fill or validity claim. Read coverage.png."
+        rec["rasterization"]=rasterization
+        rec["coverage_kind"]="Certified actual high hit intersected with independent pixel-centre UV domain; native maps retained"
+        rec["outside_texels"]="Raw bake values, not certified; native conservative edge may exist. No invented fill."
     (d/"bake.json").write_bytes(encode(rec))
 elif mode=="reopen":
-    for src in ("high.obj","low.obj","normal.png","ao.png","coverage.png"):need(not(d/src).exists(),"Loose source still available")
+    for src in ("high.obj","low.obj","normal.png","ao.png","coverage.png","native-coverage.png","native-footprint.png"):
+        need(not(d/src).exists(),"Loose source still available")
     need(bpy.ops.wm.open_mainfile(filepath=str(d/"low.blend"),load_ui=False,use_scripts=False)=={"FINISHED"},"Could not open receiver")
     objs=list(bpy.context.scene.objects);need(len(objs)==1 and objs[0].name=="low","Unexpected receiver objects")
     req=json.loads((d/"request.json").read_bytes());multi=req["schema"]==SCHEMA

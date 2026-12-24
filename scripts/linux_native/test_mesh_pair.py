@@ -33,6 +33,9 @@ class Input(unittest.TestCase):
     with patch.object(module,"gate"),patch.object(module,"headroom",return_value=(4<<30,8<<30)):
         self.assertRaisesRegex(ValueError,"5 GiB",module.pair_resources,Path("/"),4096)
         self.assertEqual(module.pair_resources(Path("/"),512)["available_memory_bytes"],4<<30)
+    with patch.object(module,"gate"),patch.object(module,"headroom",return_value=(2<<30,8<<30)):
+        self.assertRaisesRegex(ValueError,"3 GiB",module.pair_resources,Path("/"),2048)
+        self.assertEqual(module.pair_resources(Path("/"),1024)["available_memory_bytes"],2<<30)
     with patch.object(module,"gate"),patch.object(module,"headroom",return_value=(7<<30,4<<30)):
         self.assertRaisesRegex(ValueError,"5 GiB",module.pair_resources,Path("/"),4096)
 
