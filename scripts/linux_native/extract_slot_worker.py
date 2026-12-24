@@ -104,12 +104,31 @@ def main():
         man={'schema':'surface.packed-slot-export.v1','source_sha256':sha(root/'input.blend'),'request_sha256':spec['request_sha256'],'object':o.name,'slot':i,'graph':g,'images':images,'material_library_sha256':sha(root/'material.blend')}
         (root/'manifest.json').write_bytes(encode(man));return
     man=json.loads((root/'manifest.json').read_bytes());g=man['graph']
+    if mode=='library-check':
+        need(bpy.ops.wm.open_mainfile(filepath=str(root/'material.blend'),load_ui=False,use_scripts=False)=={'FINISHED'},'Could not open exported library itself')
+        need(not bpy.data.objects and not bpy.data.meshes and not bpy.data.texts and not bpy.data.libraries and len(bpy.data.materials)==1,'Unexpected source library IDs')
+        need(capture(bpy.data.materials[g['name']])==(g,man['images']),'Stored source-independent library mismatch')
+        return
     if mode=='receive':
         bpy.ops.wm.read_factory_settings(use_empty=True)
+        # Appending to a never-saved main file can make relative paths absolute. Set
+        # the actual destination base before the native append. This file is a new
+        # empty staging scene owned by this job, never an artist or published file.
+        bpy.context.preferences.filepaths.save_version=0
+        need(not (root/'receiver.blend').exists(),'Receiver workfile must be new')
+        need(bpy.ops.wm.save_as_mainfile(filepath=str(root/'receiver.blend'),relative_remap=False)=={'FINISHED'},'Could not establish receiver base')
         with bpy.data.libraries.load(str(root/'material.blend'),link=False) as (f,t):
             need(list(f.materials)==[g['name']] and not f.objects and not f.meshes and not f.texts and not f.actions and not getattr(f,"libraries",()),
                  'Library must contain only the selected material and dependencies');t.materials=[g['name']]
-        m=t.materials[0];mesh=bpy.data.meshes.new('UV receiver');mesh.from_pydata([(0,0,0),(1,0,0),(1,1,0),(0,1,0)],[],[(0,1,2,3)]);mesh.update()
+        m=t.materials[0]
+        for info in man['images']:
+            im=bpy.data.images.get(info['name']);need(im and im.packed_file and len(im.packed_files)==1 and
+                hashlib.sha256(im.packed_file.data).hexdigest()==info['sha256'],'Appended image differs')
+            expected=(root/info['file']).resolve()
+            for spelling in (im.filepath,im.packed_files[0].filepath):
+                need(Path(bpy.path.abspath(spelling)).resolve()==expected,'Native append rebased a path outside the exchange')
+            im.filepath='//'+info['file'];im.packed_files[0].filepath='//'+info['file']
+        mesh=bpy.data.meshes.new('UV receiver');mesh.from_pydata([(0,0,0),(1,0,0),(1,1,0),(0,1,0)],[],[(0,1,2,3)]);mesh.update()
         o=bpy.data.objects.new('Isolated receiver',mesh);bpy.context.scene.collection.objects.link(o)
         for name in g['uv']:
             u=mesh.uv_layers.new(name=name)

@@ -1,8 +1,8 @@
 # Surface 0.9.0 on Linux: actual capabilities, not command-count parity
 
-Use `./blenderctl discover --product surface --actions`. Of 41 entries, ten are
+Use `./blenderctl discover --product surface --actions`. Of 42 entries, eleven are
 host-supported: metadata (`surface.describe`), three new material/mask tools
-(`author-new`, `maps-new`, `mask-new`), `periodic-bake-new`, `mesh-pair-bake-new`, `inspect-object`, `extract-slot-new`, `catalog-apply-new`, and
+(`author-new`, `maps-new`, `mask-new`), `periodic-bake-new`, `mesh-pair-bake-new`, `inspect-object`, `extract-slot-new`, `catalog-apply-new`, `portable-slot-check`, and
 `surface-project.compose`. All 31 legacy `blenderctl surface <action>` commands
 below still reject Linux before writing a job. Use an alternate command only
 in its documented input, output, and review scope. **No alternate reproduces
@@ -27,7 +27,7 @@ Original action | Linux route and limit
 `recover` | Same-request replay and recovery of the interrupted accept/head transition are tested. No general recovery/import of old ledgers or Windows work in flight.
 `rebuild` | `surface-local maps-new` reconstructs an independent, packed material on a new UV sphere; not the original exchanged scene, object hierarchy or receipt.
 `export` | [extract-slot-new](LINUX-SLOT-EXCHANGE.md) extracts actual packed PNGs and one supported native Principled material from one named artist slot into an exact library and independently reopened receiver. Not the Windows signed arbitrary scene, mesh and map exchange.
-`portable`, `portable-check` | The new material exchange includes packed bytes and matching socket/UV proof after library and loose PNG removal; new local material libraries/sphere outputs reopen with loose PNGs absent. No portable job identity, licence/distribution check or interchange handoff.
+`portable`, `portable-check` | The new material exchange includes packed bytes and matching socket/UV proof after library and loose PNG removal; `portable-slot-check` separately rebuilds and compares another receiver from an independently hash-pinned material library/manifest, after loose images have been removed. No portable job identity, licence/distribution check or interchange handoff.
 `reuse` | Installed extension catalog assignment/reuse and trusted catalogue receiver can recover a known editable tile material. Not arbitrary authored layer stacks onto another existing mesh.
 `inspection` | Single-target five-view Compose evidence and review only, not manifest-driven whole-asset inspection.
 `recipe`, `procedural` | `author-new` creates an editable layer graph on a new sphere; `surface-project` can apply UV analytic/registered coverage to one target. No production bulk compiling/saving stations or arbitrary UV-free mixed shaders.

@@ -47,10 +47,10 @@ def extract(a):
             with zipfile.ZipFile(archive,'x',zipfile.ZIP_DEFLATED) as z:
                 for k in sorted(names):z.write(root/k,k)
             for k in (e['file'] for e in proof['images']):(root/k).unlink()
-            run('receive');(root/'material.blend').unlink()
+            run('library-check');run('receive');(root/'material.blend').unlink()
             candidate=sha(root/'receiver.blend');run('reopen')
             report=json.loads((root/'reopen.json').read_bytes())
-            require(len(set(pids))==3 and report['graph']==proof['graph'] and candidate==sha(root/'receiver.blend')
+            require(len(set(pids))==4 and report['graph']==proof['graph'] and candidate==sha(root/'receiver.blend')
                     and report['receiver_sha256']==candidate and original==snapshot(q['source']),'Independent exchange mismatch')
             report.update(fresh_processes=pids,request_sha256=a.expected_sha256,original_sha256=q['source']['sha256'],source_unchanged=True)
             (root/'reopen.json').write_bytes(encode(report))

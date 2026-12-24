@@ -52,7 +52,7 @@ def mesh_hash(m):
 
 # Supported existing, ordinary Blender shader trees (excluding arbitrary groups,
 # scripts, animated nodes, and nodes with complex external data).
-NODE_TYPES={"BSDF_PRINCIPLED","OUTPUT_MATERIAL","BACKGROUND","OUTPUT_WORLD","TEX_IMAGE","TEX_COORD",
+NODE_TYPES={"BSDF_PRINCIPLED","OUTPUT_MATERIAL","BACKGROUND","OUTPUT_WORLD","EMISSION","OUTPUT_LIGHT","TEX_IMAGE","TEX_COORD",
             "UVMAP","MAPPING","NORMAL_MAP","BUMP","VALUE","RGB","MATH","VECT_MATH","MIX_RGB","MIX",
             "SEPARATE_COLOR","COMBINE_COLOR","REROUTE","FRAME","TEX_NOISE","TEX_CHECKER","TEX_GRADIENT"}
 def node_tree(tree):
@@ -176,7 +176,14 @@ def snapshot(spec,original=None):
             v["data_props"]=dict(props=properties(obj.data,{"name"}),custom=custom(obj.data))
             if obj.type=="CAMERA":
                 v["data_props"]["dof"]=dict(props=properties(obj.data.dof),focus=name_or_none(obj.data.dof.focus_object))
-            if obj.type=="LIGHT":require(not obj.data.use_nodes,"Unsupported pre-existing light node tree")
+            if obj.type=="LIGHT":
+                tree=obj.data.node_tree
+                # Blender 5.3 always uses nodes for its ordinary native lights.
+                # Preserve and inspect the actual default light graph instead
+                # of testing the deprecated always-true use_nodes property.
+                require(not tree or all(n.type in {"EMISSION","OUTPUT_LIGHT"} for n in tree.nodes),
+                        "Unsupported complex original light node tree")
+                v["data_props"]["tree"]=node_tree(tree)
         objs[obj.name]=v
     collections={c.name:dict(objects=sorted(o.name for o in c.objects),children=sorted(a.name for a in c.children),
         props=properties(c,{"name"}),custom=custom(c)) for c in bpy.data.collections}

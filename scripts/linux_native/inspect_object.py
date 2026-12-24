@@ -7,10 +7,10 @@ from surface_workflow.jobs import require,_pairs,encode
 from surface_workflow.tiling.posix_variant import directory,local,regular_at
 from author import publish
 
-def snapshot(ref,target=None):
+def snapshot(ref,target=None,ext='.blend',cap=512<<20):
     require(type(ref) is dict and set(ref)=={'path','sha256'} and isinstance(ref['sha256'],str)
             and re.fullmatch('[a-f0-9]{64}',ref['sha256']),'Expected a direct pinned blend source')
-    p=local(ref['path'],'.blend'); h=hashlib.sha256(); cap=512<<20
+    p=local(ref['path'],ext); h=hashlib.sha256()
     with directory(p.parent) as fd,regular_at(fd,p.name,cap) as (src,n):
         st=os.fstat(src.fileno())
         identity=lambda x:(x.st_dev,x.st_ino,x.st_size,x.st_mode,x.st_mtime_ns,x.st_ctime_ns)

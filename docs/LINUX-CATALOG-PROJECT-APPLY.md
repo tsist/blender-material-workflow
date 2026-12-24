@@ -52,7 +52,7 @@ at most 256 static mesh/empty/camera/light objects, 128 existing materials,
 64 original packed FILE images, and no more than four million aggregate
 source vertices plus loop corners; source file <=128 MiB. Shared target
 geometry, unused or invalid slots, instancers, modifiers, external data,
-script texts, animation, actual VSE strips (empty default editor settings are retained), original node groups, original light-node trees or unsupported node or attribute
+script texts, animation, actual VSE strips (empty default editor settings are retained), original node groups, complex original light-node trees (ordinary emission/output is preserved) or unsupported node or attribute
 types are rejected, rather than silently normalized. The previous material
 must remain retained via an existing other user or fake-user flag (or the
 target slot may already be empty). The command never mutates old data to

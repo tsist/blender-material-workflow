@@ -65,6 +65,7 @@ jobs:
           python -B scripts/linux_native/test_inspect_object.py --blender "$D/blender-5.3.0-linux-x64/blender" --evidence "$D/inspection"
           python -m pip install --only-binary=:all: Pillow==12.0.0
           python -B scripts/linux_native/test_extract_slot.py --blender "$D/blender-5.3.0-linux-x64/blender" --evidence "$D/extraction"
+          python -B scripts/linux_native/test_portable_slot.py --blender "$D/blender-5.3.0-linux-x64/blender" --export "$D/extraction/actual-export.zip" --evidence "$D/portable"
           git rev-parse HEAD > "$D/inspection/source-revision.txt"
       - uses: actions/upload-artifact@v4
         if: always()
@@ -73,4 +74,5 @@ jobs:
           path: |
             ${{ runner.temp }}/surface-inspect-ci/inspection
             ${{ runner.temp }}/surface-inspect-ci/extraction
+            ${{ runner.temp }}/surface-inspect-ci/portable
           retention-days: 7

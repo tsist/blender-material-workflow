@@ -17,7 +17,7 @@ def check(a):
     with zipfile.ZipFile(target) as z:
         assert z.testzip() is None;rec=json.loads(z.read('manifest.json'));real=json.loads(z.read('reopen.json'))
         assert rec['object']=='Panel specimen' and rec['slot']==0 and rec['graph']['name']=='Coating' and real['graph']==rec['graph']
-        assert len(set(real['fresh_processes']))==3 and real['receiver_sha256']==sha(z.read('receiver.blend'))
+        assert len(set(real['fresh_processes']))==4 and real['receiver_sha256']==sha(z.read('receiver.blend'))
         assert sha(z.read('material.blend'))==rec['material_library_sha256']
         from PIL import Image
         import io

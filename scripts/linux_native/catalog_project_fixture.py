@@ -31,7 +31,14 @@ def witness():
                 for i,s in enumerate(o.material_slots)]
             if o.name=="Timber specimen":v["slots"][1]["material"]="CHOSEN"
             v["active_slot"]=o.active_material_index
-        elif o.type=="LIGHT":v["energy"]=o.data.energy
+        elif o.type=="LIGHT":
+            v["energy"]=o.data.energy
+            t=o.data.node_tree
+            if t:
+                e=next(n for n in t.nodes if n.type=="EMISSION")
+                v["light_nodes"]=dict(nodes=sorted((n.name,n.type) for n in t.nodes),
+                    color=list(e.inputs["Color"].default_value),strength=e.inputs["Strength"].default_value,
+                    links=sorted((l.from_node.name,l.from_socket.identifier,l.to_node.name,l.to_socket.identifier) for l in t.links))
         elif o.type=="CAMERA":v["lens"]=o.data.lens
         result["objects"][o.name]=v
     result["root"]=sorted(c.name for c in sc.collection.children)
