@@ -154,9 +154,17 @@ def fixture():
         dict(op="pin",site="mask",id="strength",value=.75,origin="operator"),
         dict(op="pin",site="material",id="roughness",value=.21,origin="operator")]
     upgrades=dict(mask=dict(revision=2,values=dict(strength=.9,falloff=4)),material=dict(revision=2,values=dict(roughness=.12)))
-    req=dict(schema="surface.request.v2",branch="public-donor-revise",generation=0,source=result["candidate"],
+    # A simultaneous local pin plus changed incoming baseline correctly
+    # creates a lineage conflict. Author the actual linked upgrade first,
+    # then author the explicit local pins in a separate native revision.
+    req=dict(schema="surface.request.v2",branch="public-donor-upgrade",generation=0,source=result["candidate"],
         expected_sha256=result["candidate_sha256"],object=obj.name,slot=1,expected_material="Local donor base",
-        edit=dict(op="revise",name="Local donor final",expected_record=old["record_sha256"],edits=edits,upgrades=upgrades))
+        edit=dict(op="revise",name="Local donor upgraded",expected_record=old["record_sha256"],edits=[],upgrades=upgrades))
+    upgraded=compile_material(obj,1,req,newdir(source/"donor-upgraded"),"upgraded.blend")
+    old=studio._load(obj.material_slots[1].material)["family"]
+    req=dict(schema="surface.request.v2",branch="public-donor-pin",generation=0,source=upgraded["candidate"],
+        expected_sha256=upgraded["candidate_sha256"],object=obj.name,slot=1,expected_material="Local donor upgraded",
+        edit=dict(op="revise",name="Local donor final",expected_record=old["record_sha256"],edits=edits,upgrades={}))
     final=compile_material(obj,1,req,newdir(source/"donor-final"),"donor.blend")
     obj,spec,body,chart=create_geometry(True)
     target_file=source/"target.blend";host.save_new(target_file)
