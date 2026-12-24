@@ -35,7 +35,9 @@ Run:
 
 The operation snapshots the exact source and selected catalog bytes without
 following path links, works with the native asset loader in one offline
-Blender process, and compares original state and source geometry before and
+Blender process (only a newly introduced, entirely unreferenced temporary
+append Library ID may be discarded after proving every ID is local; actual
+linked data, text or animation is never accepted), and compares original state and source geometry before and
 after the one assignment. The staged project and library are removed before
 another fresh Blender process reopens the packed candidate. The existing
 objects, geometry, face material indices, UV values and seam flags, supported

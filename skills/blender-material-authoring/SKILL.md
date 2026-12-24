@@ -11,6 +11,7 @@ description: 用 Surface Workflow 和 blenderctl.ps1 制作可平铺 PBR 材质�
 
 先运行 `./blenderctl discover --product surface --actions` 和目标子命令的 `--help`，核对实际安装或检出的发行支持该入口，再使用明确的、可信的 Blender 二进制文件。已有工程、正式托管作业和材质库发布仍按各自保护流程。以下工具只针对独立新样本或受限的数据，不能绕过原有 Windows 保护。
 
+- **检查既有对象各槽、提取已打包材质、再验证接收包或在新副本赋材质**：读[Linux 工程材质检查与交换](references/linux-project-materials.md)，按需要选择只读报告、材质库或有保护的新工程。
 - **给指定模型烘焙法线和 AO**：当输入是同一坐标系下真实的高、低模几何时，读[Linux 高低模几何投射](references/linux-local-mesh-pair.md)。低模 UV、可信输入、资源和原件保护都需符合条件；工具是 `surface-local mesh-pair-bake-new`，不是周期平面烘焙。
 - **从物理高度数据制作独立周期材质**：`surface-local periodic-bake-new` 输入带摘要的 `surface.periodic-grid.v1` 数值网格。用 4–64 行列、不重复端行的整数微米高度、20–1000 mm 矩形周期、合理坡度、线性基色与光学标量。支持的请求分辨率为 64/128/256/512，不等同任意尺寸与任意几何已验证。生成真正的周期高模和活动 UV 接收平面，Cycles 实际投射基色、粗糙度、金属度、OpenGL +Y 法线、几何 AO；16 位高度则逐个像素中心与冻结的真实几何相交，并用实际 Cycles 高度参考图比较偏差；另起 Blender 独立读回打包材质，再发布新的完整纹理包。源网格只是烘焙输入，不是独立材质交付物。
 - **调整和重建现有已导出贴图**：保留完整导出清单及同目录 PNG，使用 `skills/blender-material-authoring/scripts/tile_variant.py --maps-only` 生成普通活动 UV 材质请求，再走 `surface-local maps-new`。面板导出的倍数已反映到实际图像，重建时倍率设为 1，禁止再乘一次。保留高低差、AO 与法线各自的物理含义，AO/高度作为独立数据；需要实际位移、微层或端面映射时不能未经核实舍弃。

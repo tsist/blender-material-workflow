@@ -8,6 +8,8 @@ below still reject Linux before writing a job. Use an alternate command only
 in its documented input, output, and review scope. **No alternate reproduces
 the entire original Windows job contract.**
 
+Of the 31 old actions, the categories below are **6 scoped substitutes, 15 partial alternatives, and 10 without a corresponding Linux operation**. Discovery counts are not a compatibility percentage.
+
 ### Practical substitutes within one qualified Linux job
 
 Original Windows action | Linux source command | What can actually be used
@@ -35,15 +37,15 @@ Original action | Linux route and limit
 `tile-finish` | Editable scalar controls plus tested real export of half roughness, conversion of original/changed map packages, and separate reopen. Not the complete managed finish/submit/accept job or arbitrary finishes.
 `tile-retrieve` | Use the installed extension with a known library, a digest-pinned catalogue receiver on a fresh UV sphere, or [catalog-apply-new](LINUX-CATALOG-PROJECT-APPLY.md) for a precisely named slot of a supported self-contained static project; retain packed maps after source removal. Not arbitrary catalogues or a managed handoff.
 `tile-bake` | `surface-local periodic-bake-new`: bounded numeric height grid to one quad and six packed maps, with +Y tangent normal, geometric AO and physically measured centre-ray height. Raw Cycles height is kept for comparison. A separate [geometric pair action](LINUX-MESH-PAIR.md) accepts one trusted, smooth high/low OBJ pair and publishes a packed low receiver plus true tangent normal and AO. Full single-island UV square and opt-in separated rectangular UV atlases are separate contracts; neither accepts arbitrary artist UV unwraps. Neither route replaces an arbitrary high/low artist .blend, managed Windows job, residual normal/displacement split or production bake authority. The separate paired-render test compares a real native vs reconstructed periodic material in actual Cycles CPU and EEVEE software OpenGL, not all materials, physical GPUs or other engines.
+`tile-direction` | The Linux directional renderer compares 0/90/180 degree physical UV with a mapping-only counterexample. Cycles elongated reflections respond; EEVEE software OpenGL does **not** reproduce this anisotropic response. These are real exactly scoped image/data tests, not the original general Windows audit command.
 
 ### No Linux replacement for the requested original operation
-
 
 - `transfer`, `transfer-status`, `transfer-recover`: no cross-mesh managed transfer job, progress or recovery.
 - `batch-plan`, `batch`, `batch-status`, `batch-recover`: independent per-target actions or a sequential two-object test are not transactional batch execution, tracking or recovery.
 - `assembly-export`, `assembly-receive`: no complete pre-existing model assembly export, reimport and source-independent receipt.
 - `revision-check`: protecting original geometry/masks in a bounded operation is not a general change audit on authored revisions.
-- `tile-direction`: measured +Y normal/negative-control pixels and periodic geometric boundaries are not the original controlled UV/tangent/light comparison environment.
+
 
 ### How to verify this candidate
 

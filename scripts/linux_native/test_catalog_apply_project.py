@@ -20,7 +20,7 @@ def test(a):
     def run(label,cmd,ok=True):
         p=subprocess.run([str(v) for v in cmd],cwd=ROOT,capture_output=True,text=True,timeout=400)
         (out/(label+".log")).write_text(p.stdout+"\n"+p.stderr)
-        need((p.returncode==0)==ok,label+" wrong status")
+        need((p.returncode==0)==ok,label+" wrong status: "+(p.stdout+p.stderr)[-2200:])
         return p
     def blender(label,action,folder):
         pair_resources(out,512)

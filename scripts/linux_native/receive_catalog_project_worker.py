@@ -54,6 +54,39 @@ def compare(before,after,where):
         return path
     require(before==after,"Protected project changed "+where+": "+first(before,after,"state"))
 
+def clean_append_residue():
+    # A local append can leave the temporary source Library ID during this
+    # process, even when every imported datablock is native/local. The original
+    # source was proven library/text/action-free before the append.
+    user_map=bpy.data.user_map()
+    all_ids=set(user_map)
+    for owners in user_map.values():all_ids.update(owners)
+    all_ids.update(bpy.data.materials);all_ids.update(bpy.data.images);all_ids.update(bpy.data.node_groups)
+    foreign=[(b.id_type,b.name) for b in all_ids if b.library or b.override_library]
+    texts=[dict(name=t.name,users=t.users,module=t.use_module,external=bool(t.filepath)) for t in bpy.data.texts]
+    actions=[dict(name=t.name,users=t.users) for t in bpy.data.actions]
+    libraries=list(bpy.data.libraries)
+    require(not texts and not actions and not foreign and len(libraries)<=1,
+        "Unexpected append dependencies: "+str(dict(texts=texts,actions=actions,linked_ids=foreign,
+            library_count=len(libraries))))
+    profile=(d/"profile-assign").resolve()
+    reports=[]
+    for lib in libraries:
+        path=Path(bpy.path.abspath(lib.filepath)).resolve()
+        owners=sorted((u.id_type,u.name) for u in user_map.get(lib,()))
+        safe_staging=(path.name=="material.blend" and path.parent.parent==profile
+                      and path.parent.name.startswith("surface-library-") and not path.exists())
+        data=dict(name=lib.name,users=lib.users,actual_owners=owners,fake=lib.use_fake_user,
+                  parent=lib.parent is not None,verified_disposed_stage=safe_staging)
+        require(safe_staging and lib.users==0 and not owners and not lib.use_fake_user and lib.parent is None,
+                "Unexpected live/foreign append library: "+str(data))
+        # Only the one temporary unreferenced ID created by this append, never
+        # purge orphan data or unlink anything in the original scene.
+        bpy.data.libraries.remove(lib,do_unlink=False,do_id_user=False,do_ui_user=False)
+        reports.append(data)
+    require(not bpy.data.libraries,"Temporary append library was not removed")
+    return reports
+
 def open_blend(p):
     require(bpy.ops.wm.open_mainfile(filepath=str(p),load_ui=False,use_scripts=False)=={"FINISHED"},"Blender project open failed")
 
@@ -74,10 +107,12 @@ if mode=="assign":
     require(slot.link==link and slot.material==mat and mat.name not in original
             and set(bpy.data.materials.keys())-original=={mat.name},"Only one new exact asset may be appended")
     info=read_asset(mat)
+    residue=clean_append_residue()
+    require(read_asset(mat)==info,"Removing only unused staging residue altered actual asset")
     compare(before,snapshot(spec,before),"during assignment")
     require(sha(source)==spec["source_sha256"],"Project snapshot changed")
     (d/"before.json").write_bytes(encode(before))
-    (d/"assigned.json").write_bytes(encode(dict(material=info,link=link)))
+    (d/"assigned.json").write_bytes(encode(dict(material=info,link=link,transient_append_libraries=residue)))
     bpy.context.preferences.filepaths.save_version=0
     require(bpy.ops.wm.save_as_mainfile(filepath=str(file),compress=True,relative_remap=False,copy=True)=={"FINISHED"},"Could not save new copy")
 elif mode=="check":
@@ -97,6 +132,6 @@ elif mode=="check":
         old_material=spec["expected_material"],slot_link=slot.link,new_material=info,
         protected_counts={k:len(before[k]) for k in ("objects","meshes","collections","materials","images","worlds")},
         active_uv=obj.data.uv_layers.active.name,assigned_faces=sum(p.material_index==spec["slot"] for p in obj.data.polygons),
-        loose_stage_removed=True)
+        loose_stage_removed=True,transient_append_libraries=expected["transient_append_libraries"])
     (d/"verified.json").write_bytes(encode(proof))
 else:raise ValueError("Invalid worker mode")
