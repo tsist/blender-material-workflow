@@ -70,6 +70,14 @@ jobs:
           export SURFACE_TEST_CORE="$RUNNER_TEMP/surface-revision-native/release/surface-core"
           python -B scripts/linux_native/test_public_linux.py -v
           python -B scripts/linux_native/test_revision_maps_blender.py --blender "$B" --core "$SURFACE_TEST_CORE" --evidence "$D/real" | tee "$D/revision.log"
+      - name: Independently decode both versions and inspect actual Blender source material sockets
+        shell: bash
+        run: |
+          set -euo pipefail
+          D="$RUNNER_TEMP/surface-map-revision-ci"; B="$D/blender-5.3.0-linux-x64/blender"; P="$D/real/public"
+          common=(--white "$P/white.blend" --author-before "$P/before.blend" --author-after "$P/after.blend" --before "$P/before/manifest.json" --after "$P/after/manifest.json")
+          python -B scripts/linux_native/revision_independent_map_probe.py "${common[@]}" --mask8 "$P/guard8.png" --mask16 "$P/guard16.png" --proof8 "$P/positive-8-report.json" --proof16 "$P/positive-16-report.json" | tee "$P/independent-pixels.txt"
+          "$B" -b -t 1 --factory-startup --offline-mode --disable-autoexec --python-exit-code 5 --python scripts/linux_native/revision_independent_scene_probe.py -- "${common[@]}" | tee "$P/independent-geometry-and-shaders.txt"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
