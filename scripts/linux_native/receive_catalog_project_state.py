@@ -146,13 +146,16 @@ def target(spec):
     require(count>0,"Target has no UV triangles")
     return o,o.material_slots[i]
 
-def snapshot(spec,original=None):
+def snapshot(spec,original=None,verified_transient_libraries=()):
     bpy.context.view_layer.update()
-    if original is None:eligible()
+    if original is None:
+        require(not verified_transient_libraries,"No pre-existing transient libraries allowed")
+        eligible()
     else:
         # Same restrictions except new library images/groups permitted. Old
         # IDs are fully compared; appended asset is checked independently.
-        require(not bpy.data.libraries and not bpy.data.texts and not bpy.data.actions,"External dependency after assignment")
+        require(set(bpy.data.libraries)==set(verified_transient_libraries) and not bpy.data.texts and not bpy.data.actions,
+                "Unexpected library, text or action after assignment/reopen")
     o,slot=target(spec)
     old_mats=set(m.name for m in bpy.data.materials) if original is None else set(original["materials"])
     old_ims=set(im.name for im in bpy.data.images) if original is None else set(original["images"])

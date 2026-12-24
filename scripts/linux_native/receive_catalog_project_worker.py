@@ -54,7 +54,7 @@ def compare(before,after,where):
         return path
     require(before==after,"Protected project changed "+where+": "+first(before,after,"state"))
 
-def clean_append_residue():
+def inspect_append_provenance():
     # A local append can leave the temporary source Library ID during this
     # process, even when every imported datablock is native/local. The original
     # source was proven library/text/action-free before the append.
@@ -76,16 +76,23 @@ def clean_append_residue():
         owners=sorted((u.id_type,u.name) for u in user_map.get(lib,()))
         safe_staging=(path.name=="material.blend" and path.parent.parent==profile
                       and path.parent.name.startswith("surface-library-") and not path.exists())
-        data=dict(name=lib.name,users=lib.users,actual_owners=owners,fake=lib.use_fake_user,
-                  parent=lib.parent is not None,verified_disposed_stage=safe_staging)
-        require(safe_staging and lib.users==0 and not owners and not lib.use_fake_user and lib.parent is None,
+        direct=sorted((u.id_type,u.name) for u in lib.users_id)
+        archive=bool(lib.is_archive or lib.archive_libraries or lib.archive_parent_library)
+        packed=lib.packed_file is not None
+        data=dict(name=lib.name,users=lib.users,actual_owners=owners,library_users_id=direct,
+                  fake=lib.use_fake_user,parent=lib.parent is not None,archive=archive,
+                  packed=packed,verified_disposed_stage=safe_staging)
+        # Exact Blender 5.3 source: readfile.cc calls id_us_ensure_real when
+        # allocating a Library, and lib_id.cc makes the empty runtime count
+        # one. writefile.cc omits a normal unused, unpacked library on save.
+        # Do not remove an ID, change its users or force any unlink. The
+        # independently reopened candidate must actually have no Library.
+        require(safe_staging and lib.users==1 and not owners and not direct and not archive and
+                not packed and not lib.use_fake_user and lib.parent is None,
                 "Unexpected live/foreign append library: "+str(data))
-        # Only the one temporary unreferenced ID created by this append, never
-        # purge orphan data or unlink anything in the original scene.
-        bpy.data.libraries.remove(lib,do_unlink=False,do_id_user=False,do_ui_user=False)
+        data["disposition"]="normal save, then strict independent no-library verification"
         reports.append(data)
-    require(not bpy.data.libraries,"Temporary append library was not removed")
-    return reports
+    return tuple(libraries),reports
 
 def open_blend(p):
     require(bpy.ops.wm.open_mainfile(filepath=str(p),load_ui=False,use_scripts=False)=={"FINISHED"},"Blender project open failed")
@@ -107,9 +114,9 @@ if mode=="assign":
     require(slot.link==link and slot.material==mat and mat.name not in original
             and set(bpy.data.materials.keys())-original=={mat.name},"Only one new exact asset may be appended")
     info=read_asset(mat)
-    residue=clean_append_residue()
-    require(read_asset(mat)==info,"Removing only unused staging residue altered actual asset")
-    compare(before,snapshot(spec,before),"during assignment")
+    temporary,residue=inspect_append_provenance()
+    require(read_asset(mat)==info,"Inspecting append origin altered actual asset")
+    compare(before,snapshot(spec,before,temporary),"during assignment")
     require(sha(source)==spec["source_sha256"],"Project snapshot changed")
     (d/"before.json").write_bytes(encode(before))
     (d/"assigned.json").write_bytes(encode(dict(material=info,link=link,transient_append_libraries=residue)))

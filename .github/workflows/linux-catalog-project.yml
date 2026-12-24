@@ -2,7 +2,7 @@ name: Linux apply installed material to new project
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, linux/surface-090-slot-qualification]
   workflow_dispatch:
 permissions:
   contents: read
