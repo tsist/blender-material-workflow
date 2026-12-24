@@ -63,6 +63,24 @@ class VariantTest(unittest.TestCase):
                 self.assertEqual(Path(row["path"]).name,channel+".png")
                 self.assertEqual(row["sha256"],key(Path(row["path"])))
 
+    def test_no_studio_maps_only_interchange(self):
+        k = self.write_fixture()
+        self.run_variant(k, "--maps-only", "--profile", "uv")
+        req = json.loads(self.out.read_bytes())
+        self.assertNotIn("studio", req)
+        self.assertEqual(req["preview"], 0)
+        self.assertEqual(req["engines"], ["CYCLES"])
+        self.assertEqual({k:r["sha256"] for k,r in req["maps"].items()},
+                         {k:r["sha256"] for k,r in self.recipe["maps"].items()})
+
+    def test_maps_only_refuses_requested_proof_or_implicit_coordinate_conversion(self):
+        for options in (("--proof",), ("--samples","24"), ("--preview","0"), ("--rig","neutral")):
+            self.run_variant(self.write_fixture(), "--maps-only", "--profile", "uv", *options, ok=False)
+            self.assertFalse(self.out.exists())
+        recipe = dict(self.recipe, mapping=dict(scale=[1.5, 1.0], offset=[0.,0.]))
+        self.run_variant(self.write_fixture(recipe), "--maps-only", ok=False)
+        self.assertFalse(self.out.exists())
+
     def test_conflicts_and_bad_map(self):
         k = self.write_fixture()
         self.run_variant("0"*64,ok=False)
