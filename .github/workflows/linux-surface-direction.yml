@@ -1,0 +1,105 @@
+name: Linux directional material optical proof
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/linux-surface-direction.yml'
+      - 'scripts/linux_extension/tile_direction*.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  direction:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 27
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Set up isolated software screen and verify exact revision
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth mesa-utils libgl1-mesa-dri python3-pil python3-numpy fonts-dejavu-core
+      - name: Fetch the exact official Linux Blender 5.3.0 build
+        shell: bash
+        run: |
+          set -euo pipefail
+          D="$RUNNER_TEMP/surface-direction"; mkdir -m 700 "$D"
+          test "$(awk '/^MemAvailable:/{print $2}' /proc/meminfo)" -ge 2097152
+          test "$(df -Pk "$D" | awk 'NR==2{print $4}')" -ge 3145728
+          for host in https://mirror.blender.org/release https://mirrors.ocf.berkeley.edu/blender/release https://download.blender.org/release; do
+            if curl -fsSL --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 140 --max-filesize 406944100 "$host/Blender5.3/blender-5.3.0-linux-x64.tar.xz" -o "$D/blender.tar.xz" &&
+               test "$(stat -c %s "$D/blender.tar.xz")" = 406944100 &&
+               echo "dacb8264197a3f7fda6001285a5a506fc97ee943881261c2c3bd63c882f22e05  $D/blender.tar.xz" | sha256sum --check --strict; then
+              verified=1; break
+            fi
+          done
+          test "${verified:-0}" = 1
+          tar -xJf "$D/blender.tar.xz" --no-same-owner -C "$D"
+          "$D/blender-5.3.0-linux-x64/blender" --version > "$D/version.txt"
+          grep -Fx 'Blender 5.3.0' "$D/version.txt"
+          grep -F 'build hash: 02f0899d78e3' "$D/version.txt"
+      - name: Build the editable rectangular tile through the public local CLI and extract a material-only library
+        shell: bash
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          umask 077
+          D="$RUNNER_TEMP/surface-direction"
+          B="$D/blender-5.3.0-linux-x64/blender"
+          W="$PWD/scripts/linux_extension/tile_direction_worker.py"
+          mkdir -m 700 "$D/inputs" "$D/report" "$D/library" "$D/private"
+          /usr/bin/python3 -B scripts/linux_extension/tile_direction_fixture.py "$D/inputs"
+          request="$D/inputs/request.json"; expected="$(sha256sum "$request" | cut -d ' ' -f 1)"
+          ./blenderctl surface-local maps-new --request "$request" --expected-sha256 "$expected" --blender "$B" --output "$D/editable.blend" | tee "$D/report/public-cli.json"
+          private="$D/private"
+          export HOME="$private" BLENDER_USER_RESOURCES="$private/blender"
+          export XDG_CONFIG_HOME="$private/config" XDG_DATA_HOME="$private/data" XDG_CACHE_HOME="$private/cache"
+          "$B" -b "$D/editable.blend" -t 1 --offline-mode --disable-autoexec --python-exit-code 41 --python "$W" -- extract "$D/editable.blend" "$D/library/material.blend"
+          mkdir "$D/withheld"
+          mv "$D/editable.blend" "$D/inputs" "$D/withheld/"
+          private="$D/verifier";mkdir "$private"
+          env HOME="$private" BLENDER_USER_RESOURCES="$private/blender" XDG_CONFIG_HOME="$private/config" XDG_DATA_HOME="$private/data" XDG_CACHE_HOME="$private/cache" \
+            "$B" -b -t 1 --factory-startup --offline-mode --disable-autoexec --python-exit-code 42 --python "$W" -- verify "$D/library"
+      - name: Actual PBR renders, isolated light/UV rotations, shader normal and roughness measurements
+        timeout-minutes: 16
+        shell: bash
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          GALLIUM_DRIVER: llvmpipe
+          LP_NUM_THREADS: '2'
+          OMP_NUM_THREADS: '2'
+          PYTHONUNBUFFERED: '1'
+        run: |
+          set -euo pipefail
+          D="$RUNNER_TEMP/surface-direction"; export D
+          B="$D/blender-5.3.0-linux-x64/blender"; export B
+          W="$PWD/scripts/linux_extension/tile_direction_worker.py"; export W
+          private="$D/reader-cpu";mkdir "$private"
+          export HOME="$private" BLENDER_USER_RESOURCES="$private/blender"
+          export XDG_CONFIG_HOME="$private/config" XDG_DATA_HOME="$private/data" XDG_CACHE_HOME="$private/cache"
+          "$B" -b -t 2 --factory-startup --offline-mode --disable-autoexec --python-exit-code 43 --python "$W" -- render "$D/library/material.blend" "$D/report" CYCLES >"$D/report/cycles.log" 2>&1 || { tail -80 "$D/report/cycles.log"; exit 1; }
+          xvfb-run -a -s "-screen 0 1600x1000x24 -nolisten tcp +extension GLX" bash -eu -o pipefail <<'WINDOW'
+          glxinfo -B | tee "$D/report/software-gl.txt"
+          private="$D/reader-eevee";mkdir "$private"
+          export HOME="$private" BLENDER_USER_RESOURCES="$private/blender"
+          export XDG_CONFIG_HOME="$private/config" XDG_DATA_HOME="$private/data" XDG_CACHE_HOME="$private/cache"
+          timeout 630 "$B" -W -t 2 --factory-startup --gpu-backend opengl --offline-mode --disable-autoexec --python-exit-code 44 --python "$W" -- render "$D/library/material.blend" "$D/report" BLENDER_EEVEE >"$D/report/eevee.log" 2>&1 || { tail -80 "$D/report/eevee.log"; exit 1; }
+          WINDOW
+          /usr/bin/python3 -B scripts/linux_extension/tile_direction_compare.py "$D/report"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-real-directional-material
+          path: |
+            ${{ runner.temp }}/surface-direction/report/*.png
+            ${{ runner.temp }}/surface-direction/report/*.json
+            ${{ runner.temp }}/surface-direction/report/*.log
+            ${{ runner.temp }}/surface-direction/report/software-gl.txt
+            ${{ runner.temp }}/surface-direction/version.txt
+            ${{ runner.temp }}/surface-direction/library/material.blend
+          retention-days: 5
+          if-no-files-found: warn
