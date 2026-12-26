@@ -17,3 +17,5 @@ Pop-Location
 ```
 
 Changes to the renderer or host bindings also require a real Blender run. Use [the fixture walkthrough](tools/surface_workflow/README.md#从头跑一次), open the output independently and compare the affected views. Preserve GPL-3.0-or-later notices.
+
+For part editing, set `SURFACE_BLENDER` and run `python -B scripts/example_author.py --exercise`. Check that both edge samples change, no protected pixels change and the restored manifest matches the original. For content packs, run `./scripts/example_tile.ps1` with a working graphics context and review the paired renders.

@@ -1,6 +1,8 @@
 # Surface · 可编辑平铺材质
 
-Surface 0.9.0 在 3D 视图的 N 侧栏提供 **Surface → 内置材质库**。大型内容包与插件代码分开存放，默认在 Blender 用户数据目录的 `datafiles/surface_workflow/builtin_library/` 查找 `index.json`。可在启动前设置 `SURFACE_BUILTIN_LIBRARY` 指向含清单的本地绝对目录。独立 CLI 的 `tile-retrieve` 使用隔离配置，请显式设置此变量。没有活动物体时可选“只追加”。“应用到活动槽”会替换当前槽，要独立改款请先取消“复用工程内同版材质”。从资产浏览器追加的同格式材质也能调节。
+含分层记录的创作工程在 **Surface → 当前创作材质** 中按名称、UV 或画面点选。[分件改款](author/README.md)说明如何预演并保留原件。从仓库根目录运行 `python -B scripts/example_author.py` 即可生成跨缝小样。完整贴图导出包含 `USAGE.md`，按该版清单接线。
+
+Surface 0.10.0 在 3D 视图的 N 侧栏提供 **Surface → 内置材质库**。大型内容包与插件代码分开存放，默认在 Blender 用户数据目录的 `datafiles/surface_workflow/builtin_library/` 查找 `index.json`。可在启动前设置 `SURFACE_BUILTIN_LIBRARY` 指向含清单的本地绝对目录。独立 CLI 的 `tile-retrieve` 使用隔离配置，请显式设置此变量。没有活动物体时可选“只追加”。“应用到活动槽”会替换当前槽，要独立改款请先取消“复用工程内同版材质”。从资产浏览器追加的同格式材质也能调节。
 
 所有倍率范围为 0 到 8，1 保留原值，信号截断到 0 到 1。导出读取当前的倍率与已打包图像，受控的标量底图仅支持同尺寸、非彩色的灰度 PNG。改动连线、增加动画或驱动后请重新烘焙。面板导出只适用于带控制记录的材质。未安装插件时仍可编辑原生节点。
 
@@ -12,7 +14,7 @@ Surface 0.9.0 在 3D 视图的 N 侧栏提供 **Surface → 内置材质库**。
 | --- | --- | --- |
 | `tile-finish` | `schema` 为 `surface.finish.v1`，`manifest` 指向活动 UV 的单周期 maps 清单，`expected_sha256` 为该清单摘要。提供非零 `preview`、`studio.proof=true` 和一项 `edit`，例如 `{"roughness":1.85}`。可选 `labels` 和含两个 UUID 的 `asset`。 | 分进程构建、隔离追加、调节、复原和纯贴图重建。比对同一引擎下的原生与重建图。正式复核禁用 quick。 |
 | `tile-direction` | 仅 `source` 和 `expected_sha256`，指向满足 240 × 120 mm、活动 UV 切线、原向映射及各向异性条件的独立材质和摘要。 | 两个灯位对比原版、只转映射、转活动 UV、关闭各向异性。固定试件，不能代表其他材质。 |
-| `tile-retrieve` | 同上，指向清单中的真实内置材质和摘要。 | 调用内置库赋槽、另存测试工程，独立重开，核验图像并试调复原。 |
+| `tile-retrieve` | 默认提供 `source` 与 `expected_sha256`。测试独立候选包时另加 `candidate_root` 绝对目录和 `index_sha256` 清单摘要。 | 赋槽、另存测试工程，独立重开，核验图像并试调复原。候选包与默认库、作业目录分开，找不到条目时直接报错。 |
 
 查看任务目录的 `receipt.json`、`native`、`maps` 和 `package`。技术检查之后还要复核视觉结果和实际库中版本。拉丝钢的方向高光在本机 Blender 5.3 EEVEE 两灯位控制实验中未生效，请用 Cycles 核方向。
 

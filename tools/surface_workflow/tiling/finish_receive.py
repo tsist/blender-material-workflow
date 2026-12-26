@@ -3,7 +3,7 @@ from pathlib import Path
 from hashlib import sha256
 import bpy
 from ..jobs import require,sha
-from .. import builtin_library
+from . import retrieval
 from .controls import state, CONTROL
 
 
@@ -13,14 +13,10 @@ def run(job):
     require(sha(path)==t['expected'],"changed file")
     if t['mode']=='tile-retrieve':
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        root=builtin_library.default_root()
-        matches=[a for a in builtin_library.list_assets(root) if root/a['file']==path and a['sha256']==t['expected']]
-        require(len(matches)==1,"need a unique matching content pack entry")
-        row=matches[0]
         bpy.ops.mesh.primitive_uv_sphere_add()
         obj=bpy.context.object
         obj.data.uv_layers.active.name="Receiver active UV"
-        mat=builtin_library.use_asset(row["id"],obj=obj,expected_sha256=t['expected'])
+        row,mat=retrieval.append(job,obj)
         require(obj.active_material==mat and mat.name==row["material"],"wrong assignment")
         state(mat)
         target=Path(job["folder"])/"receiver.blend"
@@ -30,7 +26,8 @@ def run(job):
     require('FINISHED' in bpy.ops.wm.open_mainfile(filepath=str(path),load_ui=False,use_scripts=False),"open failed")
     obj,=bpy.context.scene.objects
     m=obj.active_material
-    require(m.name==job['asset']['material'] and m.get("surface_builtin_sha256")==job["asset"]["sha256"]
+    require(m.name==job['asset']['material'] and m.get("surface_builtin_id")==job["asset"]["id"]
+            and m.get("surface_builtin_sha256")==job["asset"]["sha256"]
             and not m.library and not any(block.library for block in bpy.data.user_map()),"wrong source")
     r,g=state(m)
     for key,item in r['maps'].items():

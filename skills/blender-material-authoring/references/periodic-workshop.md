@@ -1,5 +1,20 @@
 # 从参考图到可追加的周期材质
 
+## 先冻结旧布局，再关指定的一簇
+
+以镶板练习为例。在项目根用已有的 Python 与 NumPy 运行，`$work` 指向新的独立试验目录。布局表由第一次生成写出，同时锁定抽样、尺寸、量程、中心与单壳位置。下列三次只改变启用状态。
+
+```powershell
+$fields = 'skills/blender-material-authoring/scripts/tile_fields.py'
+python -B $fields lattice "$work/on" --metres .72 --width 1024 --seed 91 --save-layout "$work/layout.json"
+python -B $fields lattice "$work/off" --layout "$work/layout.json" --disable-cluster cluster-009
+python -B $fields lattice "$work/restored" --layout "$work/layout.json"
+```
+
+每次先检查退出码再往下走。核对保留的 8 簇和 56 个单壳不挪位，原版与恢复版全部 PNG 内容一致，氧化遮罩在三次中不动。该练习有独立底层，换作品要另查底层的依据。按[分件改款](tile-author.md)做两态联动时，提前从放置表与滤波距离制备允许区。
+
+重新分布用一套新输出目录和 `--metres .72 --width 1024 --seed 91 --clusters 8`。沿用相同的种子仍会改变单壳抽样序列。没有摆放表时先重放并对照原图，不凭肉眼相似承诺原位复原。
+
 适用于通用平铺 Material。接到明确的指定模型涂装委托时返回 SKILL.md 的 B 分支。这里不需要球模型文件。源图只用来分析，禁止把球面高光、投影或边界拉成底色。
 
 ## 1　把可见事实和制作假设分开

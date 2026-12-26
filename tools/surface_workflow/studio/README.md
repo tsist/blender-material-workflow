@@ -2,7 +2,7 @@
 
 > 本文保留研发时的接口与示例。独立发行版请先按[根目录说明](../../../README.zh-CN.md)构建。历史审计目录、试件和内部构建脚本依赖各自工作区。命令中的工程、回执与请求路径需替换为本次真实输入。
 
-Surface Workflow 0.9.0，Windows Blender 5.3.0 `02f0899d78e3`。开发和验收使用项目专用 Rust 构建、PowerShell 7 和本地工作副本。[上级说明](../README.md)列有构建、恢复和 v1 请求。扩展 ZIP 提供材质库、调节、导出与宿主检查。多个槽同时改动可使用[批量修订](../batch/README.md)。跨工程取用普通图层使用[独立取用](../reuse/README.md)。
+Surface Workflow 0.10.0，Windows Blender 5.3.0 `02f0899d78e3`。开发和验收使用项目专用 Rust 构建、PowerShell 7 和本地工作副本。[上级说明](../README.md)列有构建、恢复和 v1 请求。扩展 ZIP 提供材质库、调节、导出与宿主检查。多个槽同时改动可使用[批量修订](../batch/README.md)。跨工程取用普通图层使用[独立取用](../reuse/README.md)。
 
 ## 选择请求
 

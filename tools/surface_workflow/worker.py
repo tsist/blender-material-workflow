@@ -158,6 +158,9 @@ def execute(job):
             and not bpy.app.online_access and not bpy.context.preferences.filepaths.use_scripts_auto_execute,
             "unexpected Blender build or runtime")
     source = Path(token["source"])
+    if mode in ("author-save","author-reopen","author-inspect","author-plan","author-extract","author-wet"):
+        from surface_workflow.tiling.author.host import run
+        return run(job)
     if mode=="tile-direction":
         from surface_workflow.tiling.direction_proof import run
         return run(job)

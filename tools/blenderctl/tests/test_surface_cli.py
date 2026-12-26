@@ -49,7 +49,7 @@ class SurfaceTests(unittest.TestCase):
             ("tile-bake", ["--request", REQUEST, *HASH, "--strict-inputs", "--rebuild-check"],
              dict(request=REQUEST, expected_sha256=SHA, strict_inputs=True, rebuild_check=True)),
             *((action, ["--request", REQUEST, *HASH], dict(request=REQUEST, expected_sha256=SHA))
-              for action in ("tile-bake", "tile-finish", "tile-direction", "tile-retrieve", "assembly-export", "assembly-receive", "inspection", "procedural", "revision-check", "recipe", "strokes")),
+              for action in ("tile-author", "tile-bake", "tile-finish", "tile-direction", "tile-retrieve", "assembly-export", "assembly-receive", "inspection", "procedural", "revision-check", "recipe", "strokes")),
             ("inspect", [SOURCE, *HASH], dict(file=SOURCE, expected_sha256=SHA)),
             ("inspect", [SOURCE, *HASH, "--object", "提 手", "--slot", "0"],
              dict(file=SOURCE, expected_sha256=SHA, object="提 手", slot=0)),
@@ -300,7 +300,7 @@ class SurfaceTests(unittest.TestCase):
 
     def test_assembly_and_inspection_require_one_pinned_request(self):
         req = ["--request", REQUEST]
-        for action in ("tile-bake", "tile-finish", "tile-direction", "tile-retrieve", "assembly-export", "assembly-receive", "inspection", "procedural", "revision-check", "recipe", "strokes"):
+        for action in ("tile-author", "tile-bake", "tile-finish", "tile-direction", "tile-retrieve", "assembly-export", "assembly-receive", "inspection", "procedural", "revision-check", "recipe", "strokes"):
             for tail in (req, HASH, req + ["--expected-sha256", "broken"],
                          [*req, *req, *HASH], [*req, *HASH, *HASH], [*req, *HASH, *TOKEN]):
                 with self.subTest(action=action, tail=tail):
@@ -317,8 +317,8 @@ class SurfaceTests(unittest.TestCase):
                           ("describe", "inspect", "plan", "run", "verify", "observe", "accept", "lookup", "recover",
                            "export", "rebuild", "transfer", "transfer-status", "transfer-recover",
                            "portable", "portable-check", "batch-plan", "batch", "batch-status", "batch-recover",
-                           "reuse", "tile-bake", "tile-finish", "tile-direction", "tile-retrieve", "assembly-export", "assembly-receive", "inspection", "procedural", "revision-check", "recipe", "strokes")})
-        self.assertEqual(len(rows), 32)
+                           "reuse", "tile-author", "tile-bake", "tile-finish", "tile-direction", "tile-retrieve", "assembly-export", "assembly-receive", "inspection", "procedural", "revision-check", "recipe", "strokes")})
+        self.assertEqual(len(rows), 33)
         for row in rows:
             with self.subTest(action=row["action_id"]):
                 self.assertIn(row["status"], ("有对应待实跑", "已实跑"))

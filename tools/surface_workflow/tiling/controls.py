@@ -118,6 +118,21 @@ def equip(mat,recipe,labels=None):
     return info
 
 
+def check_calibration(mat, recipe):
+    require(tuple(mat.get("tile_size_m",()))==tuple(recipe["size_m"])
+            and mat.get("tile_normal")=="tangent +Y", "材质物理周期或法线朝向与记录不符")
+    if "height" in recipe:
+        h=recipe["height"]
+        require(mat.get("height_zero")==h["zero"] and mat.get("height_scale_m")==h["scale_m"],
+                "材质高度零面或量程与记录不符")
+    if "relief" in recipe:
+        r=recipe["relief"]
+        require(mat.get("tile_units_per_metre")==r.get("units_per_metre",1.)
+                and mat.get("tile_subdivision")==r.get("subdivision",5)
+                and mat.get("tile_displacement_scale_m")==r["scale_m"]
+                and mat.get("tile_displacement_zero")==r["zero"], "材质置换设置与记录不符")
+
+
 def state(mat):
     meta=json.loads(mat[META])
     require(meta['graph']==_fixed(mat), "检测到面板外改线或改值，需重新烘焙，未导出旧图")
@@ -174,6 +189,10 @@ def export_current(mat,folder,*,changes_only=False):
         item['path']=path.name
     record=dict(schema='surface.finish.delta.v1' if changes_only else 'surface.finish.maps.v1',
                 recipe=recipe,changed=changed,gains=values,normal='+Y',colorspace='base_color sRGB; data Non-Color')
+    if not changes_only:
+        from .usage import finish_usage
+        with (folder/'USAGE.md').open('x',encoding='utf-8',newline='\n') as guide:
+            guide.write(finish_usage(recipe,digest(record)))
     write(folder/'manifest.json',record)
     return record
 
@@ -201,6 +220,8 @@ class SURFACE_OT_finish_export(bpy.types.Operator):
 
 def draw_controls(layout,material):
     if not material or META not in material:return
+    from . import author_ui
+    author_ui.draw(layout,material)
     box=layout.box()
     box.label(text="平铺材质  ·  1 原值，0 关闭，范围 0–8")
     try:
@@ -219,10 +240,19 @@ def draw_controls(layout,material):
 
 def register():
     if not _classes:
+        from . import author_ui
         bpy.utils.register_class(SURFACE_OT_finish_export)
         _classes.append(SURFACE_OT_finish_export)
+        try:
+            author_ui.register()
+        except Exception:
+            bpy.utils.unregister_class(_classes.pop())
+            raise
 
 
 def unregister():
+    if _classes:
+        from . import author_ui
+        author_ui.unregister()
     while _classes:
         bpy.utils.unregister_class(_classes.pop())

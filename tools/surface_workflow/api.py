@@ -314,6 +314,10 @@ def dispatch(rt, action, p):
                     reuse=dict(schema="surface.reuse.v1", action="reuse", scope="ordinary packed layers into an empty slot",
                                uv="explicit existing layer", publish_allowed=False),
                     finish=dict(schema="surface.finish.v1", action="tile-finish", input="UV map package", accepted=False),
+                    tile_author=dict(schema="surface.tile.author.v1", action="tile-author",
+                                     operations=["create","inspect","plan","build"],
+                                     scope="private packed UV tile, tint, layered coverage and finite wet relief",
+                                     accepted=False),
                     tiling=dict(schema="surface.tile.v1", action="tile-bake",
                                 modes=["material", "projection", "maps", "verify"],
                                 bake_resolution=[64,4096], map_max_axis=8192, map_max_texels=33554432,
@@ -349,7 +353,10 @@ def dispatch(rt, action, p):
                     host="5.3.0 02f0899d78e3", edits=["build","clone","set_strength","patch_mask","adopt"],
                     scope="local single-tile PNG, private material, self-contained candidates only",
                     request_id="[a-z0-9][a-z0-9_-]{0,63}", review="receipt-bound PNG evidence")
-    if action in ("tile-direction","tile-retrieve"):
+    if action=="tile-retrieve":
+        from .tiling.retrieval import execute as retrieve
+        return retrieve(rt,p)
+    if action=="tile-direction":
         import uuid
         from contextlib import ExitStack
         from .transfer.frozen import Frozen, local, check_hash
@@ -363,15 +370,13 @@ def dispatch(rt, action, p):
             require(folder.resolve()==folder,'indirect path')
             folder.mkdir(parents=True)
             proof=rt.host(action,source,stamp,folder=str(folder))
-            if action=="tile-retrieve":
-                fresh=folder/'receiver.blend'
-                check=rt.host('tile-check-receiver',fresh,files.pin(fresh,proof['sha256']),asset=proof['asset'])
-                proof["cold"]=check
             return dict(job=str(folder),result=proof,timings=rt.timings)
-    if action in ("tile-finish", "tile-bake", "assembly-export", "assembly-receive", "inspection", "recipe", "revision-check", "procedural", "strokes"):
+    if action in ("tile-author", "tile-finish", "tile-bake", "assembly-export", "assembly-receive", "inspection", "recipe", "revision-check", "procedural", "strokes"):
         from contextlib import ExitStack
         from .transfer.frozen import Frozen, local
-        if action == "tile-finish":
+        if action == "tile-author":
+            from .tiling.author.runtime import execute as run
+        elif action == "tile-finish":
             from .tiling.finish import execute as run
         elif action == "tile-bake":
             from .tiling import execute as run

@@ -9,6 +9,7 @@ mod compose;
 mod revision;
 mod strokes;
 mod procedural;
+mod tile_author;
 type Result<T> = std::result::Result<T, String>;
 
 fn sha(bytes: &[u8]) -> String {
@@ -18,7 +19,7 @@ fn sha(bytes: &[u8]) -> String {
 fn dispatch(input: Value) -> Result<Value> {
     match input["op"].as_str() {
         Some("describe") => Ok(json!({"abi":1,"version":env!("CARGO_PKG_VERSION"),
-            "preset":"mask.grip.coverage.v1","routes":intake::routes()})),
+            "tile_author":1,"preset":"mask.grip.coverage.v1","routes":intake::routes()})),
         Some("prepare") if input["request"]["schema"]=="surface.request.v2" =>
             compose::prepare(&input["request"]),
         Some("prepare") => recipe::prepare(input["request"].clone(), input["intake"].clone()),
@@ -29,6 +30,7 @@ fn dispatch(input: Value) -> Result<Value> {
         Some("procedural") => procedural::compile(input["body"].clone()),
         Some("strokes") => strokes::run(&input),
         Some("revision") => revision::run(&input),
+        Some("tile-author") => tile_author::run(&input["body"]),
         Some("freeze") => intake::freeze(&input["binding"]),
         Some("mask") => intake::mask(&input),
         Some("evidence") => intake::evidence(&input["images"]),

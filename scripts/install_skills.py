@@ -27,10 +27,10 @@ def main():
     if SOURCE.is_symlink() or SOURCE.is_junction() or not SOURCE.is_dir():
         raise RuntimeError('Missing or redirected skills directory')
     manifest = json.loads((SOURCE / 'manifest.json').read_text(encoding='utf-8'))
-    if (manifest.get('bundle_version') != '0.9.0'
-            or manifest.get('extension_version') != '0.9.0'
-            or manifest.get('skills') != [{'name': 'blender-material-authoring', 'version': '0.9.0'}]):
-        raise RuntimeError('Unexpected skill manifest for Surface 0.9.0')
+    if (manifest.get('bundle_version') != '0.10.0'
+            or manifest.get('extension_version') != '0.10.0'
+            or manifest.get('skills') != [{'name': 'blender-material-authoring', 'version': '0.10.0'}]):
+        raise RuntimeError('Unexpected skill manifest for Surface 0.10.0')
     names = [entry['name'] for entry in manifest['skills']]
     if len(set(names)) != len(names) or any(not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', name) for name in names):
         raise RuntimeError('Invalid or duplicate skill directory name')

@@ -1,6 +1,19 @@
-# Surface Workflow 0.9.0 verification
+# Surface Workflow 0.10.0 verification
 
-## Distribution checks
+## Authoring and distribution
+
+Windows x64, Blender 5.3.0 build `02f0899d78e3`, PowerShell 7 and Rust MSVC. A clean local checkout using the locked dependencies passed 61 Rust tests and 120 Python tests (15 CLI, 25 existing Surface and 80 tile tests). Discovery lists 33 actions. The native core advertises `tile_author = 1`. See [test commands](../CONTRIBUTING.md).
+
+- The [generated example](../scripts/example_author.py) changed 2,644 pixels in each of base color and roughness when hiding the disk. Both seam samples passed, no protected pixels changed, and restoring it reproduced the original four-map manifest.
+- The validated 24-file extension ZIP was unpacked and loaded in a separate Blender window. Simulated Blender events selected the disk from both edges and in the 3 × 3 view. Cancelling, enlarging the selection, building a candidate, rejecting a stale edit and recovering the latest path all worked. The new manifest matched the CLI result. A second layered sample also matched its four reference images and connection guide. The source files remained unchanged. File paths were passed directly to Blender operators, so these checks exclude the OS file chooser.
+- The standalone skill installer copied 34 skill files and rejected a repeat installation without changing the destination.
+- The synthetic filament example produced 30 native versus reconstructed pairs across Cycles and EEVEE and reopened the material with packed images. Independent candidate retrieval restored the controls, while pointing it at the configured default pack was rejected.
+
+The screenshots and examples use generated inputs. The tests do not establish recovery of unknown layers from flattened images, unique edits to one occurrence on a repeating mesh, or matching appearance in external renderers. GitHub CI checks source and packaging separately from the local Blender trials.
+
+## Historical verification for Surface Workflow 0.9.0
+
+### Distribution checks
 
 Windows x64, Blender 5.3.0 build `02f0899d78e3`, PowerShell 7, Python 3.13 and Rust MSVC. Discovery lists 32 synchronous actions. The separate native core retains its own version. [Test commands](../CONTRIBUTING.md) cover 55 Rust tests across eight manifests, 25 existing Python tests, 53 tile tests and 15 launcher tests.
 
@@ -9,7 +22,7 @@ Windows x64, Blender 5.3.0 build `02f0899d78e3`, PowerShell 7, Python 3.13 and R
 - A two-light experiment compared changes in UV, mapping and anisotropy. Switching anisotropy off changed Cycles highlights. This EEVEE configuration showed no meaningful directional response. Direction tests check setup and output, not the material's identity.
 - The example script provides a different synthetic sample. Set `SURFACE_BUILTIN_LIBRARY` for a custom CLI pack. Test production materials under their own intended lighting and physical dimensions.
 
-## Production observations
+### Production observations
 
 The local authoring process compared six standalone materials in 204 matched view pairs across Cycles and EEVEE. Independent Maya 2027.3 / Arnold 7.5.2 tests used individually specified native commands and the map instructions. The main renders consumed 48 of the 73 supplied channels. Remaining maps were auxiliary or alternate inputs. These observations inform the [case studies](../skills/blender-material-authoring/references/material-evidence.md). Production textures, source scenes and audit receipts are private. The standalone distribution was tested with synthetic fixtures. No claim is made for runtime game performance, manual GUI drag-and-drop, exact cross-renderer pixels or animation.
 

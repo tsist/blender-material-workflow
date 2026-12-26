@@ -28,7 +28,7 @@ def discover(argv):
             if args.action is None or row["action_id"] == args.action]
     if not rows:
         raise Failure("NOT_FOUND", "Unknown Surface action")
-    return envelope("discover", data=dict(product="surface", version="0.9.0",
+    return envelope("discover", data=dict(product="surface", version="0.10.0",
                     selected_blender=dict(file=str(DEFAULT_BLENDER.resolve()), version="5.3.0",
                         available=DEFAULT_BLENDER.is_file(), verified=False),
                     actions=dict(total=len(rows), items=rows[:args.limit])))

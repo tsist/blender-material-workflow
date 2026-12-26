@@ -1,5 +1,12 @@
 # Changelog
 
+## Surface Workflow 0.10.0 · 2026-12-26
+
+- Select registered parts by name, UV or a click in a single tile or 3 × 3 preview. Inspect the allowed region before creating a separate revision. Keep earlier candidates intact.
+- Add `surface tile-author` with `create`, `inspect`, `plan` and `build` (33 Surface actions in total). Support tints, covers, paired map states and bounded local wet films with protected-region checks.
+- Export a matching connection guide with each complete map set. Test an independent content pack with a pinned index using `tile-retrieve`.
+- Update the authoring skill and include a generated seam-crossing example in the source tree. The sidebar uses a trusted, separately built checkout for previews and generation.
+
 ## Surface Workflow 0.9.0 · 2026-12-22
 
 - Add single-period baking, high-to-tile projection, map reconstruction and independent material checks.

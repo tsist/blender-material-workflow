@@ -44,6 +44,7 @@ def parser():
 
     operation("describe", "查询当前接口及适用范围")
     for name, description in (
+        ("tile-author", "创建或检查平铺创作工程，预演分件改色或显隐，按计划另存新候选"),
         ("tile-direction", "独立平面接收检查，区分映射转向与实际 UV 切线转向"),
         ("tile-retrieve", "用内置库身份取用材质，在新工程保存并冷开核对控制与打包图"),
         ("tile-finish", "从单周期贴图制作可调材质，复开、实改导出并在独立进程重建对照"),
@@ -57,6 +58,10 @@ def parser():
         ("inspection", "按清单拍摄和复核候选，或登记、复查审看意见。不会自动签收"),
     ):
         cmd = operation(name, description)
+        if name == "tile-author":
+            cmd.epilog = ("surface.tile.author.v1 支持 create / inspect / plan / build。"
+                          "只在独立副本工作，改一个周期会在所有重复位置生效。"
+                          "先检查选区图，再用相同 --jobs-dir 和计划摘要构建。")
         if name == "tile-bake":
             cmd.epilog = ("surface.tile.v1 支持 material / projection / maps / verify。"
                           "仅产出独立材质与周期图。relief 可由完整高度和法线自动分频，或给定 16 位 displacement 与 detail_normal。"

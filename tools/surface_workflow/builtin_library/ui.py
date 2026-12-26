@@ -136,9 +136,30 @@ class SURFACE_OT_catalog_use(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class SURFACE_PT_author(bpy.types.Panel):
+    """Keep the active author file above unrelated catalog thumbnails."""
+    bl_idname = "SURFACE_PT_author"
+    bl_label = "当前创作材质"
+    bl_space_type = "VIEW_3D"
+    bl_region_type = "UI"
+    bl_category = "Surface"
+    bl_order = 0
+
+    @classmethod
+    def poll(cls, context):
+        from ..tiling.author.contract import MARK
+        active = getattr(context.active_object, "active_material", None)
+        return bool(active and MARK in active)
+
+    def draw(self, context):
+        from ..tiling.controls import draw_controls
+        draw_controls(self.layout, context.active_object.active_material)
+
+
 class SURFACE_PT_builtin(bpy.types.Panel):
     bl_idname = "SURFACE_PT_builtin"
     bl_label = "内置材质库"
+    bl_order = 1
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
     bl_category = "Surface"
@@ -184,12 +205,13 @@ class SURFACE_PT_builtin(bpy.types.Panel):
             else:
                 layout.operator("surface.catalog_refresh", text="读取材质", icon="FILE_REFRESH")
         active = getattr(context.active_object, "active_material", None)
-        if active:
+        if active and not SURFACE_PT_author.poll(context):
             draw_controls(layout, active)
 
 
 _CLASSES = (SURFACE_PG_catalog, SURFACE_OT_catalog_refresh, SURFACE_OT_catalog_select,
-            SURFACE_MT_categories, SURFACE_MT_materials, SURFACE_OT_catalog_use, SURFACE_PT_builtin)
+            SURFACE_MT_categories, SURFACE_MT_materials, SURFACE_OT_catalog_use,
+            SURFACE_PT_author, SURFACE_PT_builtin)
 
 
 def register():

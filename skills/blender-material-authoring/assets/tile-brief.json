@@ -199,6 +199,28 @@
       "reason_if_unused": null
     }
   ],
+  "part_review": {
+    "scope": null,
+    "author_revision": null,
+    "instance_id": null,
+    "mould_and_peers": [],
+    "active_uv_and_handedness": null,
+    "png_origin": "top-left, zero based",
+    "shift_xy_px": null,
+    "rotation_mirror_order": null,
+    "substrate_and_layer_order": [],
+    "zero_reference": null,
+    "witnesses_xy_and_expected_change": [],
+    "allowed_area_by_channel": {},
+    "protected_regions_and_overlap": [],
+    "inherit_gains_once": {},
+    "plan_digest": null,
+    "independent_reference": null,
+    "versions": {"original": null, "edited": null, "restored": null, "replayed": null},
+    "protected_changes": {},
+    "full_receivers_and_relight": [],
+    "unverified": []
+  },
   "edit_test": {
     "control": null,
     "original": null,

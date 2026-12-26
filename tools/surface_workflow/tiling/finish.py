@@ -10,6 +10,20 @@ from ..transfer.frozen import Frozen, local, check_hash
 from .contract import validate, validate_maps, number
 
 
+def full_recipe(spec):
+    schema=spec.get("schema")
+    require(schema in ("surface.tile.package.v1","surface.finish.maps.v1"),
+            "expected a complete tile package or a full export; a delta cannot be received")
+    if schema=="surface.tile.package.v1":
+        require(spec.get("colorspace")=="base_color sRGB, data Non-Color" and
+                str(spec.get("sampling","")).split("; ")[:3]==["active UV","REPEAT both axes","normal tangent +Y"],
+                "unexpected sampling, color space or normal orientation")
+    else:
+        require(spec.get("normal")=="+Y" and spec.get("colorspace")=="base_color sRGB; data Non-Color",
+                "unexpected color space or normal orientation")
+    return spec["recipe"]
+
+
 def execute(params, *, blender, jobs_dir, timeout):
     rt=Runtime(blender,jobs_dir,timeout)
     p=params
@@ -23,7 +37,7 @@ def execute(params, *, blender, jobs_dir, timeout):
         files=Frozen(stack)
         src=local(p["manifest"],".json")
         spec=files.json(src,check_hash(p["expected_sha256"]))
-        r=spec["recipe"]
+        r=full_recipe(spec)
         require(r.get("mode")=="maps" and not set(r)&{"tangent","mapping","end_projection"},
                 "expected active UV maps only")
         r['name']=p.get('name',r['name'])

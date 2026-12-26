@@ -1,4 +1,5 @@
 """Isolated editable-tile build, native cold load and map-only receiver."""
+from hashlib import sha256
 from pathlib import Path
 import bpy
 from ..jobs import require, sha
@@ -22,6 +23,11 @@ def _append(path,r):
     require(mat.preview and mat.preview.is_image_custom and min(mat.preview.image_size)>0,
             "missing embedded custom preview")
     require(tuple(mat["tile_size_m"])==tuple(r['size_m']) and controls.state(mat)[0]==r, "metadata mismatch")
+    controls.check_calibration(mat,r)
+    for k,item in r["maps"].items():
+        im=mat.node_tree.nodes[k].image
+        require(im and im.packed_file and sha256(im.packed_file.data).hexdigest()==item["sha256"],
+                "packed channel differs from approved map: "+k)
     return mat
 
 

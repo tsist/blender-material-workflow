@@ -1,8 +1,10 @@
-# Surface Workflow 0.9.0 · 源码使用说明
+# Surface Workflow 0.10.0 · 源码使用说明
 
 Windows x64，Blender 5.3.0 构建 `02f0899d78e3`。公共入口为 `blenderctl.ps1 surface`。本地工作副本可逐槽或批量制作和续编。v1 请求保留固定喷漆钢材质，v2 请求支持图层组合、按网格生成握持抛光、固定与升级参数、普通图层局部修订。原生节点可脱离插件渲染，编辑记录通过材质直接引用的 JSON Text 随行。
 
 ## 公共命令
+
+- [分件改款](tiling/author/README.md)使用 `tile-author` 创建、检查、预演并生成新版本。构建后从仓库根目录运行 `python -B scripts/example_author.py --exercise`，检查左右边缘同时变化、保护区和复原后的完整贴图。
 
 - [遮罩笔迹](strokes/README.md)使用 `strokes` 局部增减、撤销与重放。
 
